@@ -138,6 +138,17 @@ fn watch_save(app: AppHandle, state: State<WatchState>, path: String) -> Result<
     let (tx, rx) = mpsc::channel::<PathBuf>();
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         if let Ok(ev) = res {
+            // Nur echte Schreibvorgänge zählen. Lesen (auch durch diese App) löst sonst unter Linux Ereignisse aus.
+            use notify::event::{EventKind, ModifyKind};
+            let relevant = match ev.kind {
+                EventKind::Create(_) => true,
+                EventKind::Modify(ModifyKind::Data(_)) | EventKind::Modify(ModifyKind::Name(_)) | EventKind::Modify(ModifyKind::Any) => true,
+                EventKind::Access(notify::event::AccessKind::Close(notify::event::AccessMode::Write)) => true,
+                _ => false,
+            };
+            if !relevant {
+                return;
+            }
             for p in ev.paths {
                 if p.extension().map(|x| x.eq_ignore_ascii_case("sav")).unwrap_or(false) {
                     let _ = tx.send(p);
@@ -149,6 +160,8 @@ fn watch_save(app: AppHandle, state: State<WatchState>, path: String) -> Result<
     watcher.watch(&folder, RecursiveMode::NonRecursive).map_err(|e| e.to_string())?;
     *state.watcher.lock().unwrap() = Some(watcher);
 
+    // Stand des gerade geladenen Spielstands; gemeldet wird nur, was neuer ist
+    let mut seen = std::fs::metadata(&p).and_then(|m| m.modified()).map(ms).unwrap_or(0);
     std::thread::spawn(move || {
         // Ereignisse sammeln, bis 2 Sekunden Ruhe ist (Spiel schreibt die Datei in mehreren Schritten)
         while let Ok(first) = rx.recv() {
@@ -160,11 +173,77 @@ fn watch_save(app: AppHandle, state: State<WatchState>, path: String) -> Result<
             let mut cands = vec![];
             scan(&folder, 0, &mut cands);
             let best = cands.into_iter().filter(|s| session.is_empty() || s.session == session).max_by_key(|s| s.modified_ms);
-            let target = best.map(|b| b.path).unwrap_or_else(|| last.to_string_lossy().into_owned());
-            let _ = app.emit("save-changed", SaveChanged { path: target, session: session.clone() });
+            let Some(best) = best else {
+                let _ = last;
+                continue;
+            };
+            if best.modified_ms <= seen {
+                continue;
+            }
+            seen = best.modified_ms;
+            let _ = app.emit("save-changed", SaveChanged { path: best.path, session: session.clone() });
         }
     });
     Ok(())
+}
+
+/// Kennzahlen je Spielstand: Spielzeit, Speicherzeit und alle Zahlen aus der Übersicht
+fn snapshot(info: &SaveInfo, v: &serde_json::Value) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    for r in v["datasets"]["overview"].as_array().into_iter().flatten() {
+        if let (Some(k), Some(x)) = (r["key"].as_str(), r["value"].as_f64()) {
+            m.insert(k.to_string(), serde_json::json!(x));
+        }
+    }
+    serde_json::json!({ "savedMs": info.saved_ms, "playSeconds": info.play_seconds, "name": info.name, "metrics": m })
+}
+
+/// Verlauf einer Welt: Kennzahlen aller bisher gesehenen Spielstände, auch wenn die Autosaves längst überschrieben sind.
+/// Liegt als history.json im App-Datenordner.
+#[tauri::command]
+async fn history(app: AppHandle, path: String) -> Result<Vec<serde_json::Value>, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    static LOCK: Mutex<()> = Mutex::new(());
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let file = dir.join("history.json");
+        let mut all: serde_json::Map<String, serde_json::Value> = std::fs::read(&file).ok()
+            .and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let p = PathBuf::from(&path);
+        let me = save_info(&p).ok_or("Spielstand nicht lesbar")?;
+        let folder = p.parent().map(|x| x.to_path_buf()).unwrap_or_default();
+        let mut cands = vec![];
+        scan(&folder, 0, &mut cands);
+        let list = all.entry(me.session.clone()).or_insert_with(|| serde_json::json!([]));
+        let arr = list.as_array_mut().ok_or("Verlauf beschädigt")?;
+        let mut changed = false;
+        for c in cands.iter().filter(|c| c.session == me.session) {
+            if arr.iter().any(|s| s["savedMs"].as_i64() == Some(c.saved_ms)) {
+                continue;
+            }
+            if let Ok(bytes) = std::fs::read(&c.path) {
+                if let Ok(v) = gw_core::analyze(&bytes, game()) {
+                    arr.push(snapshot(c, &v));
+                    changed = true;
+                }
+            }
+        }
+        arr.sort_by_key(|s| s["savedMs"].as_i64().unwrap_or(0));
+        if arr.len() > 2000 {
+            let cut = arr.len() - 2000;
+            arr.drain(0..cut);
+        }
+        let out = arr.clone();
+        if changed {
+            let tmp = dir.join("history.json.tmp");
+            std::fs::write(&tmp, serde_json::to_vec(&all).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+            std::fs::rename(&tmp, &file).map_err(|e| e.to_string())?;
+        }
+        Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -184,7 +263,7 @@ fn main() {
             let _ = app.get_webview_window("main");
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, watch_save, app_info])
+        .invoke_handler(tauri::generate_handler![list_saves, read_save, watch_save, history, app_info])
         .run(tauri::generate_context!())
         .expect("GOATEDWORLD konnte nicht starten");
 }

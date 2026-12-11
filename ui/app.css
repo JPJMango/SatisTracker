@@ -81,6 +81,7 @@ body.gw-empty .gw-empty-note { display: block; }
 @keyframes gw-shimmer { to { background-position: -200% 0; } }
 .dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 6px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
 input, select, button { color: inherit; }
+[hidden] { display: none !important; }
 
 /* Seite */
 .gw{container-type:inline-size;font-family:var(--font-anthropic-sans);color:var(--color-fg)}
@@ -159,3 +160,35 @@ input, select, button { color: inherit; }
 .gw-nav .gw-navbtns{margin:0;padding:0 0 0 var(--cds-gap-sm);flex-wrap:nowrap}
 }
 @media print{.gw-nav,.gw-appbar{display:none}.gw-shell{grid-template-columns:minmax(0,1fr)}}
+
+/* Risiko-Radar */
+.gw-radar-list{display:flex;flex-direction:column;gap:6px}
+.gw-risk{border:1px solid var(--color-border-line);border-left:4px solid var(--color-fg-muted);border-radius:var(--cds-radius);padding:8px 12px;background:var(--color-bg)}
+.gw-risk.lv-crit{border-left-color:var(--color-bad)}
+.gw-risk.lv-warn{border-left-color:var(--color-warn)}
+.gw-risk.lv-info{border-left-color:var(--cds-chart-reference)}
+.gw-risk-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.gw-risk-h .gw-btn{margin-left:auto}
+.gw-risk-tag{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-fg-muted)}
+.gw-risk.lv-crit .gw-risk-tag{color:var(--color-bad)}
+.gw-risk.lv-warn .gw-risk-tag{color:var(--color-warn)}
+.gw-risk-t{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);line-height:1.45;margin-top:2px;max-width:95ch}
+#radar,#seit,#weltraumlift{display:flex;flex-direction:column;gap:6px}
+#radar h3,#seit h3,#weltraumlift h3{margin:0}
+
+/* Weltraumlift */
+.gw-elev-sum{margin:0;font-size:var(--cds-font-size-body);max-width:90ch}
+.gw-elev{display:grid;grid-template-columns:minmax(140px,220px) minmax(60px,1fr) auto auto auto;min-width:0;gap:6px 14px;align-items:center;font-size:var(--cds-font-size-caption)}
+.gw-elev-row{display:contents}
+.gw-elev-bar{position:relative;height:10px;border-radius:5px;background:var(--cds-chart-grid);overflow:hidden}
+.gw-elev-bar i{position:absolute;top:0;bottom:0}
+.gw-elev-bar i.dl{left:0;background:var(--color-ok)}
+.gw-elev-bar i.st{background:color-mix(in srgb,var(--color-ok) 45%,transparent)}
+.gw-elev-v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+
+/* Verlauf */
+.gw-sparks{display:flex;flex-wrap:wrap;gap:var(--cds-gap-lg)}
+.gw-spark svg{display:block}
+.gw-spark-v{font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.gw-chip.ok b{color:var(--color-ok)}
+.gw-chip.bad b{color:var(--color-bad)}

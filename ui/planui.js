@@ -932,5 +932,5 @@
 
   // Für die Grafik in plangraph.js, den Spielstand-Abgleich in plangame.js und die Tabelle der Engpässe
   window.gwPU = {planRows, fmt, pct, unitOf, mwTxt, mk, calm, colorMap, beltTxt, beltFor, GR, getSel: () => sel, select: selectStep,
-    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds};
+    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, openPlan, gotoPlanner};
 })();

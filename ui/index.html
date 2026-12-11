@@ -47,8 +47,11 @@
 
 <section id="uebersicht" class="card gw-sec">
 <details open>
-<summary><h2>Übersicht</h2><span class="gw-sum">Spielzeit, Strom, Sink-Punkte, Festplatten, Bauteile</span></summary>
-<div class="sec"><div class="tiles" id="kennzahlen">
+<summary><h2>Übersicht</h2><span class="gw-sum">Risiko-Radar, Veränderungen seit dem letzten Spielstand, Kennzahlen</span></summary>
+<div class="sec">
+  <div id="radar"><h3>Was gerade Aufmerksamkeit braucht</h3><div class="dash-skeleton" data-draw="risks" data-source="overview balance storage elevator"></div></div>
+  <div id="seit"><h3>Seit dem letzten Spielstand</h3><div data-draw="changes" data-source="overview"></div></div>
+  <div class="tiles" id="kennzahlen">
   <div class="card" id="k-zeit"><div class="lbl">Spielzeit</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=playHours">—</span><span class="unit">h</span></div><div class="ctx">Ingame-Tag <span data-draw="cell" data-source="overview" data-field="value" data-where="key=day">—</span></div></div>
   <div class="card" id="k-kap"><div class="lbl">Kraftwerkskapazität</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=capGW">—</span><span class="unit">GW</span></div><div class="ctx">davon laufend <span data-draw="cell" data-source="overview" data-field="value" data-where="key=runGW">—</span> GW</div></div>
   <div class="card" id="k-verbr"><div class="lbl">Stromverbrauch beim Speichern</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=consSnap">—</span><span class="unit">GW</span></div><div class="ctx">maximal möglich <span data-draw="cell" data-source="overview" data-field="value" data-where="key=consMax">—</span> GW</div></div>
@@ -93,8 +96,9 @@
 
 <section id="fortschritt" class="card gw-sec">
 <details open>
-<summary><h2>Fortschritt</h2><span class="gw-sum">Meilensteine je Tier, was in Tier 8 fehlt, offene Festplatten</span></summary>
+<summary><h2>Fortschritt</h2><span class="gw-sum">Weltraumlift-Countdown, Meilensteine je Tier, was in Tier 8 fehlt, offene Festplatten</span></summary>
 <div class="sec">
+  <div id="weltraumlift"><h3 data-draw="elevtitle" data-source="elevator">Weltraumlift</h3><div class="dash-skeleton" data-draw="elevator" data-source="elevator overview"></div></div>
   <div class="two">
     <div id="tiers"><h3>Meilensteine je Tier</h3><div class="chart dash-skeleton" data-draw="tiers" data-source="tiers"></div></div>
     <div id="offen">
@@ -303,6 +307,7 @@
 <script src="planui.js"></script>
 <script src="plangraph.js"></script>
 <script src="plangame.js"></script>
+<script src="extras.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>

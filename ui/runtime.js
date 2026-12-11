@@ -250,4 +250,5 @@
     }
   }
   window.gwStart = start;
+  window.gwApp = {desktop: !!invoke, invoke, current: () => current};
 })();

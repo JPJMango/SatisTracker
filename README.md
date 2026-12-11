@@ -22,6 +22,12 @@ Bei jedem neuen Autosave aktualisiert sich alles von selbst.
 | `src-tauri/` (Rust, Tauri 2) | Fenster, Liste der Spielstände, Ordner-Überwachung (neuer Autosave → Ereignis an die Oberfläche) |
 | `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `planner.js` (Rechenkern des Planers), `planui.js`, `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite) |
 
+Neu in der Desktop-App:
+
+- **Risiko-Radar** in der Übersicht: Treibstoff ohne Reserve, Defizite, deren Lager bald leer ist, volle Ausgänge, offene Festplatten; jeweils mit Knopf zum passenden Plan.
+- **Weltraumlift-Countdown** unter Fortschritt: Phasenkosten (Stand 1.0), Geliefertes, Lager, Produktion, geschätzte Zeit und ein Plan „Phase fertig in X Stunden“.
+- **Seit dem letzten Spielstand** und **Verlauf**: Die App merkt sich die Kennzahlen jedes Spielstands in `history.json` im App-Datenordner (unter Windows `%APPDATA%\app.goatedworld.fabrikcheck`), auch wenn die Autosaves längst überschrieben sind.
+
 Der Planer rechnet in JavaScript im Fenster selbst, weil ein Plan unter einer Millisekunde braucht
 und ein Umweg über Rust länger dauern würde.
 

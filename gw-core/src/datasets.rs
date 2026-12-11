@@ -84,6 +84,15 @@ const RAW: [&str; 13] = ["Desc_OreIron_C", "Desc_OreCopper_C", "Desc_Stone_C", "
 // Maximale Fördermengen auf der Karte (1.0), aus SatisfactoryTools; Wasser ohne Grenze
 const WORLD_LIMITS: [(&str, f64); 12] = [("Desc_OreIron_C", 92100.0), ("Desc_OreCopper_C", 36900.0), ("Desc_Stone_C", 69900.0), ("Desc_Coal_C", 42300.0), ("Desc_OreGold_C", 15000.0), ("Desc_LiquidOil_C", 12600.0), ("Desc_RawQuartz_C", 13500.0), ("Desc_Sulfur_C", 10800.0), ("Desc_OreBauxite_C", 12300.0), ("Desc_OreUranium_C", 2100.0), ("Desc_NitrogenGas_C", 12000.0), ("Desc_SAM_C", 10200.0)];
 
+// Projekt Assembly (Weltraumlift), Kosten je Phase in Version 1.0 (Satisfactory-Wiki)
+const PHASES: [(i64, &str, &[(&str, f64)]); 5] = [
+    (1, "Distribution Platform", &[("Desc_SpaceElevatorPart_1_C", 50.0)]),
+    (2, "Construction Dock", &[("Desc_SpaceElevatorPart_1_C", 1000.0), ("Desc_SpaceElevatorPart_2_C", 1000.0), ("Desc_SpaceElevatorPart_3_C", 100.0)]),
+    (3, "Main Body", &[("Desc_SpaceElevatorPart_2_C", 2500.0), ("Desc_SpaceElevatorPart_4_C", 500.0), ("Desc_SpaceElevatorPart_5_C", 100.0)]),
+    (4, "Propulsion", &[("Desc_SpaceElevatorPart_7_C", 500.0), ("Desc_SpaceElevatorPart_6_C", 500.0), ("Desc_SpaceElevatorPart_8_C", 250.0), ("Desc_SpaceElevatorPart_9_C", 100.0)]),
+    (5, "Assembly", &[("Desc_SpaceElevatorPart_9_C", 1000.0), ("Desc_SpaceElevatorPart_10_C", 1000.0), ("Desc_SpaceElevatorPart_12_C", 256.0), ("Desc_SpaceElevatorPart_11_C", 200.0)]),
+];
+
 pub struct Built {
     pub datasets: Map<String, Value>,
 }
@@ -374,6 +383,23 @@ pub fn build(w: &World, g: &Game) -> Built {
         .collect();
     out.insert("storage".into(), Value::Array(stor));
 
+    // ---------- Weltraumlift ----------
+    let gpm = w.sub("BP_GamePhaseManager_C");
+    let phase_no = |k: &str| gpm.s(k).and_then(|p| p.rsplit('_').next()).and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
+    let (cur_phase, target_phase) = (phase_no("mCurrentGamePhase"), phase_no("mTargetGamePhase"));
+    let elevator = bl.iter().find(|b| b.c == "Build_SpaceElevator_C");
+    let mut elev = vec![];
+    if let Some((no, pname, costs)) = PHASES.iter().find(|p| p.0 == target_phase.max(cur_phase + 1)) {
+        for (it, need) in costs.iter() {
+            let delivered = elevator.map(|e| e.input_inv.get(it)).unwrap_or(0.0);
+            let (p, c) = (item_prod.get(it), item_cons.get(it));
+            elev.push(json!({"key": format!("{no}|{it}"), "phase": no, "phaseName": pname, "itemId": it, "item": g.iname(it), "need": *need as i64,
+                "delivered": delivered as i64, "stock": store.get(it) as i64, "produced": rn(p, 2), "consumed": rn(c, 2), "net": rn(p - c, 2),
+                "elevatorBuilt": elevator.is_some()}));
+        }
+    }
+    out.insert("elevator".into(), Value::Array(elev));
+
     // ---------- Gebäude nach Gruppe ----------
     let cats: [(&str, &[&str]); 7] = [
         ("Produktion", &["Smelter", "Constructor", "Assembler", "Foundry", "Manufacturer", "OilRefinery", "Blender", "Packager", "HadronCollider", "Converter", "QuantumEncoder"]),
@@ -558,6 +584,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         ("playHours", "Spielzeit", json!(rn(w.play_seconds as f64 / 3600.0, 1)), "h"),
         ("day", "Ingame-Tag", json!(tod.f("mNumberOfPassedDays").unwrap_or(0.0) as i64), ""),
         ("phase", "Weltraumlift-Phasen geliefert", json!(gp), "von 5"),
+        ("targetPhase", "Weltraumlift-Phase in Arbeit", json!(target_phase), ""),
         ("tier", "Höchstes Tier", json!(8), ""),
         ("buildings", "Platzierte Bauteile", json!(bl.len() + w.lightweight.len()), ""),
         ("machines", "Produktionsmaschinen", json!(prodm), ""),
