@@ -1,0 +1,14 @@
+{
+  "name": "goatedworld-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GOATEDWORLD – Fabrik-Check als Desktop-App",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

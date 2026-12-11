@@ -1,0 +1,940 @@
+//! Datensätze für das Dashboard, aus Spielstand (World) und Spieldaten 1.0 (SatisfactoryTools).
+//! Gleiche Felder und Rechenwege wie bisher im Dashboard.
+
+use crate::props::{Props, V};
+use crate::save::last;
+use crate::world::{refs, Building, Ctr, World};
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+static GAME_DATA: &str = include_str!("data1.0.json");
+
+pub struct Game {
+    v: Value,
+}
+
+fn empty() -> &'static Map<String, Value> {
+    static E: std::sync::OnceLock<Map<String, Value>> = std::sync::OnceLock::new();
+    E.get_or_init(Map::new)
+}
+
+impl Game {
+    pub fn load() -> Game {
+        Game { v: serde_json::from_str(GAME_DATA).expect("Spieldaten") }
+    }
+    fn tab(&self, k: &str) -> &Map<String, Value> {
+        self.v.get(k).and_then(|x| x.as_object()).unwrap_or_else(|| empty())
+    }
+    pub fn items(&self) -> &Map<String, Value> {
+        self.tab("items")
+    }
+    pub fn recipes(&self) -> &Map<String, Value> {
+        self.tab("recipes")
+    }
+    pub fn buildings(&self) -> &Map<String, Value> {
+        self.tab("buildings")
+    }
+    pub fn schematics(&self) -> &Map<String, Value> {
+        self.tab("schematics")
+    }
+    pub fn generators(&self) -> &Map<String, Value> {
+        self.tab("generators")
+    }
+    pub fn iname(&self, c: &str) -> String {
+        self.items().get(c).and_then(|i| i["name"].as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string())
+            .unwrap_or_else(|| c.replace("Desc_", "").replace("_C", ""))
+    }
+    pub fn bname(&self, c: &str) -> String {
+        let k = c.replace("Build_", "Desc_").replace("BUILD_", "Desc_");
+        self.buildings().get(&k).and_then(|b| b["name"].as_str()).map(|s| s.to_string())
+            .unwrap_or_else(|| c.replace("Build_", "").replace("_C", ""))
+    }
+    fn liquid(&self, it: &str) -> bool {
+        self.items().get(it).and_then(|i| i["liquid"].as_bool()).unwrap_or(false)
+    }
+}
+
+fn num(v: &Value) -> f64 {
+    v.as_f64().unwrap_or(0.0)
+}
+fn s<'a>(v: &'a Value) -> &'a str {
+    v.as_str().unwrap_or("")
+}
+/// Runden wie Python (Hälfte auf gerade)
+fn r0(x: f64) -> i64 {
+    x.round_ties_even() as i64
+}
+fn rn(x: f64, d: i32) -> f64 {
+    let m = 10f64.powi(d);
+    (x * m).round_ties_even() / m
+}
+fn gwnum(v: f64) -> String {
+    let t = format!("{:.2}", rn(v, 2));
+    let t = t.trim_end_matches('0').trim_end_matches('.');
+    t.replace('.', ",")
+}
+fn rec_name(r: &Value) -> String {
+    s(&r["name"]).replace("Alternate: ", "Alt: ")
+}
+fn amounts(v: &Value) -> Vec<(String, f64)> {
+    v.as_array().map(|a| a.iter().map(|x| (s(&x["item"]).to_string(), num(&x["amount"]))).collect()).unwrap_or_default()
+}
+
+const RAW: [&str; 13] = ["Desc_OreIron_C", "Desc_OreCopper_C", "Desc_Stone_C", "Desc_Coal_C", "Desc_OreGold_C", "Desc_RawQuartz_C", "Desc_Sulfur_C", "Desc_OreBauxite_C", "Desc_OreUranium_C", "Desc_LiquidOil_C", "Desc_NitrogenGas_C", "Desc_SAM_C", "Desc_Water_C"];
+// Maximale Fördermengen auf der Karte (1.0), aus SatisfactoryTools; Wasser ohne Grenze
+const WORLD_LIMITS: [(&str, f64); 12] = [("Desc_OreIron_C", 92100.0), ("Desc_OreCopper_C", 36900.0), ("Desc_Stone_C", 69900.0), ("Desc_Coal_C", 42300.0), ("Desc_OreGold_C", 15000.0), ("Desc_LiquidOil_C", 12600.0), ("Desc_RawQuartz_C", 13500.0), ("Desc_Sulfur_C", 10800.0), ("Desc_OreBauxite_C", 12300.0), ("Desc_OreUranium_C", 2100.0), ("Desc_NitrogenGas_C", 12000.0), ("Desc_SAM_C", 10200.0)];
+
+pub struct Built {
+    pub datasets: Map<String, Value>,
+}
+
+fn sorted_ctr_text(c: Option<&Ctr>, with_amount: bool) -> String {
+    match c {
+        None => String::new(),
+        Some(c) => c.most_common().iter().take(3)
+            .map(|(n, v)| if with_amount { format!("{} ({})", n, r0(*v)) } else { n.clone() })
+            .collect::<Vec<_>>().join(", "),
+    }
+}
+
+pub fn build(w: &World, g: &Game) -> Built {
+    let mut out = Map::new();
+    let items = g.items();
+    let recipes = g.recipes();
+    let bl = &w.buildings;
+
+    // ---------- Produktion ----------
+    let mut missid: HashMap<String, String> = HashMap::new();
+    let idle_reason = |b: &Building, rec: &Value, missid: &mut HashMap<String, String>| -> String {
+        for (it, _) in amounts(&rec["products"]) {
+            let liq = g.liquid(&it);
+            let have = b.output_inv.get(&it);
+            let stack = items.get(&it).map(|i| num(&i["stackSize"])).unwrap_or(100.0);
+            if (!liq && have >= stack * 0.9) || (liq && have >= 45000.0) {
+                return "Ausgang voll".into();
+            }
+        }
+        let mut miss = vec![];
+        let mut ids = vec![];
+        for (it, a) in amounts(&rec["ingredients"]) {
+            if b.input_inv.get(&it) < a * if g.liquid(&it) { 1000.0 } else { 1.0 } {
+                miss.push(g.iname(&it));
+                ids.push(it);
+            }
+        }
+        if miss.is_empty() {
+            return "Unklar".into();
+        }
+        let txt = format!("Fehlt: {}", miss.join(", "));
+        missid.insert(txt.clone(), ids.join(","));
+        txt
+    };
+    let mut item_prod = Ctr::default();
+    let mut item_cons = Ctr::default();
+    let mut users: HashMap<String, Ctr> = HashMap::new();
+    let mut makers: HashMap<String, Ctr> = HashMap::new();
+    let mut groups: Vec<((String, String), Vec<&Building>)> = vec![];
+    let mut gidx: HashMap<(String, String), usize> = HashMap::new();
+    for b in bl {
+        let Some(r) = b.recipe.as_deref() else { continue };
+        let Some(rec) = recipes.get(r) else { continue };
+        let f = 60.0 / num(&rec["time"]) * b.clock;
+        let rn_ = rec_name(rec);
+        for (it, a) in amounts(&rec["ingredients"]) {
+            item_cons.add(&it, a * f);
+            users.entry(it.clone()).or_default().add(&rn_, a * f);
+        }
+        for (it, a) in amounts(&rec["products"]) {
+            item_prod.add(&it, a * f * b.boost);
+            makers.entry(it.clone()).or_default().add(&rn_, a * f * b.boost);
+        }
+        let key = (r.to_string(), b.c.clone());
+        let i = *gidx.entry(key.clone()).or_insert_with(|| {
+            groups.push((key, vec![]));
+            groups.len() - 1
+        });
+        groups[i].1.push(b);
+    }
+    let mut prod = vec![];
+    for ((r, c), bs) in &groups {
+        let rec = &recipes[r];
+        let o = &amounts(&rec["products"])[0];
+        let n = bs.len() as f64;
+        let per = o.1 * 60.0 / num(&rec["time"]);
+        let nom: f64 = bs.iter().map(|b| per * b.clock * b.boost).sum();
+        let act: f64 = bs.iter().map(|b| per * b.clock * b.boost * b.prod).sum();
+        let idle: Vec<&&Building> = bs.iter().filter(|b| b.prod < 0.5).collect();
+        let mut rc = Ctr::default();
+        for b in &idle {
+            let why = idle_reason(b, rec, &mut missid);
+            rc.add(&why, 1.0);
+        }
+        let reason = rc.most_common().first().map(|x| x.0.clone()).unwrap_or_default();
+        prod.push(json!({
+            "id": format!("{r}|{c}"), "recipe": rec_name(rec), "machine": g.bname(c), "machines": bs.len(),
+            "clock": r0(100.0 * bs.iter().map(|b| b.clock).sum::<f64>() / n), "sloops": bs.iter().filter(|b| b.boost > 1.0).count(),
+            "output": g.iname(&o.0), "nominal": rn(nom, 1), "actual": rn(act, 1),
+            "efficiency": if nom != 0.0 { r0(100.0 * act / nom) } else { 0 }, "idle": idle.len(),
+            "reason": reason, "recipeId": r, "outputId": o.0, "missingIds": missid.get(&reason).cloned().unwrap_or_default()
+        }));
+    }
+    prod.sort_by(|a, b| {
+        let k = |x: &Value| (-(x["idle"].as_i64().unwrap_or(0)), -(x["machines"].as_i64().unwrap_or(0)));
+        k(a).cmp(&k(b))
+    });
+    out.insert("production".into(), Value::Array(prod));
+
+    // ---------- Strom ----------
+    #[derive(Default)]
+    struct Gen {
+        n: usize,
+        cap: f64,
+        act: f64,
+        fuel: f64,
+        fuel_item: String,
+    }
+    let mut gen: Vec<(String, Gen)> = vec![];
+    let mut genx: HashMap<String, usize> = HashMap::new();
+    for b in bl {
+        if !b.c.contains("Generator") {
+            continue;
+        }
+        let i = *genx.entry(b.c.clone()).or_insert_with(|| {
+            gen.push((b.c.clone(), Gen::default()));
+            gen.len() - 1
+        });
+        let gg = &mut gen[i].1;
+        gg.n += 1;
+        let gd = g.generators().get(&b.c.replace("Build_", "Desc_"));
+        let pw_nonempty = b.pwr.as_ref().map(|p| !p.0.is_empty()).unwrap_or(false);
+        if let Some(gd) = gd {
+            let cap = num(&gd["powerProduction"]) * b.clock;
+            gg.cap += cap;
+            gg.act += cap * b.prod;
+            if let Some(fuel) = &b.fuel {
+                let ev = items.get(fuel).map(|i| num(&i["energyValue"])).unwrap_or(0.0);
+                if ev > 0.0 {
+                    gg.fuel += cap / ev * 60.0;
+                    gg.fuel_item = g.iname(fuel);
+                    item_cons.add(fuel, cap / ev * 60.0);
+                }
+            }
+        } else if b.c.contains("GeoThermal") {
+            let v = b.pwr.as_ref().and_then(|p| p.f("mBaseProduction")).unwrap_or(0.0);
+            gg.cap += v;
+            gg.act += v;
+        } else {
+            gg.cap += if pw_nonempty { 20.0 } else { 0.0 };
+        }
+    }
+    let mut cons = Ctr::default();
+    let mut snap = Ctr::default();
+    let mut count_c = Ctr::default();
+    for b in bl {
+        count_c.add(&b.c, 1.0);
+        if let Some(d) = g.buildings().get(&b.c.replace("Build_", "Desc_")) {
+            let md = &d["metadata"];
+            let pc = num(&md["powerConsumption"]);
+            if pc != 0.0 {
+                let ex = md["powerConsumptionExponent"].as_f64().unwrap_or(1.321928);
+                cons.add(&b.c, pc * b.clock.powf(ex) * b.boost * b.boost);
+            }
+        }
+        if let Some(t) = b.pwr.as_ref().and_then(|p| p.f("mTargetConsumption")) {
+            if t != 0.0 {
+                snap.add(&b.c, t);
+            }
+        }
+    }
+    let mut power = vec![];
+    let mut gs: Vec<&(String, Gen)> = gen.iter().collect();
+    gs.sort_by(|a, b| b.1.cap.partial_cmp(&a.1.cap).unwrap_or(std::cmp::Ordering::Equal));
+    for (c, gg) in gs {
+        if gg.cap == 0.0 {
+            continue;
+        }
+        power.push(json!({"id": format!("gen_{c}"), "kind": "Erzeugung", "name": g.bname(c), "count": gg.n, "capacityMW": r0(gg.cap),
+            "runningMW": r0(gg.act), "fuelPerMin": rn(gg.fuel, 1), "fuel": gg.fuel_item}));
+    }
+    let mc = cons.most_common();
+    for (c, v) in mc.iter().take(12) {
+        power.push(json!({"id": format!("use_{c}"), "kind": "Verbrauch", "name": g.bname(c), "count": count_c.get(c) as i64, "capacityMW": r0(*v),
+            "runningMW": r0(snap.get(c)), "fuelPerMin": 0, "fuel": ""}));
+    }
+    let rest: Vec<&(String, f64)> = mc.iter().skip(12).collect();
+    power.push(json!({"id": "use_rest", "kind": "Verbrauch", "name": "Sonstige",
+        "count": rest.iter().map(|(c, _)| count_c.get(c) as i64).sum::<i64>(),
+        "capacityMW": r0(rest.iter().map(|x| x.1).sum()), "runningMW": r0(rest.iter().map(|(c, _)| snap.get(c)).sum()), "fuelPerMin": 0, "fuel": ""}));
+    out.insert("power".into(), Value::Array(power));
+
+    // ---------- Warenbilanz ----------
+    let water: f64 = bl.iter().filter(|b| b.c == "Build_WaterPump_C").map(|b| 120.0 * b.clock).sum();
+    item_prod.add("Desc_Water_C", water);
+    let mut all_items: Vec<String> = item_prod.keys.clone();
+    for k in &item_cons.keys {
+        if !item_prod.keys.contains(k) {
+            all_items.push(k.clone());
+        }
+    }
+    let mut bal = vec![];
+    for it in &all_items {
+        let (p, c) = (item_prod.get(it), item_cons.get(it));
+        bal.push(json!({"itemId": it, "usedBy": sorted_ctr_text(users.get(it), true), "madeBy": sorted_ctr_text(makers.get(it), false),
+            "item": g.iname(it), "produced": rn(p, 1), "consumed": rn(c, 1), "net": rn(p - c, 1),
+            "unit": if g.liquid(it) { "m³/min" } else { "/min" }, "raw": RAW.contains(&it.as_str())}));
+    }
+    bal.sort_by(|a, b| num(&a["net"]).partial_cmp(&num(&b["net"])).unwrap_or(std::cmp::Ordering::Equal));
+    out.insert("balance".into(), Value::Array(bal));
+
+    // ---------- Fortschritt ----------
+    let sm = w.sub("BP_SchematicManager_C");
+    let bought: HashSet<String> = refs(sm.arr("mPurchasedSchematics")).into_iter().collect();
+    let schem = g.schematics();
+    let mut tiers = vec![];
+    for t in 1..10 {
+        let ms: Vec<&String> = schem.iter().filter(|(_, s_)| s(&s_["type"]) == "EST_Milestone" && s_["tier"].as_i64() == Some(t)).map(|(k, _)| k).collect();
+        tiers.push(json!({"tier": format!("Tier {t}"), "done": ms.iter().filter(|k| bought.contains(k.as_str())).count(), "total": ms.len()}));
+    }
+    out.insert("tiers".into(), Value::Array(tiers));
+    let active = sm.s("mActiveSchematic").map(|x| last(x).to_string()).unwrap_or_default();
+    let mut paid: HashMap<String, HashMap<String, f64>> = HashMap::new();
+    for p in sm.arr("mPaidOffSchematic") {
+        if let Some(pp) = p.props() {
+            let k = pp.s("schematic").map(|x| last(x).to_string()).unwrap_or_default();
+            let mut m = HashMap::new();
+            for c in pp.arr("ItemCost") {
+                if let Some(cp) = c.props() {
+                    m.insert(cp.s("ItemClass").map(|x| last(x).to_string()).unwrap_or_default(), cp.f("Amount").unwrap_or(0.0));
+                }
+            }
+            paid.insert(k, m);
+        }
+    }
+    let mut ms = vec![];
+    for (k, s_) in schem {
+        let tier = s_["tier"].as_i64().unwrap_or(0);
+        if s(&s_["type"]) == "EST_Milestone" && !bought.contains(k) && (paid.contains_key(k) || *k == active || tier == 8) {
+            for (it, a) in amounts(&s_["cost"]) {
+                let got = paid.get(k).and_then(|m| m.get(&it)).copied().unwrap_or(0.0);
+                ms.push(json!({"key": format!("{k}|{it}"), "milestone": s(&s_["name"]), "active": *k == active, "item": g.iname(&it),
+                    "needed": a as i64, "paid": got as i64, "missing": (a - got) as i64}));
+            }
+        }
+    }
+    ms.sort_by(|a, b| {
+        let k = |x: &Value| (!x["active"].as_bool().unwrap_or(false), s(&x["milestone"]).to_string(), -x["missing"].as_i64().unwrap_or(0));
+        k(a).cmp(&k(b))
+    });
+    out.insert("milestones".into(), Value::Array(ms));
+
+    let rm = w.sub("BP_ResearchManager_C");
+    let unclaimed: Vec<(i64, Vec<String>)> = rm.arr("mUnclaimedHardDriveData").iter().filter_map(|h| h.props())
+        .map(|h| (h.f("HardDriveID").unwrap_or(0.0) as i64, refs(h.arr("PendingRewards")))).collect();
+
+    // ---------- Sammelobjekte ----------
+    let mut rem = Ctr::default();
+    for (c, _, _) in &w.collectibles {
+        rem.add(c, 1.0);
+    }
+    let tot = [("BP_WAT1_C", "Somersloops", 106.0), ("BP_WAT2_C", "Mercer-Sphären", 298.0), ("BP_Crystal_C", "Blaue Power Slugs", 596.0), ("BP_Crystal_mk2_C", "Gelbe Power Slugs", 389.0), ("BP_Crystal_mk3_C", "Lila Power Slugs", 257.0)];
+    let mut col = vec![];
+    for (k, n, t) in tot {
+        let r = rem.get(k);
+        col.push(json!({"name": n, "collected": (t - r) as i64, "total": t as i64, "remaining": r as i64}));
+    }
+    let looted = w.sub("FGScannableSubsystem").arr("mLootedDropPods").len() as i64;
+    col.push(json!({"name": "Absturzstellen (Festplatten)", "collected": looted, "total": 118, "remaining": 118 - looted}));
+    out.insert("collectibles".into(), Value::Array(col));
+
+    // ---------- Lager ----------
+    let mut store = Ctr::default();
+    let mut where_: HashMap<String, BTreeMap<String, ()>> = HashMap::new();
+    for b in bl {
+        if !b.storage_inv.is_empty() && b.c != "Build_StorageBlueprint_C" {
+            for (k, v) in b.storage_inv.iter() {
+                store.add(k, v);
+                where_.entry(k.to_string()).or_default().insert("Container".into(), ());
+            }
+        }
+    }
+    let central = w.sub("FGCentralStorageSubsystem");
+    for st in central.arr("mStoredItems") {
+        if let Some(sp) = st.props() {
+            let k = sp.s("ItemClass").map(|x| last(x).to_string()).unwrap_or_default();
+            let a = sp.f("Amount").unwrap_or(0.0);
+            if a != 0.0 {
+                store.add(&k, a);
+                where_.entry(k).or_default().insert("Dimensionslager".into(), ());
+            }
+        }
+    }
+    let stor: Vec<Value> = store.most_common().into_iter().filter(|(_, v)| *v > 0.0)
+        .map(|(k, v)| json!({"itemId": k, "item": g.iname(&k), "amount": v as i64,
+            "where": where_.get(&k).map(|m| m.keys().cloned().collect::<Vec<_>>().join(" + ")).unwrap_or_default()}))
+        .collect();
+    out.insert("storage".into(), Value::Array(stor));
+
+    // ---------- Gebäude nach Gruppe ----------
+    let cats: [(&str, &[&str]); 7] = [
+        ("Produktion", &["Smelter", "Constructor", "Assembler", "Foundry", "Manufacturer", "OilRefinery", "Blender", "Packager", "HadronCollider", "Converter", "QuantumEncoder"]),
+        ("Förderung", &["Miner", "WaterPump", "OilPump", "Fracking"]),
+        ("Strom", &["Generator", "PowerPole", "PowerLine", "PowerTower", "PowerSwitch", "PowerStorage"]),
+        ("Förderbänder", &["ConveyorBelt", "ConveyorLift", "ConveyorAttachment", "ConveyorPole", "ConveyorMonitor", "FoundationPassthrough_Lift"]),
+        ("Rohre", &["Pipeline", "PipeStorageTank", "IndustrialTank", "Valve", "PipeSupport", "FoundationPassthrough_Pipe"]),
+        ("Hypertubes", &["PipeHyper", "Hypertube", "FoundationPassthrough_Hypertube"]),
+        ("Lager", &["Storage", "CentralStorage"]),
+    ];
+    let mut cnt = Ctr::default();
+    for b in bl {
+        let n = cats.iter().find(|(_, keys)| keys.iter().any(|k| b.c.contains(k))).map(|x| x.0).unwrap_or("Sonstiges");
+        cnt.add(n, 1.0);
+    }
+    let mut lw = Ctr::default();
+    for (c, _, _) in &w.lightweight {
+        let n = if c.contains("Foundation") || c.contains("Ramp") || c.contains("QuarterPipe") {
+            "Fundamente"
+        } else if c.contains("Wall") || c.contains("Fence") || c.contains("Vent") {
+            "Wände"
+        } else {
+            "Träger, Säulen & Laufstege"
+        };
+        lw.add(n, 1.0);
+    }
+    let mut blds: Vec<(String, f64)> = cnt.most_common();
+    blds.extend(lw.most_common());
+    blds.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    out.insert("buildings".into(), Value::Array(blds.into_iter().map(|(k, v)| json!({"category": k, "count": v as i64})).collect()));
+
+    // ---------- Längen ----------
+    let hermite_len = |sp: &[[f64; 9]]| -> f64 {
+        let mut l = 0.0;
+        for pair in sp.windows(2) {
+            let (a, b) = (&pair[0], &pair[1]);
+            let (p0, m0, p1, m1) = ([a[0], a[1], a[2]], [a[6], a[7], a[8]], [b[0], b[1], b[2]], [b[3], b[4], b[5]]);
+            let mut prev = p0;
+            for i in 1..17 {
+                let t = i as f64 / 16.0;
+                let (h00, h10, h01, h11) = (2.0 * t.powi(3) - 3.0 * t * t + 1.0, t.powi(3) - 2.0 * t * t + t, -2.0 * t.powi(3) + 3.0 * t * t, t.powi(3) - t * t);
+                let pt = [0, 1, 2].map(|k| h00 * p0[k] + h10 * m0[k] + h01 * p1[k] + h11 * m1[k]);
+                l += ((pt[0] - prev[0]).powi(2) + (pt[1] - prev[1]).powi(2) + (pt[2] - prev[2]).powi(2)).sqrt();
+                prev = pt;
+            }
+        }
+        l
+    };
+    let belt_m: f64 = bl.iter().filter(|b| b.c.contains("ConveyorBelt")).map(|b| hermite_len(&b.spline)).sum::<f64>() / 100.0;
+    let pipe_m: f64 = bl.iter().filter(|b| b.c.starts_with("Build_Pipeline") && !b.spline.is_empty()).map(|b| hermite_len(&b.spline)).sum::<f64>() / 100.0;
+    let tube_m: f64 = bl.iter().filter(|b| b.c == "Build_PipeHyper_C").map(|b| hermite_len(&b.spline)).sum::<f64>() / 100.0;
+    let wire_m: f64 = bl.iter().filter(|b| b.c == "Build_PowerLine_C").map(|b| b.wire_len).sum::<f64>() / 100.0;
+
+    // ---------- Karte ----------
+    let mcat = |c: &str| -> Option<&'static str> {
+        let any = |ks: &[&str]| ks.iter().any(|k| c.contains(k));
+        if any(&["Smelter", "Constructor", "Assembler", "Foundry", "Manufacturer", "OilRefinery", "Blender", "Packager"]) {
+            Some("prod")
+        } else if any(&["Miner", "WaterPump", "OilPump", "Fracking"]) {
+            Some("extract")
+        } else if c.contains("Generator") {
+            Some("power")
+        } else if any(&["Storage", "IndustrialTank", "PipeStorageTank"]) {
+            Some("storage")
+        } else if any(&["SpaceElevator", "HubTerminal", "Mam", "ResourceSink", "RadarTower", "TradingPost"]) {
+            Some("special")
+        } else {
+            None
+        }
+    };
+    let m = |v: f64| r0(v / 100.0);
+    let mut pts = vec![];
+    for b in bl {
+        if let Some(mc) = mcat(&b.c) {
+            let label = g.bname(&b.c) + &b.recipe.as_ref().and_then(|r| recipes.get(r)).map(|r| format!(" – {}", s(&r["name"]))).unwrap_or_default();
+            pts.push(json!({"cat": mc, "x": m(b.x), "y": m(b.y), "n": 1, "label": label}));
+        }
+    }
+    let mut fb: Vec<((i64, i64), i64)> = vec![];
+    let mut fbx: HashMap<(i64, i64), usize> = HashMap::new();
+    for (_, x, y) in &w.lightweight {
+        let k = (r0(x.round() / 1600.0), r0(y.round() / 1600.0));
+        let i = *fbx.entry(k).or_insert_with(|| {
+            fb.push((k, 0));
+            fb.len() - 1
+        });
+        fb[i].1 += 1;
+    }
+    for ((x, y), n) in fb {
+        pts.push(json!({"cat": "found", "x": x * 16, "y": y * 16, "n": n, "label": format!("{n} Bauteile")}));
+    }
+    let names: HashMap<&str, (&str, &str)> = [("BP_WAT1_C", ("sloop", "Somersloop")), ("BP_WAT2_C", ("mercer", "Mercer-Sphäre")), ("BP_Crystal_C", ("slug", "Blauer Power Slug")),
+        ("BP_Crystal_mk2_C", ("slug", "Gelber Power Slug")), ("BP_Crystal_mk3_C", ("slug", "Lila Power Slug")), ("BP_ResourceNode_C", ("node", "Ressourcenknoten")),
+        ("BP_ResourceNodeGeyser_C", ("node", "Geysir")), ("BP_FrackingCore_C", ("node", "Brunnen-Kern"))].into_iter().collect();
+    for (c, x, y) in &w.collectibles {
+        if let Some((k, l)) = names.get(c.as_str()) {
+            let label = if ["sloop", "mercer", "slug"].contains(k) { format!("{l} (nicht eingesammelt)") } else { l.to_string() };
+            pts.push(json!({"cat": k, "x": m(*x), "y": m(*y), "n": 1, "label": label}));
+        }
+    }
+    for p in &w.players {
+        pts.push(json!({"cat": "player", "x": m(p.x), "y": m(p.y), "n": 1, "label": format!("Spieler: {}", p.name)}));
+    }
+    for (x, y, inv) in &w.crates {
+        let items_txt: Vec<String> = inv.iter().flat_map(|c| c.iter().map(|(k, v)| format!("{}× {}", v as i64, g.iname(k))).collect::<Vec<_>>()).collect();
+        pts.push(json!({"cat": "crate", "x": m(*x), "y": m(*y), "n": 1, "label": format!("Abbaukiste: {}", items_txt.join(", "))}));
+    }
+    out.insert("mappoints".into(), Value::Array(pts));
+    let mut lines = vec![];
+    for b in bl {
+        let c = b.c.as_str();
+        let k = if c.contains("ConveyorBelt") || c.contains("ConveyorLift") {
+            Some("belt")
+        } else if c.starts_with("Build_Pipeline") {
+            Some("pipe")
+        } else if c == "Build_PipeHyper_C" {
+            Some("tube")
+        } else if c == "Build_RailroadTrack_C" {
+            Some("rail")
+        } else {
+            None
+        };
+        if let (Some(k), false) = (k, b.spline.is_empty()) {
+            let (cs, sn) = (b.yaw.to_radians().cos(), b.yaw.to_radians().sin());
+            let p: Vec<(f64, f64)> = b.spline.iter().map(|s_| (b.x + cs * s_[0] - sn * s_[1], b.y + sn * s_[0] + cs * s_[1])).collect();
+            for w2 in p.windows(2) {
+                let (a, bb) = (w2[0], w2[1]);
+                if ((a.0 - bb.0).powi(2) + (a.1 - bb.1).powi(2)).sqrt() > 50.0 {
+                    lines.push(json!({"cat": k, "x1": m(a.0), "y1": m(a.1), "x2": m(bb.0), "y2": m(bb.1)}));
+                }
+            }
+        }
+        if c == "Build_PowerLine_C" {
+            for wr in &b.wire {
+                lines.push(json!({"cat": "wire", "x1": m(wr[0][0]), "y1": m(wr[0][1]), "x2": m(wr[1][0]), "y2": m(wr[1][1])}));
+            }
+        }
+    }
+    out.insert("maplines".into(), Value::Array(lines));
+
+    // ---------- Kennzahlen ----------
+    let sink = w.sub("FGResourceSinkSubsystem");
+    let tod = w.sub("BP_TimeOfDaySubsystem_C");
+    let gp = w.sub("BP_GamePhaseManager_C").s("mCurrentGamePhase").and_then(|p| p.rsplit('_').next()).and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
+    let cap_gw: f64 = gen.iter().map(|x| x.1.cap).sum::<f64>() / 1000.0;
+    let run_gw: f64 = gen.iter().map(|x| x.1.act).sum::<f64>() / 1000.0;
+    let cons_max = cons.sum() / 1000.0;
+    let cons_snap = snap.sum() / 1000.0;
+    let fuel_need: f64 = gen.iter().filter(|(c, _)| c.contains("Fuel")).map(|x| x.1.fuel).sum();
+    let fuel_made = item_prod.get("Desc_LiquidFuel_C");
+    let has_rec = |b: &Building| b.recipe.as_ref().map(|r| recipes.contains_key(r)).unwrap_or(false);
+    let prodm = bl.iter().filter(|b| has_rec(b)).count();
+    let idle = bl.iter().filter(|b| has_rec(b) && b.prod < 0.5).count();
+    let mut scratch = HashMap::new();
+    let blocked = bl.iter().filter(|b| has_rec(b) && b.prod < 0.5 && idle_reason(b, &recipes[b.recipe.as_ref().unwrap()], &mut scratch) == "Ausgang voll").count();
+    let sloops_used: f64 = bl.iter().map(|b| b.potential_inv.get("Desc_WAT1_C")).sum();
+    let shards: f64 = bl.iter().map(|b| b.potential_inv.get("Desc_CrystalShard_C")).sum();
+    let stats = w.sub("FGStatisticsSubsystem");
+    let map_pairs = |p: &Props, n: &str| -> Vec<(String, V)> {
+        match p.get(n) {
+            Some(V::Map(m)) => m.iter().map(|(k, v)| (k.as_s().unwrap_or("").to_string(), v.clone())).collect(),
+            _ => vec![],
+        }
+    };
+    let killed = map_pairs(&stats, "mCreaturesKilledCount");
+    let kills_total: f64 = killed.iter().filter_map(|(_, v)| v.as_f()).sum();
+    let built: f64 = map_pairs(&stats, "mActorsBuiltCount").iter().filter_map(|(_, v)| v.props().and_then(|p| p.f("Total"))).sum();
+    let total_points = sink.arr("mTotalPoints").first().and_then(|v| v.as_f()).unwrap_or(0.0);
+    let sink_rate = sink.arr("mGlobalPointHistoryValues").first().and_then(|v| v.props()).map(|p| p.arr("Values").last().and_then(|v| v.as_f()).unwrap_or(0.0)).unwrap_or(0.0);
+    let schem_type = |k: &str| schem.get(k).map(|x| s(&x["type"]).to_string()).unwrap_or_default();
+    let alts_n = bought.iter().filter(|k| schem_type(k) == "EST_Alternate" || k.starts_with("Schematic_Alternate")).count();
+    let mam_n = bought.iter().filter(|k| schem_type(k) == "EST_MAM").count();
+    let mut hd_stored: f64 = central.arr("mStoredItems").iter().filter_map(|x| x.props())
+        .filter(|p| p.s("ItemClass").map(|c| c.ends_with("Desc_HardDrive_C")).unwrap_or(false)).filter_map(|p| p.f("Amount")).sum();
+    for b in bl {
+        hd_stored += b.storage_inv.get("Desc_HardDrive_C") + b.input_inv.get("Desc_HardDrive_C") + b.output_inv.get("Desc_HardDrive_C");
+    }
+    for p in &w.players {
+        hd_stored += p.inventory.get("Desc_HardDrive_C");
+    }
+    let ov: Vec<(&str, &str, Value, &str)> = vec![
+        ("playHours", "Spielzeit", json!(rn(w.play_seconds as f64 / 3600.0, 1)), "h"),
+        ("day", "Ingame-Tag", json!(tod.f("mNumberOfPassedDays").unwrap_or(0.0) as i64), ""),
+        ("phase", "Weltraumlift-Phasen geliefert", json!(gp), "von 5"),
+        ("tier", "Höchstes Tier", json!(8), ""),
+        ("buildings", "Platzierte Bauteile", json!(bl.len() + w.lightweight.len()), ""),
+        ("machines", "Produktionsmaschinen", json!(prodm), ""),
+        ("idle", "Maschinen unter 50 %", json!(idle), ""),
+        ("blocked", "davon mit vollem Ausgang", json!(blocked), ""),
+        ("capGW", "Kraftwerkskapazität", json!(rn(cap_gw, 1)), "GW"),
+        ("runGW", "davon laufend", json!(rn(run_gw, 1)), "GW"),
+        ("consMax", "Verbrauch maximal", json!(rn(cons_max, 1)), "GW"),
+        ("consSnap", "Verbrauch beim Speichern", json!(rn(cons_snap, 1)), "GW"),
+        ("fuelNeed", "Treibstoffbedarf Kraftwerke", json!(r0(fuel_need)), "m³/min"),
+        ("fuelMade", "Treibstoffproduktion (Soll)", json!(r0(fuel_made)), "m³/min"),
+        ("sinkPoints", "AWESOME-Sink-Punkte", json!(total_points as i64), ""),
+        ("coupons", "Ungenutzte Coupons", json!(sink.f("mNumResourceSinkCoupons").unwrap_or(0.0) as i64), ""),
+        ("sinkRate", "Sink-Punkte pro Minute (zuletzt)", json!(sink_rate as i64), ""),
+        ("sloopsUsed", "Somersloops in Maschinen", json!(sloops_used as i64), ""),
+        ("shards", "Power Shards in Maschinen", json!(shards as i64), ""),
+        ("unclaimed", "Unausgewählte Festplatten", json!(unclaimed.len()), ""),
+        ("beltKm", "Förderbänder", json!(rn(belt_m / 1000.0, 1)), "km"),
+        ("pipeKm", "Rohre", json!(rn(pipe_m / 1000.0, 1)), "km"),
+        ("tubeKm", "Hypertubes", json!(rn(tube_m / 1000.0, 1)), "km"),
+        ("wireKm", "Stromleitungen", json!(rn(wire_m / 1000.0, 1)), "km"),
+        ("kills", "Erlegte Kreaturen", json!(kills_total as i64), ""),
+        ("built", "Jemals gebaut", json!(built as i64), ""),
+        ("alts", "Alternativrezepte freigeschaltet", json!(alts_n), ""),
+        ("mam", "MAM-Forschungen", json!(mam_n), ""),
+        ("saved", "Gespeichert", json!(fmt_date(w.saved_ms)), ""),
+        ("hdStored", "Unerforschte Festplatten im Lager", json!(hd_stored as i64), ""),
+        ("fuelMargin", "Treibstoff-Reserve (Soll)", json!(rn(fuel_made - fuel_need, 1)), "m³/min"),
+    ];
+    out.insert("overview".into(), Value::Array(ov.into_iter().map(|(k, l, v, u)| json!({"key": k, "label": l, "value": v, "unit": u})).collect()));
+
+    // ---------- Spieler und Kreaturen ----------
+    out.insert("players".into(), Value::Array(w.players.iter().map(|p| json!({"name": p.name, "x": r0(p.x / 100.0), "y": r0(p.y / 100.0),
+        "items": p.inventory.sum() as i64, "slots": p.inventory.keys.len(), "gifts": p.inventory.get("Desc_Gift_C") as i64})).collect()));
+    let creature: HashMap<&str, &str> = [("SpitterDesertSmall", "Spitter (Wüste)"), ("SpitterDesertAlpha", "Alpha-Spitter (Wüste)"), ("Hog", "Fluffy-tailed Hog"),
+        ("Stinger_Child", "Small Stinger"), ("AlphaHog", "Alpha Hog"), ("SpitterAquaticSmall", "Spitter (Wasser)"), ("SpitterAquaticAlpha", "Alpha-Spitter (Wasser)"),
+        ("NonFlyingBird", "Non-flying Bird"), ("Stinger", "Stinger"), ("EliteStinger", "Elite Stinger"), ("NuclearHog", "Nuclear Hog"), ("CliffHog", "Cliff Hog")].into_iter().collect();
+    let mut kills: Vec<Value> = killed.iter().map(|(path, n)| {
+        let c = last(path);
+        let c = c.strip_prefix("Char_").unwrap_or(c);
+        let c = c.strip_suffix("_C").unwrap_or(c);
+        json!({"creature": creature.get(c).copied().unwrap_or(c), "count": n.as_f().unwrap_or(0.0) as i64})
+    }).collect();
+    kills.sort_by_key(|k| -k["count"].as_i64().unwrap_or(0));
+    out.insert("kills".into(), Value::Array(kills));
+
+    // ---------- Alternativrezepte, Rohstoffbewertung, Festplatten ----------
+    let avail: HashSet<String> = refs(w.sub("FGRecipeManager").arr("mAvailableRecipes")).into_iter().collect();
+    let mut unlocked_by: HashMap<String, Vec<String>> = HashMap::new();
+    for (sk, s_) in schem {
+        if let Some(rs) = s_["unlock"]["recipes"].as_array() {
+            for r in rs {
+                unlocked_by.entry(s(r).to_string()).or_default().push(sk.clone());
+            }
+        }
+    }
+    let sname = |x: &str| schem.get(x).map(|v| s(&v["name"]).to_string()).unwrap_or_else(|| x.to_string()).replace("Alternate: ", "");
+    let mut pending: HashMap<String, (i64, Vec<String>)> = HashMap::new();
+    for (id, opts) in &unclaimed {
+        for o in opts {
+            pending.insert(o.clone(), (*id, opts.iter().filter(|x| *x != o).map(|x| sname(x)).collect()));
+        }
+    }
+    let reqname = |q: &str| -> String {
+        match schem.get(q) {
+            None => q.replace("Schematic_", "").replace("_C", ""),
+            Some(v) => {
+                let t = s(&v["type"]);
+                format!("{}{}", s(&v["name"]), if t == "EST_Milestone" { format!(" (Tier {})", v["tier"].as_i64().unwrap_or(0)) } else if t == "EST_MAM" { " (MAM)".into() } else { String::new() })
+            }
+        }
+    };
+    let rate = |lst: &Value, rec: &Value| -> String {
+        let f = 60.0 / num(&rec["time"]);
+        amounts(lst).iter().map(|(it, a)| format!("{} {}", gwnum(a * f), g.iname(it))).collect::<Vec<_>>().join(" + ")
+    };
+    let mut making = Ctr::default();
+    let mut running = Ctr::default();
+    for b in bl {
+        if let Some(r) = &b.recipe {
+            running.add(r, 1.0);
+            if let Some(rec) = recipes.get(r) {
+                for (it, _) in amounts(&rec["products"]) {
+                    making.add(&it, 1.0);
+                }
+            }
+        }
+    }
+    let world_limit: HashMap<&str, f64> = WORLD_LIMITS.into_iter().collect();
+    let weight = |k: &str| -> Option<f64> {
+        if k == "Desc_Water_C" {
+            Some(0.0)
+        } else {
+            world_limit.get(k).map(|v| 92100.0 / v)
+        }
+    };
+    let machine_recipes: Vec<(&String, &Value)> = recipes.iter()
+        .filter(|(_, r)| r["inMachine"].as_bool() == Some(true) && r["forBuilding"].as_bool() != Some(true) && r["producedIn"].as_array().map(|a| !a.is_empty()).unwrap_or(false))
+        .collect();
+    let mut std_for: HashMap<String, String> = HashMap::new();
+    for (k, r) in &machine_recipes {
+        if r["alternate"].as_bool() == Some(true) || s(&r["name"]).starts_with("Unpackage") || s(&r["producedIn"][0]) == "Desc_Converter_C" {
+            continue;
+        }
+        let it = s(&r["products"][0]["item"]).to_string();
+        if weight(&it).is_some() {
+            continue;
+        }
+        let iname_ = items.get(&it).map(|i| s(&i["name"]).to_string()).unwrap_or_default();
+        let take = match std_for.get(&it) {
+            None => true,
+            Some(cur) => s(&r["name"]) == iname_ && s(&recipes[cur]["name"]) != iname_,
+        };
+        if take {
+            std_for.insert(it, (*k).clone());
+        }
+    }
+    let mut memo: HashMap<String, BTreeMap<String, f64>> = HashMap::new();
+    fn raw_of(item: &str, stack: &mut Vec<String>, memo: &mut HashMap<String, BTreeMap<String, f64>>, ctx: &RawCtx) -> BTreeMap<String, f64> {
+        if (ctx.weight)(item).is_some() {
+            return [(item.to_string(), 1.0)].into_iter().collect();
+        }
+        if let Some(m) = memo.get(item) {
+            return m.clone();
+        }
+        let Some(rk) = ctx.std_for.get(item) else { return BTreeMap::new() };
+        if stack.iter().any(|s_| s_ == item) {
+            return BTreeMap::new();
+        }
+        stack.push(item.to_string());
+        let res = recipe_raw(rk, item, stack, memo, ctx);
+        stack.pop();
+        memo.insert(item.to_string(), res.clone());
+        res
+    }
+    fn recipe_raw(rk: &str, item: &str, stack: &mut Vec<String>, memo: &mut HashMap<String, BTreeMap<String, f64>>, ctx: &RawCtx) -> BTreeMap<String, f64> {
+        let rec = &ctx.recipes[rk];
+        let out = amounts(&rec["products"]).into_iter().find(|(i, _)| i == item).map(|x| x.1);
+        let Some(out) = out.filter(|o| *o != 0.0) else { return BTreeMap::new() };
+        let mut tot = BTreeMap::new();
+        for (ing, a) in amounts(&rec["ingredients"]) {
+            for (k, v) in raw_of(&ing, stack, memo, ctx) {
+                *tot.entry(k).or_insert(0.0) += v * a / out;
+            }
+        }
+        tot
+    }
+    struct RawCtx<'a> {
+        recipes: &'a Map<String, Value>,
+        std_for: &'a HashMap<String, String>,
+        weight: &'a dyn Fn(&str) -> Option<f64>,
+    }
+    let rctx = RawCtx { recipes, std_for: &std_for, weight: &weight };
+    let pts_of = |raw: &BTreeMap<String, f64>| -> f64 { raw.iter().map(|(k, v)| weight(k).unwrap_or(0.0) * v).sum() };
+    let rawtext = |raw: &BTreeMap<String, f64>| -> String {
+        let mut parts: Vec<(&String, &f64)> = raw.iter().collect();
+        parts.sort_by(|a, b| {
+            let ka = { let w_ = weight(a.0).unwrap_or(0.0); if w_ != 0.0 { -w_ * a.1 } else { 0.0 } };
+            let kb = { let w_ = weight(b.0).unwrap_or(0.0); if w_ != 0.0 { -w_ * b.1 } else { 0.0 } };
+            ka.partial_cmp(&kb).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        let t: Vec<String> = parts.into_iter().filter(|(_, v)| **v > 1e-9).map(|(k, v)| format!("{} {}", gwnum(*v), g.iname(k))).collect();
+        if t.is_empty() { "–".into() } else { t.join(" + ") }
+    };
+    let order = |st: &str| match st {
+        "Freigeschaltet" => 0,
+        "Jetzt wählbar" => 1,
+        "Per Festplatte erreichbar" => 2,
+        "Noch gesperrt" => 3,
+        "Unbekannt" => 4,
+        _ => 2,
+    };
+    let mut alt: Vec<Map<String, Value>> = vec![];
+    let mut eff: HashMap<String, (Option<i64>, Option<f64>, String, String, f64)> = HashMap::new();
+    for (rk, rec) in recipes {
+        if rec["alternate"].as_bool() != Some(true) {
+            continue;
+        }
+        let sch = unlocked_by.get(rk).cloned().unwrap_or_default();
+        let s0 = sch.first().and_then(|x| schem.get(x));
+        let mut drive = Value::Null;
+        let mut note = String::new();
+        let pend: Vec<&String> = sch.iter().filter(|x| pending.contains_key(*x)).collect();
+        let status;
+        if avail.contains(rk) {
+            status = "Freigeschaltet";
+            let n = running.get(rk);
+            if n > 0.0 {
+                note = format!("läuft in {} Maschine(n)", n as i64);
+            }
+            if let Some(p) = pend.first() {
+                let (d, others) = &pending[*p];
+                if !note.is_empty() {
+                    note.push_str(" · ");
+                }
+                note.push_str(&format!("wird zusätzlich auf Festplatte {d} angeboten, dort lieber {} nehmen", others.first().cloned().unwrap_or_default()));
+            }
+        } else if let Some(p) = pend.first() {
+            status = "Jetzt wählbar";
+            let (d, others) = &pending[*p];
+            drive = json!(d);
+            note = format!("Alternative auf derselben Festplatte: {}", others.join(", "));
+        } else if let Some(s_) = s0 {
+            let missing: Vec<String> = s_["requiredSchematics"].as_array().map(|a| a.iter().map(|x| s(x).to_string()).filter(|q| !bought.contains(q)).collect()).unwrap_or_default();
+            if s(&s_["type"]) == "EST_MAM" {
+                status = if missing.is_empty() { "Per MAM-Forschung" } else { "Noch gesperrt" };
+                note = if missing.is_empty() { format!("MAM-Forschung „{}“", s(&s_["name"])) } else { format!("braucht: {}", missing.iter().map(|q| reqname(q)).collect::<Vec<_>>().join(", ")) };
+            } else if !missing.is_empty() {
+                status = "Noch gesperrt";
+                note = format!("braucht: {}", missing.iter().map(|q| reqname(q)).collect::<Vec<_>>().join(", "));
+            } else {
+                status = "Per Festplatte erreichbar";
+                note = "kann bei der nächsten Festplatte angeboten werden".into();
+            }
+        } else {
+            status = "Unbekannt";
+            note = "Freischaltweg nicht in den Spieldaten".into();
+        }
+        let mach = rec["producedIn"].as_array().and_then(|a| a.first()).map(|b| g.buildings().get(s(b)).map(|x| s(&x["name"]).to_string()).unwrap_or_default()).unwrap_or_default();
+        let main = s(&rec["products"][0]["item"]).to_string();
+        // Rohstoffbewertung
+        let mut stack = vec![];
+        let a = recipe_raw(rk, &main, &mut stack, &mut memo, &rctx);
+        let sraw = if std_for.contains_key(&main) { Some(raw_of(&main, &mut stack, &mut memo, &rctx)) } else { None };
+        let pa = pts_of(&a);
+        let ps = sraw.as_ref().map(&pts_of);
+        let saving = match ps { Some(p) if p != 0.0 => Some(r0(100.0 * (p - pa) / p)), _ => None };
+        let per_min = rn(item_prod.get(&main), 1);
+        let impact = ps.map(|p| rn((p - pa) * per_min, 1));
+        let alt_raw = rawtext(&a);
+        let std_raw = sraw.as_ref().map(&rawtext).unwrap_or_else(|| "kein Standardrezept".into());
+        eff.insert(rk.clone(), (saving, impact, alt_raw.clone(), std_raw.clone(), per_min));
+        let row = json!({"id": rk, "name": s(&rec["name"]).replace("Alternate: ", ""), "status": status, "order": order(status), "drive": drive,
+            "makes": rate(&rec["products"], rec), "inputs": rate(&rec["ingredients"], rec), "machine": mach, "product": g.iname(&main),
+            "producing": making.get(&main) as i64, "note": note, "saving": saving, "altRaw": alt_raw, "stdRaw": std_raw, "impact": impact});
+        alt.push(row.as_object().unwrap().clone());
+    }
+    alt.sort_by(|a, b| {
+        let k = |x: &Map<String, Value>| (x["order"].as_i64().unwrap_or(2), x["drive"].as_i64().unwrap_or(0), s(&x["name"]).to_string());
+        k(a).cmp(&k(b))
+    });
+    let mut alt_by_schem: HashMap<String, Map<String, Value>> = HashMap::new();
+    for row in &alt {
+        for sk in unlocked_by.get(s(&row["id"])).cloned().unwrap_or_default() {
+            alt_by_schem.insert(sk, row.clone());
+        }
+    }
+    let mut hd = vec![];
+    for (id, opts) in &unclaimed {
+        let rows: Vec<Option<&Map<String, Value>>> = opts.iter().map(|o| alt_by_schem.get(o)).collect();
+        let a_ = rows.first().copied().flatten();
+        let b_ = rows.get(1).copied().flatten();
+        let val = |r: Option<&Map<String, Value>>| r.and_then(|r| eff.get(s(&r["id"])));
+        let (ea, eb) = (val(a_), val(b_));
+        let label = |r: Option<&Map<String, Value>>, o: &str| r.map(|r| s(&r["name"]).to_string()).unwrap_or_else(|| sname(o));
+        let mut rec_name_ = String::new();
+        let mut why = String::new();
+        let cand: Vec<(&Map<String, Value>, Option<&(Option<i64>, Option<f64>, String, String, f64)>)> = [(a_, ea), (b_, eb)].into_iter().filter_map(|(r, e)| r.map(|r| (r, e))).collect();
+        let already: Vec<&&Map<String, Value>> = cand.iter().map(|(r, _)| r).filter(|r| s(&r["status"]) == "Freigeschaltet").collect();
+        if !already.is_empty() && cand.len() == 2 {
+            if let Some((r, _)) = cand.iter().find(|(r, _)| s(&r["status"]) != "Freigeschaltet") {
+                rec_name_ = s(&r["name"]).to_string();
+                why = format!("{} ist schon freigeschaltet", s(&already[0]["name"]));
+            }
+        } else {
+            let used: Vec<&(&Map<String, Value>, Option<&(Option<i64>, Option<f64>, String, String, f64)>)> = cand.iter().filter(|(_, e)| e.and_then(|e| e.1).map(|i| i > 0.0).unwrap_or(false)).collect();
+            if let Some((r, e)) = used.iter().max_by(|x, y| x.1.unwrap().1.partial_cmp(&y.1.unwrap().1).unwrap()) {
+                let e = e.unwrap();
+                rec_name_ = s(&r["name"]).to_string();
+                why = format!("spart bei eurer aktuellen Produktion ≈ {} Rohstoffpunkte/min ({} % je Stück)", gwnum(r0(e.1.unwrap()) as f64), e.0.map(|x| x.to_string()).unwrap_or_default());
+            } else {
+                let sv: Vec<&(&Map<String, Value>, Option<&(Option<i64>, Option<f64>, String, String, f64)>)> = cand.iter().filter(|(_, e)| e.and_then(|e| e.0).is_some()).collect();
+                if let Some((r, e)) = sv.iter().max_by_key(|x| x.1.unwrap().0.unwrap()) {
+                    let e = e.unwrap();
+                    let sav = e.0.unwrap();
+                    rec_name_ = s(&r["name"]).to_string();
+                    why = if sav > 0 {
+                        format!("{sav} % weniger Rohstoffe je Stück")
+                    } else if sav == 0 {
+                        "spart keine Rohstoffe, braucht aber auch nicht mehr als das Standardrezept".into()
+                    } else {
+                        format!("beide Optionen brauchen mehr Rohstoffe als das Standardrezept; diese am wenigsten ({sav} %)")
+                    };
+                    if e.4 == 0.0 {
+                        why.push_str(", stellt ihr aber derzeit nicht her");
+                    }
+                } else if let Some((r, _)) = cand.first() {
+                    rec_name_ = s(&r["name"]).to_string();
+                    why = "kein Standardrezept zum Vergleichen".into();
+                }
+            }
+        }
+        let raw_txt = |e: Option<&(Option<i64>, Option<f64>, String, String, f64)>| e.map(|e| format!("{} (Standard: {})", e.2, e.3)).unwrap_or_default();
+        hd.push(json!({"drive": id, "optionA": label(a_, opts.first().map(|x| x.as_str()).unwrap_or("")),
+            "optionB": if opts.len() > 1 { label(b_, &opts[1]) } else { String::new() },
+            "savingA": ea.and_then(|e| e.0), "savingB": eb.and_then(|e| e.0), "impactA": ea.and_then(|e| e.1), "impactB": eb.and_then(|e| e.1),
+            "rawA": raw_txt(ea), "rawB": raw_txt(eb), "recommend": rec_name_, "reason": why}));
+    }
+    out.insert("harddrives".into(), Value::Array(hd));
+    out.insert("alternates".into(), Value::Array(alt.into_iter().map(Value::Object).collect()));
+
+    // ---------- Planer: Rezepte und Waren ----------
+    let mut prows = vec![];
+    let mut producible = HashSet::new();
+    for (k, r) in &machine_recipes {
+        let pid = s(&r["producedIn"][0]);
+        let b = g.buildings().get(pid);
+        let md = b.map(|b| &b["metadata"]);
+        let mut mw = md.map(|m| num(&m["powerConsumption"])).unwrap_or(0.0);
+        if r["isVariablePower"].as_bool() == Some(true) {
+            mw = (num(&r["minPower"]) + num(&r["maxPower"])) / 2.0;
+        }
+        let outs: Vec<Value> = amounts(&r["products"]).into_iter().map(|(i, a)| json!([i, a])).collect();
+        if let Some(first) = amounts(&r["products"]).first() {
+            producible.insert(first.0.clone());
+        }
+        prows.push(json!({"id": k, "name": rec_name(r), "machine": b.map(|b| s(&b["name"])).unwrap_or(""), "machineId": pid, "time": num(&r["time"]),
+            "ins": amounts(&r["ingredients"]).into_iter().map(|(i, a)| json!([i, a])).collect::<Vec<_>>(), "outs": outs,
+            "alt": r["alternate"].as_bool().unwrap_or(false), "unlocked": avail.contains(*k),
+            "std": std_for.get(s(&r["products"][0]["item"])).map(|x| x == *k).unwrap_or(false),
+            "mw": mw, "exp": md.and_then(|m| m["powerConsumptionExponent"].as_f64()).unwrap_or(1.321929)}));
+    }
+    out.insert("recipes".into(), Value::Array(prows));
+    let mut irows = vec![];
+    for (k, it) in items {
+        let liq = it["liquid"].as_bool().unwrap_or(false);
+        irows.push(json!({"id": k, "name": s(&it["name"]), "liquid": liq, "raw": weight(k).is_some(), "weight": rn(weight(k).unwrap_or(0.0), 3),
+            "world": world_limit.get(k.as_str()).copied(), "producible": producible.contains(k), "stack": it["stackSize"].clone(),
+            "sink": if liq { 0 } else { it["sinkPoints"].as_f64().unwrap_or(0.0) as i64 }}));
+    }
+    out.insert("items".into(), Value::Array(irows));
+    Built { datasets: out }
+}
+
+/// Datum als "TT.MM.JJJJ HH:MM UTC"
+pub fn fmt_date(ms: i64) -> String {
+    let secs = ms.div_euclid(1000);
+    let days = secs.div_euclid(86400);
+    let rem = secs.rem_euclid(86400);
+    // Tage seit 1970 in Datum (Howard Hinnant)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{:02}.{:02}.{} {:02}:{:02} UTC", d, m, y, rem / 3600, (rem % 3600) / 60)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn datum() {
+        assert_eq!(fmt_date(0), "01.01.1970 00:00 UTC");
+        assert_eq!(fmt_date(1_796_858_162_460), "09.12.2026 23:16 UTC");
+    }
+
+    #[test]
+    fn zahlen() {
+        assert_eq!(gwnum(0.45), "0,45");
+        assert_eq!(gwnum(2.0), "2");
+        assert_eq!(gwnum(12.5), "12,5");
+        assert_eq!(r0(2.5), 2);
+        assert_eq!(rn(1.25, 1), 1.2);
+    }
+
+    #[test]
+    fn spieldaten() {
+        let g = Game::load();
+        assert!(g.items().len() > 150);
+        assert_eq!(g.iname("Desc_IronPlate_C"), "Iron Plate");
+        assert_eq!(g.bname("Build_SmelterMk1_C"), "Smelter");
+    }
+}
