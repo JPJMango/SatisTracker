@@ -71,6 +71,7 @@ pub struct Player {
     pub name: String,
     pub x: f64,
     pub y: f64,
+    pub z: f64,
     pub inventory: Ctr,
 }
 
@@ -80,7 +81,8 @@ pub struct World {
     /// Klasse und Position der Leichtbauteile (Fundamente, Wände, Träger)
     pub lightweight: Vec<(String, f64, f64)>,
     pub players: Vec<Player>,
-    pub collectibles: Vec<(String, f64, f64)>,
+    /// Klasse und Position (x, y, z in cm)
+    pub collectibles: Vec<(String, f64, f64, f64)>,
     pub crates: Vec<(f64, f64, Vec<Ctr>)>,
     pub subsystems: HashMap<String, Props>,
     pub play_seconds: i32,
@@ -202,9 +204,9 @@ pub fn extract(save: &Save) -> World {
             }
             "Char_Player_C" => {
                 let p = save.data(o).props;
-                let (x, y, _) = o.pos();
+                let (x, y, z) = o.pos();
                 let inventory = p.s("mInventory").and_then(|i| inv_contents(save, i)).unwrap_or_default();
-                w.players.push(Player { name: p.s("mCachedPlayerName").unwrap_or("").to_string(), x, y, inventory });
+                w.players.push(Player { name: p.s("mCachedPlayerName").unwrap_or("").to_string(), x, y, z, inventory });
             }
             "BP_Crate_C" => {
                 let d = save.data(o);
@@ -213,8 +215,8 @@ pub fn extract(save: &Save) -> World {
                 w.crates.push((x, y, inv));
             }
             _ if COLLECTIBLES.contains(&c) => {
-                let (x, y, _) = o.pos();
-                w.collectibles.push((c.to_string(), x, y));
+                let (x, y, z) = o.pos();
+                w.collectibles.push((c.to_string(), x, y, z));
             }
             _ if SUBSYSTEMS.contains(&c) => {
                 w.subsystems.entry(c.to_string()).or_insert_with(|| save.data(o).props);

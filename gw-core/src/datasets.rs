@@ -342,7 +342,7 @@ pub fn build(w: &World, g: &Game) -> Built {
 
     // ---------- Sammelobjekte ----------
     let mut rem = Ctr::default();
-    for (c, _, _) in &w.collectibles {
+    for (c, _, _, _) in &w.collectibles {
         rem.add(c, 1.0);
     }
     let tot = [("BP_WAT1_C", "Somersloops", 106.0), ("BP_WAT2_C", "Mercer-Sphären", 298.0), ("BP_Crystal_C", "Blaue Power Slugs", 596.0), ("BP_Crystal_mk2_C", "Gelbe Power Slugs", 389.0), ("BP_Crystal_mk3_C", "Lila Power Slugs", 257.0)];
@@ -489,12 +489,12 @@ pub fn build(w: &World, g: &Game) -> Built {
         fb[i].1 += 1;
     }
     for ((x, y), n) in fb {
-        pts.push(json!({"cat": "found", "x": x * 16, "y": y * 16, "n": n, "label": format!("{n} Bauteile")}));
+        pts.push(json!({"cat": "found", "x": x * 16, "y": y * 16, "n": n, "label": if n == 1 { "1 Bauteil".to_string() } else { format!("{n} Bauteile") }}));
     }
     let names: HashMap<&str, (&str, &str)> = [("BP_WAT1_C", ("sloop", "Somersloop")), ("BP_WAT2_C", ("mercer", "Mercer-Sphäre")), ("BP_Crystal_C", ("slug", "Blauer Power Slug")),
         ("BP_Crystal_mk2_C", ("slug", "Gelber Power Slug")), ("BP_Crystal_mk3_C", ("slug", "Lila Power Slug")), ("BP_ResourceNode_C", ("node", "Ressourcenknoten")),
         ("BP_ResourceNodeGeyser_C", ("node", "Geysir")), ("BP_FrackingCore_C", ("node", "Brunnen-Kern"))].into_iter().collect();
-    for (c, x, y) in &w.collectibles {
+    for (c, x, y, _) in &w.collectibles {
         if let Some((k, l)) = names.get(c.as_str()) {
             let label = if ["sloop", "mercer", "slug"].contains(k) { format!("{l} (nicht eingesammelt)") } else { l.to_string() };
             pts.push(json!({"cat": k, "x": m(*x), "y": m(*y), "n": 1, "label": label}));
@@ -539,6 +539,98 @@ pub fn build(w: &World, g: &Game) -> Built {
         }
     }
     out.insert("maplines".into(), Value::Array(lines));
+
+    // ---------- Sammel-Route: übrige Sammelobjekte mit Höhe ----------
+    let ck: HashMap<&str, &str> = [("BP_WAT1_C", "sloop"), ("BP_WAT2_C", "mercer"), ("BP_Crystal_C", "slug1"), ("BP_Crystal_mk2_C", "slug2"), ("BP_Crystal_mk3_C", "slug3")].into_iter().collect();
+    let collect: Vec<Value> = w.collectibles.iter().filter_map(|(c, x, y, z)| ck.get(c.as_str()).map(|k| json!({"k": k, "x": m(*x), "y": m(*y), "z": m(*z)}))).collect();
+    out.insert("collect".into(), Value::Array(collect));
+
+    // ---------- Fabrik-Inseln: Maschinen, die nah beieinander stehen ----------
+    // Zwei Maschinen gehören zur selben Insel, wenn sie höchstens LINK Meter (Draufsicht) auseinander stehen.
+    const LINK: f64 = 15000.0;
+    let seeds: Vec<&Building> = bl.iter().filter(|b| matches!(mcat(&b.c), Some("prod" | "extract" | "power"))).collect();
+    let mut parent: Vec<usize> = (0..seeds.len()).collect();
+    fn root(p: &mut [usize], mut i: usize) -> usize {
+        while p[i] != i {
+            p[i] = p[p[i]];
+            i = p[i];
+        }
+        i
+    }
+    let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+    for (i, b) in seeds.iter().enumerate() {
+        grid.entry(((b.x / LINK).floor() as i64, (b.y / LINK).floor() as i64)).or_default().push(i);
+    }
+    for (i, b) in seeds.iter().enumerate() {
+        let (gx, gy) = ((b.x / LINK).floor() as i64, (b.y / LINK).floor() as i64);
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                if let Some(v) = grid.get(&(gx + dx, gy + dy)) {
+                    for &j in v {
+                        if j > i && (seeds[j].x - b.x).hypot(seeds[j].y - b.y) <= LINK {
+                            let (a, c) = (root(&mut parent, i), root(&mut parent, j));
+                            if a != c {
+                                parent[a] = c;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut groups_i: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for i in 0..seeds.len() {
+        let r = root(&mut parent, i);
+        groups_i.entry(r).or_default().push(i);
+    }
+    let raw_res = g.tab("resources");
+    let mut isl: Vec<(f64, Value)> = vec![];
+    for (_, mem) in groups_i {
+        let bs: Vec<&Building> = mem.iter().map(|&i| seeds[i]).collect();
+        let n = bs.len() as f64;
+        let (cx, cy, cz) = (bs.iter().map(|b| b.x).sum::<f64>() / n, bs.iter().map(|b| b.y).sum::<f64>() / n, bs.iter().map(|b| b.z).sum::<f64>() / n);
+        let rad = bs.iter().map(|b| (b.x - cx).hypot(b.y - cy)).fold(0.0, f64::max);
+        let mut made = Ctr::default();
+        let mut used = Ctr::default();
+        let mut ext = Ctr::default();
+        let (mut np, mut ne, mut ng) = (0, 0, 0);
+        for b in &bs {
+            match mcat(&b.c) {
+                Some("prod") => np += 1,
+                Some("extract") => {
+                    ne += 1;
+                    ext.add(&g.bname(&b.c), 1.0);
+                }
+                _ => ng += 1,
+            }
+            let Some(rec) = b.recipe.as_deref().and_then(|r| recipes.get(r)) else { continue };
+            let f = 60.0 / num(&rec["time"]) * b.clock;
+            for (it, a) in amounts(&rec["ingredients"]) {
+                used.add(&it, a * f);
+            }
+            for (it, a) in amounts(&rec["products"]) {
+                made.add(&it, a * f * b.boost);
+            }
+        }
+        let mut net: Vec<(String, f64)> = made.keys.iter().chain(used.keys.iter()).collect::<std::collections::BTreeSet<_>>().into_iter()
+            .map(|k| (k.clone(), made.get(k) - used.get(k))).collect();
+        net.sort_by(|a, b| b.1.abs().partial_cmp(&a.1.abs()).unwrap_or(std::cmp::Ordering::Equal));
+        let row = |k: &str, v: f64| json!({"id": k, "name": g.iname(k), "rate": rn(v.abs(), 1)});
+        let gives: Vec<Value> = net.iter().filter(|(_, v)| *v > 0.05).take(6).map(|(k, v)| row(k, *v)).collect();
+        let needs: Vec<Value> = net.iter().filter(|(k, v)| *v < -0.05 && !raw_res.contains_key(k)).take(6).map(|(k, v)| row(k, *v)).collect();
+        let raw: Vec<Value> = net.iter().filter(|(k, v)| *v < -0.05 && raw_res.contains_key(k)).take(6).map(|(k, v)| row(k, *v)).collect();
+        let mined: Vec<String> = ext.most_common().iter().take(4).map(|(k, n)| format!("{}× {k}", *n as i64)).collect();
+        let main = gives.first().and_then(|v| v["name"].as_str()).map(|s| s.to_string())
+            .unwrap_or_else(|| if ne > ng { "Förderung".into() } else { "Kraftwerke".into() });
+        isl.push((n, json!({"x": m(cx), "y": m(cy), "z": m(cz), "r": m(rad), "machines": mem.len(), "prod": np, "extract": ne, "power": ng,
+            "main": main, "gives": gives, "needs": needs, "raw": raw, "mined": mined})));
+    }
+    isl.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    let islands: Vec<Value> = isl.into_iter().enumerate().map(|(i, (_, mut v))| {
+        v["id"] = json!(i + 1);
+        v
+    }).collect();
+    out.insert("islands".into(), Value::Array(islands));
 
     // ---------- Kennzahlen ----------
     let sink = w.sub("FGResourceSinkSubsystem");
@@ -617,7 +709,7 @@ pub fn build(w: &World, g: &Game) -> Built {
     out.insert("overview".into(), Value::Array(ov.into_iter().map(|(k, l, v, u)| json!({"key": k, "label": l, "value": v, "unit": u})).collect()));
 
     // ---------- Spieler und Kreaturen ----------
-    out.insert("players".into(), Value::Array(w.players.iter().map(|p| json!({"name": p.name, "x": r0(p.x / 100.0), "y": r0(p.y / 100.0),
+    out.insert("players".into(), Value::Array(w.players.iter().map(|p| json!({"name": p.name, "x": r0(p.x / 100.0), "y": r0(p.y / 100.0), "z": r0(p.z / 100.0),
         "items": p.inventory.sum() as i64, "slots": p.inventory.keys.len(), "gifts": p.inventory.get("Desc_Gift_C") as i64})).collect()));
     let creature: HashMap<&str, &str> = [("SpitterDesertSmall", "Spitter (Wüste)"), ("SpitterDesertAlpha", "Alpha-Spitter (Wüste)"), ("Hog", "Fluffy-tailed Hog"),
         ("Stinger_Child", "Small Stinger"), ("AlphaHog", "Alpha Hog"), ("SpitterAquaticSmall", "Spitter (Wasser)"), ("SpitterAquaticAlpha", "Alpha-Spitter (Wasser)"),

@@ -16,6 +16,7 @@
   <button class="gw-btn" id="gw-reload" type="button" title="Liste und Spielstand neu einlesen" aria-label="Neu einlesen">↻</button>
   <label class="gw-check"><input type="checkbox" id="gw-follow" checked> neue Autosaves automatisch laden</label>
   <span class="gw-loadinfo" id="gw-loadinfo"></span>
+  <button class="gw-btn gw-calcbtn" id="gw-calcbtn" type="button" aria-pressed="false" title="Rechner und To-dos ein- und ausblenden (Alt+R)">Rechner &amp; To-dos</button>
 </header>
 <div id="gw-toast" class="gw-toast" role="status" hidden></div>
 
@@ -25,6 +26,7 @@
   <div class="gw-navtitle">Inhalt</div>
   <a href="#uebersicht" data-nav="uebersicht">Übersicht</a>
   <a href="#karte" data-nav="karte">Karte</a>
+  <a href="#logistik" data-nav="logistik">Logistik</a>
   <a href="#fortschritt" data-nav="fortschritt">Fortschritt</a>
   <a href="#planer" data-nav="planer">Produktionsplaner</a>
   <a href="#alternativrezepte" data-nav="alternativrezepte">Alternativrezepte</a>
@@ -90,6 +92,33 @@
     <label><input type="checkbox" class="gw-layer" value="node"><span class="sw" data-c="node"></span>Ressourcenknoten</label>
   </div>
   <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines"></div>
+</div>
+</details>
+</section>
+
+<section id="logistik" class="card gw-sec">
+<details open>
+<summary><h2>Logistik</h2><span class="gw-sum">Sammel-Route, Fabrik-Inseln, Band, Zug oder Drohne</span></summary>
+<div class="sec">
+  <div id="route" class="gw-lblock">
+    <h3>Sammel-Route</h3>
+    <p class="note">Die kürzeste Runde vom Startpunkt zu den nächsten übrigen Sammelobjekten. Klick auf die Karte setzt einen eigenen Startpunkt. Richtungen: Norden ist oben auf der Karte.</p>
+    <div class="gw-lctl" data-draw="routectl" data-source="collect players islands"></div>
+    <div class="gw-lgrid">
+      <div class="map gw-lmap dash-skeleton" data-draw="routemap" data-source="mappoints maplines collect players islands"></div>
+      <div class="gw-lside dash-skeleton" data-draw="routelist" data-source="collect players islands"></div>
+    </div>
+  </div>
+  <div id="transport" class="gw-lblock">
+    <h3>Transport zwischen Fabrik-Inseln</h3>
+    <p class="note">Maschinen, die höchstens 150 m auseinander stehen, bilden eine Insel. Wählt Von und Nach und eine Ware, dann vergleicht die Rechnung Band, Zug und Drohne.</p>
+    <div class="gw-lctl" data-draw="transctl" data-source="islands players items"></div>
+    <div class="gw-lgrid">
+      <div class="map gw-lmap dash-skeleton" data-draw="transmap" data-source="mappoints maplines islands players items"></div>
+      <div class="gw-lside dash-skeleton" data-draw="transcalc" data-source="islands players items"></div>
+    </div>
+    <div class="dash-skeleton" data-draw="islandtable" data-source="islands players items"></div>
+  </div>
 </div>
 </details>
 </section>
@@ -184,6 +213,7 @@
         <button class="gw-btn gw-plan-zout" type="button" aria-label="Herauszoomen">−</button>
         <button class="gw-btn gw-plan-zin" type="button" aria-label="Hineinzoomen">+</button>
         <button class="gw-btn gw-plan-fit" type="button">Einpassen</button>
+        <button class="gw-btn gw-plan-todo" type="button" title="Maschinen und Miner dieses Plans als To-dos in die Seitenleiste">Bauliste als To-dos</button>
         <button class="gw-btn gw-plan-big" type="button">Groß anzeigen</button>
         <button class="gw-btn gw-plan-small" type="button" hidden>Schließen</button>
       </div>
@@ -308,6 +338,8 @@
 <script src="plangraph.js"></script>
 <script src="plangame.js"></script>
 <script src="extras.js"></script>
+<script src="logistik.js"></script>
+<script src="rechner.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>

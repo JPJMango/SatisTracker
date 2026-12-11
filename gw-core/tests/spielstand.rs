@@ -5,10 +5,17 @@ fn echter_spielstand() {
     let bytes = std::fs::read(path).unwrap();
     let v = gw_core::analyze(&bytes, &gw_core::datasets::Game::load()).unwrap();
     let ds = v["datasets"].as_object().unwrap();
-    for k in ["overview", "players", "tiers", "milestones", "harddrives", "alternates", "production", "power", "balance", "storage", "buildings", "collectibles", "kills", "mappoints", "maplines", "recipes", "items", "elevator"] {
+    for k in ["overview", "players", "tiers", "milestones", "harddrives", "alternates", "production", "power", "balance", "storage", "buildings", "collectibles", "kills", "mappoints", "maplines", "recipes", "items", "elevator", "collect", "islands"] {
         assert!(ds.contains_key(k), "Datensatz {k} fehlt");
     }
     assert!(!ds["production"].as_array().unwrap().is_empty());
+    // Inseln: nach Größe sortiert, jede mit Mitte und mindestens einer Maschine
+    let isl = ds["islands"].as_array().unwrap();
+    assert!(!isl.is_empty());
+    assert!(isl.windows(2).all(|w| w[0]["machines"].as_u64() >= w[1]["machines"].as_u64()));
+    assert!(isl.iter().all(|i| i["machines"].as_u64().unwrap_or(0) >= 1 && i["x"].is_number()));
+    // Sammelobjekte für die Route tragen eine Höhe
+    assert!(ds["collect"].as_array().unwrap().iter().all(|c| c["z"].is_number()));
 }
 
 #[test]

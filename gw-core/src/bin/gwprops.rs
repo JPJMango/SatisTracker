@@ -15,6 +15,12 @@ fn main() {
     let class = a.next().unwrap();
     let bytes = std::fs::read(path).unwrap();
     let save = gw_core::save::parse(&bytes).unwrap();
+    if class == "--classes" {
+        let mut c: std::collections::BTreeMap<&str, usize> = Default::default();
+        for o in &save.objects { *c.entry(o.class()).or_default() += 1; }
+        for (k, n) in c { println!("{n}\t{k}"); }
+        return;
+    }
     for o in save.objects.iter().filter(|o| o.class() == class).take(3) {
         let d = save.data(o);
         let mut s = String::new();
