@@ -21,11 +21,8 @@
     return b;
   };
   const scrollTo = (id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const d = el.closest('details');
-    if (d) d.open = true;
-    el.scrollIntoView({behavior: 'smooth', block: 'start'});
+    // Tab zeigen, in dem das Ziel liegt, und dorthin scrollen
+    if (window.gwNav) gwNav.show(id);
   };
 
   // ---------- Risiko-Radar ----------

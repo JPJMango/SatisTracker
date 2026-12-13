@@ -447,7 +447,7 @@
     mount: (el) => {
       const made = {key: null, off: []};
       if ('ResizeObserver' in window) {
-        made.ro = new ResizeObserver(() => { if (made.key !== null) updateGraph(el, made); });
+        made.ro = new ResizeObserver(() => { if (el.clientWidth && made.key !== null) updateGraph(el, made); });
         made.ro.observe(el);
       }
       return made;

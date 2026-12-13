@@ -134,10 +134,7 @@
       if (!bar) return;
       badgeEl = mk('button', 'gw-livebadge');
       badgeEl.type = 'button';
-      badgeEl.addEventListener('click', () => {
-        const sec = document.getElementById('live');
-        if (sec) { const d = sec.querySelector('details'); if (d) d.open = true; sec.scrollIntoView({behavior: 'smooth'}); }
-      });
+      badgeEl.addEventListener('click', () => { if (window.gwNav) gwNav.show('live', {focus: true}); });
       const info = document.getElementById('gw-loadinfo');
       bar.insertBefore(badgeEl, info);
     }

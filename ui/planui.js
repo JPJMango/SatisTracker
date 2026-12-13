@@ -76,14 +76,8 @@
     syncCtl(true);
   };
 
-  // Zum Planer springen (Abschnitt aufklappen und hinscrollen)
-  const gotoPlanner = () => {
-    const sec = document.getElementById('planer');
-    if (!sec) return;
-    const d = sec.querySelector(':scope > details');
-    if (d) d.open = true;
-    if (sec.scrollIntoView) sec.scrollIntoView({behavior: calm() ? 'auto' : 'smooth', block: 'start'});
-  };
+  // Zum Planer springen (Tab zeigen)
+  const gotoPlanner = () => { if (window.gwNav) gwNav.show('planer'); };
 
   // ---------- Spielstand: Bilanz, Lager, Maschinen ----------
   const byItem = (id) => {

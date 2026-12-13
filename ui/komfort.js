@@ -1,9 +1,9 @@
-// Komfort: Zoom, Lesestelle merken, Nach-oben-Knopf, Kontextmenü, Tastenkürzel-Übersicht.
+// Komfort: Zoom, Nach-oben-Knopf, Kontextmenü, Tastenkürzel-Übersicht.
 (function () {
   const T = window.__TAURI__;
   const desktop = !!(T && T.core);
   const KEY = 'gw-komfort-v1';
-  const S = {zoom: 1, pos: null};
+  const S = {zoom: 1};
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* Standard */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* egal */ } };
   const toast = (t) => { if (window.gwApp && gwApp.toast) gwApp.toast(t); };
@@ -37,34 +37,13 @@
   }, {passive: false});
   if (Math.abs(S.zoom - 1) > 0.001) applyZoom(S.zoom, false);
 
-  // ---------- Lesestelle: beim nächsten Start wieder dort ----------
-  const secs = () => Array.from(document.querySelectorAll('.gw .gw-sec'));
-  let posT = null;
+  // ---------- Nach oben (die Scrollposition je Tab merkt nav.js) ----------
+  let topT = null;
   window.addEventListener('scroll', () => {
-    clearTimeout(posT);
-    posT = setTimeout(() => {
-      const top = 70;
-      const s = secs().find((x) => x.getBoundingClientRect().bottom > top);
-      S.pos = s ? {id: s.id, off: Math.round(top - s.getBoundingClientRect().top)} : null;
-      save();
-      topBtn.hidden = window.scrollY < window.innerHeight * 1.2;
-    }, 200);
+    clearTimeout(topT);
+    topT = setTimeout(() => { topBtn.hidden = window.scrollY < window.innerHeight * 1.2; }, 150);
   }, {passive: true});
-  let restored = false, userScrolled = false;
-  ['wheel', 'keydown', 'mousedown', 'touchstart'].forEach((t) => window.addEventListener(t, () => { userScrolled = true; }, {passive: true, capture: true}));
-  function restore() {
-    if (restored || !S.pos || location.hash) { restored = true; return; }
-    restored = true;
-    const pos = S.pos;
-    const s = document.getElementById(pos.id);
-    if (!s) return;
-    // Diagramme und Karten ändern beim ersten Zeichnen noch die Höhen: nachjustieren, bis jemand selbst scrollt
-    const go = () => { if (!userScrolled) window.scrollTo(0, Math.max(0, s.getBoundingClientRect().top + window.scrollY - 70 + (pos.off || 0))); };
-    [250, 700, 1400, 2500].forEach((ms) => setTimeout(go, ms));
-  }
-  if (window.dash) dash.draw('restorepos', () => { if (dash.data('overview').status === 'ok') restore(); });
 
-  // ---------- Nach oben ----------
   const topBtn = document.createElement('button');
   topBtn.type = 'button';
   topBtn.className = 'gw-totop';
@@ -82,12 +61,16 @@
     });
   }
 
-  // ---------- Abschnitte per Tastatur: Alt+1 … Alt+9 ----------
+  // ---------- Tabs per Tastatur: Alt+1 … Alt+9, Strg+Tab, Strg+Umschalt+Tab ----------
   document.addEventListener('keydown', (ev) => {
-    if (!ev.altKey || ev.ctrlKey || ev.metaKey || !/^Digit[1-9]$/.test(ev.code)) return;
-    const links = Array.from(document.querySelectorAll('.gw-nav a[data-nav]'));
-    const a = links[Number(ev.code.slice(5)) - 1];
-    if (a) { ev.preventDefault(); a.click(); }
+    if (!window.gwNav) return;
+    if (ev.altKey && !ev.ctrlKey && !ev.metaKey && /^Digit[1-9]$/.test(ev.code)) {
+      const id = gwNav.list()[Number(ev.code.slice(5)) - 1];
+      if (id) { ev.preventDefault(); gwNav.show(id); }
+    } else if (ev.ctrlKey && !ev.altKey && !ev.metaKey && ev.key === 'Tab') {
+      ev.preventDefault();
+      gwNav.step(ev.shiftKey ? -1 : 1);
+    }
   });
 
   // ---------- Übersicht der Tastenkürzel ----------
@@ -95,7 +78,8 @@
     if (el.childElementCount) return;
     const rows = [
       ['Alt+R', 'Rechner und To-dos ein- und ausblenden'], ['Alt+T', 'neue Aufgabe eintippen'],
-      ['Alt+1 … Alt+9', 'zu den Abschnitten der Navigation springen'],
+      ['Alt+1 … Alt+9', 'Tab der Navigation öffnen (von oben nach unten gezählt)'],
+      ['Strg+Tab / Strg+Umschalt+Tab', 'nächster und vorheriger Tab'],
       ['Strg+Plus / Strg+Minus / Strg+0', 'Schrift und Oberfläche größer, kleiner, normal (auch Strg+Mausrad)'],
       ['Strg+Umschalt+O', 'Overlay ein- und ausblenden, auch im Spiel'], ['Strg+Umschalt+M', 'Overlay bedienen oder Klicks ans Spiel'],
       ['Enter im Rechner', 'rechnen und in den Verlauf schreiben'], ['Esc im Rechner', 'Eingabe leeren, nochmal: Seitenleiste zu'],

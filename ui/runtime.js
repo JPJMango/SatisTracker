@@ -1,5 +1,5 @@
 // Laufzeit der Desktop-App: bildet die Dashboard-Schnittstelle (dash.*) nach, lädt Spielstände über Rust
-// und zeichnet nur, was sichtbar ist. Zugeklappte Abschnitte werden beim Aufklappen nachgeholt.
+// und zeichnet nur, was sichtbar ist. Versteckte Tabs und zugeklappte Bereiche werden beim Zeigen nachgeholt.
 (function () {
   const TAURI = window.__TAURI__ || null;
   const invoke = TAURI ? TAURI.core.invoke : null;
@@ -24,8 +24,9 @@
 
   const status = () => (loadError ? 'error' : datasets ? 'ok' : 'loading');
 
-  // Ist ein Element gerade zu sehen (nicht in einem zugeklappten Abschnitt)?
-  const hidden = (el) => !!el.closest('details:not([open]) > :not(summary)') || !el.isConnected;
+  // Ist ein Element gerade zu sehen? Nicht in einem versteckten Tab (.gw-sec[hidden]) und nicht in einem zugeklappten
+  // inneren details. Elemente außerhalb der Tabs (z. B. die unsichtbaren Sync-Elemente fürs Overlay) zählen immer als sichtbar.
+  const hidden = (el) => !el.isConnected || !!el.closest('.gw-sec[hidden]') || !!el.closest('details:not([open]) > :not(summary)');
 
   function runOne(name, el) {
     const d = draws.get(name);
@@ -151,8 +152,9 @@
       calcCache = new Map();
       schedule((el) => usesCalc(el) || !!el.closest('.gw-planner'));
     },
-    setLink(id) {
-      try { history.replaceState(null, '', '#' + id); } catch (e) { /* egal */ }
+    // Liegengebliebene Zeichnungen in einem Bereich (z. B. einem gerade gezeigten Tab) nachholen
+    drawStale(root) {
+      (root || document).querySelectorAll('[data-gw-stale]').forEach((el) => runOne(el.dataset.draw, el));
     }
   };
 

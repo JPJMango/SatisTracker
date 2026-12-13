@@ -266,7 +266,7 @@
       st.canvas.addEventListener('pointercancel', end);
     }
     if ('ResizeObserver' in window) {
-      st.ro = new ResizeObserver(() => { if (st.P && size(el, st)) { st.t = st.t || d3.zoomIdentity; request(st); } });
+      st.ro = new ResizeObserver(() => { if (el.clientWidth && st.P && size(el, st)) { st.t = st.t || d3.zoomIdentity; request(st); } });
       st.ro.observe(el);
     }
     return st;
