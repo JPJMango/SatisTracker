@@ -1,4 +1,4 @@
-//! GOATEDWORLD-Kern: Spielstand lesen und Datensätze für das Dashboard aufbereiten.
+//! SatisTracker-Kern: Spielstand lesen und Datensätze für das Dashboard aufbereiten.
 pub mod datasets;
 pub mod props;
 pub mod reader;

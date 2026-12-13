@@ -2,7 +2,7 @@
 name = "gw-core"
 version = "0.1.0"
 edition = "2021"
-description = "Liest Satisfactory-Spielstände und bereitet die Daten für das GOATEDWORLD-Dashboard auf."
+description = "Liest Satisfactory-Spielstände und bereitet die Daten für SatisTracker auf."
 
 [dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
