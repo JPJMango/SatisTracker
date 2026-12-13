@@ -18,9 +18,25 @@
 
   // ---------- Overlay: Einstellungen ----------
   const OKEY = 'gw-overlay-v1';
-  const BLOCKS = [['power', 'Strom'], ['risks', 'Risiko-Radar'], ['starving', 'Unterversorgt (live)'], ['elev', 'Weltraumlift'], ['todos', 'To-dos'], ['calc', 'Rechner']];
-  const O = {blocks: {power: true, risks: true, starving: true, elev: true, todos: true, calc: true}, opacity: 0.88, size: 'm'};
-  try { const v = JSON.parse(localStorage.getItem(OKEY) || '{}'); Object.assign(O, v, {blocks: Object.assign({}, O.blocks, v.blocks || {})}); } catch (e) { /* Standard */ }
+  const BLOCKS = [['power', 'Strom'], ['risks', 'Risiko-Radar'], ['starving', 'Unterversorgt (live)'], ['elev', 'Weltraumlift'], ['todos', 'To-dos'], ['calc', 'Rechner'], ['recipe', 'Rezeptrechner']];
+  // Kachelliste wie im Overlay: alte Einstellung (blocks) wird übernommen, neue Kacheln hängen hinten dran.
+  const normO = (v) => {
+    v = v || {};
+    const seen = new Set(), tiles = [];
+    (Array.isArray(v.tiles) ? v.tiles : []).forEach((t) => {
+      if (!t || !BLOCKS.some((b) => b[0] === t.id) || seen.has(t.id)) return;
+      seen.add(t.id);
+      tiles.push({id: t.id, on: !!t.on, folded: !!t.folded});
+    });
+    BLOCKS.forEach(([id]) => {
+      if (!seen.has(id)) tiles.push({id, on: v.blocks && v.blocks[id] != null ? !!v.blocks[id] : id !== 'recipe', folded: false});
+    });
+    const c = Object.assign({opacity: 0.88, size: 'm'}, v, {tiles, recipe: Object.assign({item: '', rate: 60, rec: '', raw: false}, v.recipe || {})});
+    delete c.blocks;
+    return c;
+  };
+  let O = normO({});
+  try { O = normO(JSON.parse(localStorage.getItem(OKEY) || '{}')); } catch (e) { /* Standard */ }
   const saveO = () => {
     try { localStorage.setItem(OKEY, JSON.stringify(O)); } catch (e) { /* egal */ }
     if (window.gwBus) gwBus.send('ovcfg', O, 'overlay');
@@ -61,8 +77,29 @@
   }
   window.gwOverlaySync = sync;
   if (window.gwBus) {
-    gwBus.on('ovhello', () => { gwBus.send('ovcfg', O, 'overlay'); gwBus.send('ovdata', payload(), 'overlay'); });
+    gwBus.on('ovhello', () => { gwBus.send('ovcfg', O, 'overlay'); gwBus.send('ovdata', payload(), 'overlay'); sendRecipes(true); });
+    // Änderungen aus dem Overlay übernehmen (nicht zurücksenden)
+    gwBus.on('ovcfg', (c) => { O = normO(c); dash.draw('ovset'); });
   }
+  // Schlanke Rezept- und Itemtabelle für den Rezeptrechner im Overlay, nur wenn sich die Daten ändern
+  let sentRc = null, sentIt = null;
+  const arr = (v) => (typeof v === 'string' ? JSON.parse(v) : v || []);
+  function sendRecipes(force) {
+    if (!window.gwBus) return;
+    const rc = dash.data('recipes'), it = dash.data('items');
+    if (rc.status !== 'ok' || it.status !== 'ok') return;
+    if (!force && rc.data === sentRc && it.data === sentIt) return;
+    sentRc = rc.data;
+    sentIt = it.data;
+    try {
+      gwBus.send('ovrecipes', {
+        recipes: rc.data.map((r) => ({id: r.id, name: r.name, machine: r.machine, machineId: r.machineId, time: r.time, ins: arr(r.ins), outs: arr(r.outs),
+          alt: !!r.alt, unlocked: !!r.unlocked, std: !!r.std, mw: r.mw, exp: r.exp})),
+        items: it.data.map((i) => ({id: i.id, name: i.name, liquid: !!i.liquid, raw: !!i.raw, producible: !!i.producible, world: i.world, sink: i.sink}))
+      }, 'overlay');
+    } catch (e) { console.error(e); }
+  }
+  dash.draw('ovrecipes', () => sendRecipes(false));
   if (window.gwLive) gwLive.on(sync);
   // läuft, sobald ein Spielstand geladen ist
   dash.draw('ovsync', (el) => { if (dash.data('overview').status === 'ok') sync(); void el; });
@@ -86,12 +123,14 @@
       row.append(show, inter);
       const keys = mk('p', 'gw-livestatus');
       const blocks = mk('div', 'gw-lkinds');
+      const checks = new Map();
       BLOCKS.forEach(([k, name]) => {
         const l = mk('label', 'gw-check');
         const c = mk('input');
         c.type = 'checkbox';
-        c.checked = !!O.blocks[k];
-        c.addEventListener('change', () => { O.blocks[k] = c.checked; saveO(); });
+        c.checked = !!(O.tiles.find((t) => t.id === k) || {}).on;
+        c.addEventListener('change', () => { const t = O.tiles.find((x) => x.id === k); if (t) { t.on = c.checked; saveO(); } });
+        checks.set(k, c);
         l.append(c, document.createTextNode(name));
         blocks.append(l);
       });
@@ -113,12 +152,14 @@
       sz.addEventListener('change', () => { O.size = sz.value; saveO(); });
       ls.append(sz);
       row2.append(lo, ls);
-      el.append(row, keys, mk('div', 'lbl', 'Was das Overlay zeigt'), blocks, row2,
+      el.append(row, keys, mk('div', 'lbl', 'Was das Overlay zeigt'), blocks,
+        mk('p', 'note', 'Reihenfolge und Kacheln lassen sich auch direkt im Overlay mit „Anpassen“ ändern (dazu auf „Overlay bedienen“ umschalten).'), row2,
         mk('p', 'note', 'Das Overlay liegt über dem Spiel, wenn Satisfactory im Fenster oder randlosen Vollbild läuft (nicht im exklusiven Vollbild). ' +
           'Normal gehen Klicks durch das Overlay ans Spiel. Zum Abhaken von To-dos oder Rechnen auf „bedienen“ umschalten; ziehen lässt es sich dann an der Kopfzeile, die Größe an der Ecke unten rechts.'));
-      return {show, inter, keys};
+      return {show, inter, keys, checks};
     },
     update: (el, st) => {
+      st.checks.forEach((c, k) => { c.checked = !!(O.tiles.find((t) => t.id === k) || {}).on; });
       st.show.textContent = app.desktop ? (ovState.visible ? 'Overlay ausblenden' : 'Overlay einblenden') : 'Overlay in neuem Fenster öffnen (Test)';
       st.inter.hidden = !app.desktop;
       st.inter.textContent = ovState.interactive ? 'Klicks wieder ans Spiel' : 'Overlay bedienen';

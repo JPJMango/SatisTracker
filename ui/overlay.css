@@ -6,9 +6,9 @@ body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #f2
 .ov[data-size="s"] { font-size: 11.5px; }
 .ov[data-size="l"] { font-size: 15px; }
 .ov.inter { border-color: rgba(250, 150, 60, .75); box-shadow: inset 0 0 0 1px rgba(250, 150, 60, .35); }
-.ovh { display: flex; align-items: center; gap: 8px; padding: 7px 8px 6px 12px; border-bottom: 1px solid rgba(255, 255, 255, .08); min-height: 22px; }
+.ovh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 8px 6px 12px; border-bottom: 1px solid rgba(255, 255, 255, .08); min-height: 22px; }
 .ovlogo { font-weight: 600; letter-spacing: .01em; }
-.ovsrc { color: rgba(255, 255, 255, .55); font-size: .85em; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ovsrc { color: rgba(255, 255, 255, .55); font-size: .85em; margin-right: auto; min-width: 0; flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ovsrc.live { color: #7fd39a; }
 .ovb { display: none; font: inherit; font-size: .85em; color: #f2f1ee; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
 .ovb:hover { background: rgba(255, 255, 255, .16); }
@@ -52,4 +52,45 @@ main { flex: 1; overflow-y: auto; padding: 4px 12px 10px; scrollbar-width: thin;
 .ovgrip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; display: none;
   background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, .35) 50%, rgba(255, 255, 255, .35) 58%, transparent 58%, transparent 70%, rgba(255, 255, 255, .35) 70%, rgba(255, 255, 255, .35) 78%, transparent 78%); }
 .ov.inter .ovgrip { display: block; }
+/* Kacheln: Überschrift klappt ein/aus */
+.ovth { cursor: default; display: flex; align-items: center; gap: 2px; }
+.ov.inter .ovth { cursor: pointer; }
+.ov.inter .ovth:hover { color: rgba(255, 255, 255, .85); }
+.ovth:focus-visible { outline: 1px solid rgba(250, 150, 60, .8); outline-offset: 2px; border-radius: 3px; }
+.ovchev { display: inline-block; width: 1em; text-align: center; }
+.ovfolded h3 { margin-bottom: 0; }
+/* Anpassen */
+.ovedlist { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; }
+.ovedrow { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 8px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .10); }
+.ovedrow.ovdrag { background: rgba(250, 150, 60, .22); border-color: rgba(250, 150, 60, .7); }
+.ovhandle { flex: none; cursor: grab; touch-action: none; padding: 0 4px; color: rgba(255, 255, 255, .6); user-select: none; }
+.ovedname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovtb { flex: none; font: inherit; font-size: .8em; line-height: 1; color: #f2f1ee; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); border-radius: 5px; padding: 4px 6px; cursor: pointer; }
+.ovtb:hover:not(:disabled) { background: rgba(255, 255, 255, .18); }
+.ovtb:disabled { opacity: .3; cursor: default; }
+.ovtb:focus-visible, .ovb:focus-visible, .ovtog:focus-visible { outline: 1px solid rgba(250, 150, 60, .9); outline-offset: 1px; }
+.ovadd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0 4px; }
+.ovadd .ovsub { flex: 1 0 100%; margin: 0; }
+.ovaddb, .ovdone { display: inline-block; }
+.ovdone { margin-left: auto; background: rgba(250, 150, 60, .25); border-color: rgba(250, 150, 60, .7); }
+/* Rezeptrechner */
+.ovrec { display: flex; flex-direction: column; gap: 5px; }
+.ovrin { font: inherit; color: #fff; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: 4px 8px; outline: none; min-width: 0; box-sizing: border-box; width: 100%; user-select: text; }
+.ovrin:focus { border-color: rgba(250, 150, 60, .8); }
+.ov:not(.inter) .ovrin, .ov:not(.inter) .ovrsel { pointer-events: none; opacity: .7; }
+.ovrrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ovrrow .ovsub { margin: 0; }
+.ovrate { width: 5.5em; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.ovrsel { font: inherit; font-size: .9em; color: #fff; background: #2a2a2e; border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: 3px 4px; min-width: 0; flex: 1 1 8em; max-width: 100%; }
+.ovrsel[hidden] { display: none; }
+.ovsug { list-style: none; margin: 0; padding: 0; border-radius: 6px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.ovsug:empty { display: none; }
+.ovsug li { padding: 4px 8px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovsug li:hover, .ovsug li.on { background: rgba(250, 150, 60, .3); }
+.ovrout { display: flex; flex-direction: column; gap: 4px; }
+.ovkv { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.ovkv .k { flex: none; width: 5.2em; color: rgba(255, 255, 255, .55); font-size: .88em; }
+.ovkv .v { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ovtog { align-self: flex-start; font: inherit; font-size: .9em; color: rgba(255, 255, 255, .8); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+.ov:not(.inter) .ovtog { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .ovhint { transition: none; } }
