@@ -152,13 +152,13 @@
     <div id="offen">
       <h3>Was in Tier 8 noch fehlt</h3>
       <p class="note">Im HUB aktiv: <span data-draw="cell" data-source="milestones" data-field="milestone" data-where="active=true">—</span>. Eingezahlte Mengen stammen aus dem Spielstand, die Gesamtkosten aus den Spieldaten von Version 1.0.</p>
-      <div class="tw"><table data-source="milestones" data-row-key="key"><thead><tr><th data-field="milestone">Meilenstein</th><th data-field="item">Ware</th><th class="r" data-field="needed">Kosten</th><th class="r" data-field="paid">eingezahlt</th><th class="r" data-field="missing">fehlt</th></tr></thead><tbody data-draw="mstable" data-source="milestones"></tbody></table></div>
+      <div class="tw"><table class="stack-md" data-source="milestones" data-row-key="key"><thead><tr><th data-field="milestone">Meilenstein</th><th data-field="item">Ware</th><th class="r" data-field="needed">Kosten</th><th class="r" data-field="paid">eingezahlt</th><th class="r" data-field="missing">fehlt</th></tr></thead><tbody data-draw="mstable" data-source="milestones"></tbody></table></div>
     </div>
   </div>
   <div id="festplatten">
     <h3>Festplatten-Berater: welche Option bringt mehr?</h3>
     <p class="note">Diese Festplatten sind im MAM schon erforscht, die Belohnung ist aber noch nicht gewählt. Bewertet werden vorerst nur die Rohstoffe: Wie viele gewichtete Rohstoffe braucht ein Stück mit dem Alternativrezept im Vergleich zum Standardrezept (Vorprodukte jeweils mit Standardrezepten, Nebenprodukte gratis)? Das Gewicht zeigt, wie selten ein Rohstoff auf der Karte ist: Eisenerz <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreIron_C">—</span>, Kupfererz <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreCopper_C">—</span>, Kohle <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_Coal_C">—</span>, Bauxit <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreBauxite_C">—</span>, Wasser <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_Water_C">—</span>. „Wirkung“ sind die Rohstoffpunkte pro Minute, die ihr bei eurer aktuellen Produktion spart (1 Punkt = 1 Eisenerz). Maschinen, Strom und Platz zählen noch nicht mit, ebenso wenig Rezepte, die erst im Zusammenspiel glänzen.</p>
-    <div class="tw"><table data-source="harddrives" data-row-key="drive"><thead><tr><th class="r" data-field="drive">Nr.</th><th data-field="optionA">Option A</th><th class="r" data-field="savingA">Ersparnis</th><th class="r" data-field="impactA">Wirkung/min</th><th data-field="optionB">Option B</th><th class="r" data-field="savingB">Ersparnis</th><th class="r" data-field="impactB">Wirkung/min</th><th data-field="recommend">Empfehlung</th><th data-field="reason">Warum</th></tr></thead><tbody data-draw="hdtable" data-source="harddrives"></tbody></table></div>
+    <div class="tw"><table class="stack-lg" data-source="harddrives" data-row-key="drive"><thead><tr><th class="r" data-field="drive">Nr.</th><th data-field="optionA">Option A</th><th class="r" data-field="savingA">Ersparnis</th><th class="r" data-field="impactA">Wirkung/min</th><th data-field="optionB">Option B</th><th class="r" data-field="savingB">Ersparnis</th><th class="r" data-field="impactB">Wirkung/min</th><th data-field="recommend">Empfehlung</th><th data-field="reason">Warum</th></tr></thead><tbody data-draw="hdtable" data-source="harddrives"></tbody></table></div>
   </div>
 </div>
 </details>
@@ -273,7 +273,7 @@
     <select class="dash-select gw-altfilter" aria-label="Nach Status filtern"><option value="">Alle Status</option><option value="Freigeschaltet">Freigeschaltet</option><option value="Jetzt wählbar">Jetzt wählbar</option><option value="Per Festplatte erreichbar">Per Festplatte erreichbar</option><option value="Noch gesperrt">Noch gesperrt</option></select>
     <label class="gw-check"><input type="checkbox" class="gw-altmine"> nur für Waren, die ihr schon herstellt</label>
   </div>
-  <div class="tw"><table data-source="alternates" data-row-key="id"><thead><tr><th data-field="name">Rezept</th><th data-field="status">Status</th><th class="r" data-field="drive">Festplatte</th><th data-field="makes">Ergebnis/min</th><th data-field="inputs">Zutaten/min</th><th class="r" data-field="saving">Rohstoff-Ersparnis</th><th data-field="altRaw">Rohstoffe je Stück</th><th data-field="machine">Maschine</th><th class="r" data-field="producing">eure Maschinen fürs Produkt</th><th data-field="note">Hinweis</th></tr></thead><tbody data-draw="alttable" data-source="alternates"></tbody></table></div>
+  <div class="tw"><table class="stack-xl" data-source="alternates" data-row-key="id"><thead><tr><th data-field="name">Rezept</th><th data-field="status">Status</th><th class="r" data-field="drive">Festplatte</th><th data-field="makes">Ergebnis/min</th><th data-field="inputs">Zutaten/min</th><th class="r" data-field="saving">Rohstoff-Ersparnis</th><th data-field="altRaw">Rohstoffe je Stück</th><th data-field="machine">Maschine</th><th class="r" data-field="producing">eure Maschinen fürs Produkt</th><th data-field="note">Hinweis</th></tr></thead><tbody data-draw="alttable" data-source="alternates"></tbody></table></div>
 </div>
 </details>
 </section>
@@ -285,7 +285,7 @@
   <div id="defizite"><h3>Defizite: was fehlt und wie ihr es schließt</h3><div class="dash-skeleton" data-draw="deficits" data-source="balance production storage"></div></div>
   <h3>Auslastung je Rezept</h3>
   <p class="note">Soll = Rezeptrate × Taktung × Somersloop-Bonus. Ist = Soll × Produktivität der letzten fünf Minuten vor dem Speichern. „Stehen“ zählt Maschinen unter 50 %. Der Grund kommt aus ihren Inventaren: „Ausgang voll“ heißt, dass Band und Lager dahinter nichts mehr abnehmen; „Fehlt“ heißt, dass zu wenig Nachschub ankommt. Stellt eure Fabrik die fehlende Ware insgesamt zu wenig her, öffnet „planen“ einen Plan dafür; sonst liegt es eher an Bändern oder Verteilung.</p>
-  <div class="tw"><table data-source="production" data-row-key="id"><thead><tr><th data-field="recipe">Rezept</th><th data-field="machine">Maschine</th><th class="r" data-field="machines">Anzahl</th><th class="r" data-field="clock">Takt %</th><th class="r" data-field="sloops">Sloops</th><th class="r" data-field="nominal">Soll/min</th><th class="r" data-field="actual">Ist/min</th><th class="r" data-field="efficiency">Auslastung %</th><th class="r" data-field="idle">stehen</th><th data-field="reason">Grund</th></tr></thead><tbody data-draw="prodtable" data-source="production balance"></tbody></table></div>
+  <div class="tw"><table class="stack-md" data-source="production" data-row-key="id"><thead><tr><th data-field="recipe">Rezept</th><th data-field="machine">Maschine</th><th class="r" data-field="machines">Anzahl</th><th class="r" data-field="clock">Takt %</th><th class="r" data-field="sloops">Sloops</th><th class="r" data-field="nominal">Soll/min</th><th class="r" data-field="actual">Ist/min</th><th class="r" data-field="efficiency">Auslastung %</th><th class="r" data-field="idle">stehen</th><th data-field="reason">Grund</th></tr></thead><tbody data-draw="prodtable" data-source="production balance"></tbody></table></div>
 </div>
 </details>
 </section>
@@ -336,7 +336,7 @@
 <div class="sec">
   <div class="two">
     <div id="sammelobjekte"><h3>Eingesammelt</h3><p class="note">Gesamtzahlen laut Spiel (Version 1.0). Die übrigen lassen sich auf der Karte einblenden.</p>
-      <div class="tw"><table data-source="collectibles" data-row-key="name"><thead><tr><th data-field="name">Objekt</th><th class="r" data-field="collected">gesammelt</th><th class="r" data-field="total">gesamt</th><th>Anteil</th></tr></thead><tbody data-draw="colltable" data-source="collectibles"></tbody></table></div></div>
+      <div class="tw"><table class="stack-md" data-source="collectibles" data-row-key="name"><thead><tr><th data-field="name">Objekt</th><th class="r" data-field="collected">gesammelt</th><th class="r" data-field="total">gesamt</th><th>Anteil</th></tr></thead><tbody data-draw="colltable" data-source="collectibles"></tbody></table></div></div>
     <div id="kreaturen"><h3>Erlegte Kreaturen</h3>
       <div class="tw"><table data-source="kills" data-row-key="creature"><thead><tr><th data-field="creature">Kreatur</th><th class="r" data-field="count">Anzahl</th></tr></thead><tbody data-draw="killtable" data-source="kills"></tbody></table></div></div>
   </div>
@@ -346,15 +346,17 @@
 
 <section id="einstellungen" class="card gw-sec">
 <details open>
-<summary><h2>Einstellungen</h2><span class="gw-sum">Overlay, Spiel-Icons und Updates</span></summary>
+<summary><h2>Einstellungen</h2><span class="gw-sum">Overlay, Spiel-Icons, Updates und Tastenkürzel</span></summary>
 <div class="sec gw-settings">
   <div id="overlay-einst"><h3>Overlay im Spiel</h3><div data-draw="ovset"></div></div>
   <div id="icons-einst"><h3>Spiel-Icons</h3><div data-draw="iconset"></div></div>
   <div id="updates"><h3>Updates</h3><div data-draw="updset"></div></div>
+  <div id="tasten"><h3>Tastenkürzel</h3><div data-draw="keyhelp"></div></div>
 </div>
 </details>
 </section>
 <div hidden data-draw="ovsync" data-source="overview balance elevator storage"></div>
+<div hidden data-draw="restorepos" data-source="overview"></div>
 
 </main>
 </div>
@@ -376,6 +378,7 @@
 <script src="logistik.js"></script>
 <script src="rechner.js"></script>
 <script src="settings.js"></script>
+<script src="komfort.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>

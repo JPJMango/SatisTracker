@@ -173,12 +173,13 @@
     st.tip.className = 'tip';
     st.tip.style.display = 'none';
     el.append(st.canvas, st.tip);
-    st.zoom = d3.zoom().scaleExtent([0.8, 120]).on('zoom', (ev) => { st.t = ev.transform; request(st); });
+    st.zoom = d3.zoom().scaleExtent([0.8, 120]).on('zoom', (ev) => { st.t = ev.transform; if (ev.sourceEvent) st.moved = true; request(st); });
     d3.select(st.canvas).call(st.zoom);
     st.request = () => request(st);
     st.setExtra = (arr) => { st.extra = arr || []; retree(st); request(st); };
     st.fit = (box, pad, still) => {
       if (!st.W) return;
+      st.moved = false;
       const target = box ? boxT(st, box, pad) : fabT(st);
       const sel = d3.select(st.canvas);
       (still || calm() ? sel : sel.transition().duration(500)).call(st.zoom.transform, target);
@@ -246,14 +247,20 @@
     const fresh = st.P !== dash.data('mappoints').data || st.L !== dash.data('maplines').data;
     const resized = size(el, st);
     st.on = st.cfg.layers();
+    let kept = false;
     if (fresh) {
+      const had = !!st.tree;
       prepare(st);
-      st.t = st.cfg.start ? st.cfg.start(st) || fabT(st) : fabT(st);
+      // neuer Autosave: selbst gewählten Ausschnitt behalten
+      kept = had && !!st.moved && !!st.t;
+      if (!kept) st.t = st.cfg.start ? st.cfg.start(st) || fabT(st) : fabT(st);
       d3.select(st.canvas).call(st.zoom.transform, st.t);
-    } else if (resized) request(st);
+    }
     request(st);
-    return fresh;
+    // true heißt für die Ansichten: neu einpassen
+    return fresh && !kept;
   }
+
 
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.gwMap = {mount, update, fabT, X0, X1, Y0, Y1};
@@ -266,6 +273,7 @@
       sec.querySelectorAll('.gw-layer').forEach((c) => c.addEventListener('change', onLayer));
       sec.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.view === 'welt') {
+          st.moved = false;
           const sel = d3.select(st.canvas);
           (calm() ? sel : sel.transition().duration(500)).call(st.zoom.transform, d3.zoomIdentity);
         } else st.fit();

@@ -380,11 +380,14 @@
       })
       .on('zoom', (ev) => {
         root.attr('transform', ev.transform);
+        if (ev.sourceEvent) made.moved = true;
         curK = ev.transform.k;
         const far = curK < 0.75;
         if (far !== svg.classed('far')) updFar(curK);
       })
-      .on('end', () => {
+      .on('end', (ev) => {
+        // selbst gezoomt oder verschoben: bei neuem Autosave oder anderer Fensterbreite so lassen
+        if (made.moved) made.userT = {t: ev.transform, plan: planSig()};
         clearTimeout(endT);
         endT = setTimeout(() => { moving = false; svg.classed('moving', false); updFar(curK); }, 120);
       });
@@ -393,7 +396,11 @@
       const k = Math.min(1.1, (W - 20) / L.W, (H - 20) / L.H);
       return d3.zoomIdentity.translate((W - L.W * k) / 2, Math.max(4, (H - L.H * k) / 2)).scale(k);
     };
-    svg.call(zoom.transform, fit());
+    // gleicher Plan wie vorher und vom Nutzer verschoben: Ansicht behalten
+    const keep = made.userT && made.userT.plan === planSig() ? made.userT.t : null;
+    if (!keep) made.userT = null;
+    made.moved = !!keep;
+    svg.call(zoom.transform, keep || fit());
     const go = (t) => (calm() ? svg.call(zoom.transform, t) : svg.transition().duration(350).call(zoom.transform, t));
     GR.hl = hl;
     GR.mark = mark;
@@ -410,11 +417,16 @@
       b.addEventListener('click', h);
       made.off.push(() => b.removeEventListener('click', h));
     });
-    bind('.gw-plan-fit', () => go(fit()));
-    bind('.gw-plan-zin', () => (calm() ? svg.call(zoom.scaleBy, 1.4) : svg.transition().duration(200).call(zoom.scaleBy, 1.4)));
-    bind('.gw-plan-zout', () => (calm() ? svg.call(zoom.scaleBy, 1 / 1.4) : svg.transition().duration(200).call(zoom.scaleBy, 1 / 1.4)));
+    bind('.gw-plan-fit', () => { made.moved = false; made.userT = null; go(fit()); });
+    bind('.gw-plan-zin', () => (made.moved = true) && (calm() ? svg.call(zoom.scaleBy, 1.4) : svg.transition().duration(200).call(zoom.scaleBy, 1.4)));
+    bind('.gw-plan-zout', () => (made.moved = true) && (calm() ? svg.call(zoom.scaleBy, 1 / 1.4) : svg.transition().duration(200).call(zoom.scaleBy, 1 / 1.4)));
   }
 
+  // Welcher Plan gerade zu sehen ist (ohne Breite und Spielstand-Nummer)
+  function planSig() {
+    const p = dash.params();
+    return JSON.stringify([p.planItem, p.planRate, p.planPick, p.planLocked, p.planMode, p.planInputs, p.planOC, p.planClock, p.planEven, p.planSloop, p.planSplit, p.planMore]);
+  }
   const graphKey = (el) => {
     const p = dash.params();
     const big = !!el.closest('.big');

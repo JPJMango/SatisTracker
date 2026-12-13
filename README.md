@@ -16,6 +16,13 @@ Live-Daten und Spiel-Icons dazu, und ein Overlay zeigt das Wichtigste direkt üb
 3. Die App findet die Spielstände unter `%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\…` selbst.
    Liegen sie woanders, oben „Datei öffnen …“ nutzen; der Ordner wird gemerkt.
 
+## Komfort
+
+- Fenstergröße und -lage, offene Abschnitte, Lesestelle, Zoom (Strg+Plus/Minus/0) und die Ansicht von Karte und Planer
+  bleiben erhalten, auch über neue Autosaves hinweg.
+- Diagramme zeichnen sich bei jeder Breitenänderung neu (Fenster, Seitenleiste); breite Tabellen werden bei wenig Platz zu Karten.
+- Ein zweiter Start holt das offene Fenster nach vorn. Alt+1 … Alt+9 springt zu den Abschnitten; alle Kürzel stehen unter Einstellungen.
+
 ## Live-Daten, Icons und Overlay
 
 - **Live:** Den Mod [Ficsit Remote Monitoring](https://docs.ficsit.app/ficsitremotemonitoring/latest/index.html)

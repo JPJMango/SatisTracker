@@ -317,10 +317,10 @@ body.gw-side-open .gw-toast{right:calc(344px + 20px)}
 .gw-pcard.bad{border-color:var(--color-bad);box-shadow:inset 3px 0 0 var(--color-bad)}
 .gw-pbig{font-size:var(--cds-font-size-caption);margin:2px 0 6px}
 .gw-pbig b{font-family:var(--font-anthropic-serif);font-weight:400;font-size:20px;font-variant-numeric:tabular-nums}
-.gw-pbar{position:relative;height:8px;border-radius:4px;background:var(--cds-chart-grid);overflow:hidden}
-.gw-pbar span{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
-.gw-pbar .max{background:color-mix(in srgb,var(--color-fg) 18%,transparent)}
-.gw-pbar .use{background:var(--cds-chart-series-1,#3b82c4)}
+.gw-powbar{position:relative;height:8px;border-radius:4px;background:var(--cds-chart-grid);overflow:hidden}
+.gw-powbar span{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.gw-powbar .max{background:color-mix(in srgb,var(--color-fg) 18%,transparent)}
+.gw-powbar .use{background:var(--cds-chart-series-1,#3b82c4)}
 .gw-pcard .ctx{margin-top:6px}
 .gw-elist{display:flex;flex-direction:column;gap:8px;font-size:var(--cds-font-size-caption)}
 .gw-erow{display:grid;grid-template-columns:minmax(120px,1.3fr) minmax(80px,2fr) auto;gap:10px;align-items:center}
@@ -353,3 +353,65 @@ img.gw-ico.big{width:36px;height:36px;margin:0}
 .gw-appbar > label.gw-check{flex:0 1 auto;min-width:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gw-appbar .gw-loadinfo{flex:1 1 0;min-width:0}
 @media (max-width:1100px){.gw-appbar .gw-brand{font-size:0}.gw-appbar .gw-brand img{margin:0}}
+
+/* Tabellen: Text darf umbrechen, Zahlen nicht; so passen breite Tabellen öfter ohne seitliches Scrollen */
+.gw th,.gw td{white-space:normal;overflow-wrap:normal;vertical-align:top}
+.gw th{vertical-align:bottom}
+.gw th.r,.gw td.r,.gw td.num{white-space:nowrap}
+.gw td:not(.r):not(.wrap){min-width:4.5em;max-width:28em}
+td[data-item]{white-space:normal}
+.gw td .pill,.gw td .bar{white-space:nowrap}
+/* Rand rechts zeigt an, dass eine Tabelle seitlich weitergeht */
+.gw .tw{background:linear-gradient(to right,var(--color-panel) 30%,transparent) left/24px 100% no-repeat local,
+  linear-gradient(to left,var(--color-panel) 30%,transparent) right/24px 100% no-repeat local,
+  radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.18),transparent) left/10px 100% no-repeat scroll,
+  radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.18),transparent) right/10px 100% no-repeat scroll}
+/* Breite Tabellen als Karten, wenn der Platz nicht reicht */
+@container (max-width: 1150px){
+  .gw table.stack-lg thead{display:none}
+  .gw table.stack-lg,.gw table.stack-lg tbody{display:block}
+  .gw table.stack-lg tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 16px;padding:10px 2px;border-bottom:1px solid var(--color-border-line)}
+  .gw table.stack-lg td{display:block;border:0;padding:0;max-width:none;min-width:0;text-align:left}
+  .gw table.stack-lg td::before{content:attr(data-label);display:block;font-size:11px;color:var(--color-fg-muted);margin-bottom:1px}
+  .gw table.stack-lg td:first-child{grid-column:1/-1;font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-body)}
+  .gw table.stack-lg td:first-child::before,.gw table.stack-lg td:empty{display:none}
+  .gw table.stack-lg td.wrap{grid-column:span 2}
+}
+@container (max-width: 1450px){
+  .gw table.stack-xl thead{display:none}
+  .gw table.stack-xl,.gw table.stack-xl tbody{display:block}
+  .gw table.stack-xl tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 16px;padding:10px 2px;border-bottom:1px solid var(--color-border-line)}
+  .gw table.stack-xl td{display:block;border:0;padding:0;max-width:none;min-width:0;text-align:left}
+  .gw table.stack-xl td::before{content:attr(data-label);display:block;font-size:11px;color:var(--color-fg-muted);margin-bottom:1px}
+  .gw table.stack-xl td:first-child{grid-column:1/-1;font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-body)}
+  .gw table.stack-xl td:first-child::before,.gw table.stack-xl td:empty{display:none}
+  .gw table.stack-xl td.wrap{grid-column:span 2}
+}
+@container (max-width: 1040px){
+  .gw table.stack-md thead{display:none}
+  .gw table.stack-md,.gw table.stack-md tbody{display:block}
+  .gw table.stack-md tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px 14px;padding:9px 2px;border-bottom:1px solid var(--color-border-line)}
+  .gw table.stack-md td{display:block;border:0;padding:0;max-width:none;min-width:0;text-align:left}
+  .gw table.stack-md td::before{content:attr(data-label);display:block;font-size:11px;color:var(--color-fg-muted);margin-bottom:1px}
+  .gw table.stack-md td:first-child{grid-column:1/-1;font-weight:var(--cds-font-weight-medium)}
+  .gw table.stack-md td:first-child::before,.gw table.stack-md td:empty,.gw table.stack-md td[data-label=""]::before{display:none}
+}
+.gw td .bar{width:clamp(48px,9vw,120px)}
+
+/* Tabellen richten sich nach ihrem eigenen Platz */
+.gw .tw{container-type:inline-size}
+[data-draw="elevator"]{display:flex;flex-direction:column;gap:10px}
+.gw-elev-sum{font-size:var(--cds-font-size-caption) !important;color:var(--color-fg-muted)}
+@container (max-width: 640px){.gw-elev{grid-template-columns:minmax(110px,1fr) minmax(60px,1fr) auto}.gw-elev-row > :nth-child(n+4){grid-column:2/-1;justify-self:start}}
+/* Komfort */
+.gw-totop{position:fixed;left:24px;bottom:22px;z-index:25;width:38px;height:38px;border-radius:50%;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);font-size:17px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.gw-totop:hover{border-color:var(--color-fg-muted)}
+.gw-totop[hidden]{display:none}
+.gw-keys{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0;font-size:var(--cds-font-size-caption);align-items:baseline}
+.gw-keys dt{white-space:nowrap}
+.gw-keys dd{margin:0;color:var(--color-fg-muted)}
+kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-border-line);border-bottom-width:2px;border-radius:5px;background:var(--color-bg);white-space:nowrap}
+/* in der Kartenansicht dürfen auch Zahlenzellen mit Zusatztext umbrechen */
+@container (max-width: 1450px){.gw table.stack-xl td{white-space:normal}}
+@container (max-width: 1150px){.gw table.stack-lg td{white-space:normal}}
+@container (max-width: 1040px){.gw table.stack-md td{white-space:normal}}

@@ -219,7 +219,7 @@
       const big = mk('div', 'gw-pbig');
       big.append(mk('b', null, f0(cons) + ' MW'), document.createTextNode(' von ' + f0(cap) + ' MW'));
       c.append(big);
-      const bar = mk('div', 'gw-pbar');
+      const bar = mk('div', 'gw-powbar');
       const a = mk('span', 'use');
       a.style.width = Math.min(100, cap ? 100 * cons / cap : 0) + '%';
       const b = mk('span', 'max');
@@ -256,7 +256,7 @@
       const r = mk('div', 'gw-erow');
       const name = mk('span', 'n', p.Name);
       name.dataset.item = p.ClassName;
-      const bar = mk('div', 'gw-pbar');
+      const bar = mk('div', 'gw-powbar');
       const a = mk('span', 'use');
       a.style.width = (p.TotalCost ? 100 * done / p.TotalCost : 0) + '%';
       bar.append(a);
@@ -279,7 +279,7 @@
       q.addEventListener('input', () => { prodFilter = q.value.trim().toLowerCase(); dash.draw('liveprod'); });
       tools.append(q, mk('span', 'lbl', 'Zuerst die Waren, bei denen Verbraucher gerade zu wenig bekommen.'));
       const tw = mk('div', 'tw');
-      const tb = mk('table');
+      const tb = mk('table', 'stack-md');
       const th = mk('thead');
       const hr = mk('tr');
       [['Ware', ''], ['hergestellt jetzt', 'r'], ['möglich', 'r'], ['verbraucht jetzt', 'r'], ['gebraucht', 'r'], ['netto', 'r'], ['', '']].forEach(([h, c]) => hr.append(mk('th', c || null, h)));

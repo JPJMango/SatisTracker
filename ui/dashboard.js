@@ -112,7 +112,12 @@
     if (r.status === 'loading') return;
     el.classList.remove('dash-skeleton');
     el.textContent = r.status === 'ok' && r.data[0] ? r.data[0].session || 'Spielstand' : 'Spielstand';
-    if (r.status === 'ok' && r.data[0]) document.title = (r.data[0].session || 'Spielstand') + ' – SatisTracker';
+    if (r.status === 'ok' && r.data[0]) {
+      document.title = (r.data[0].session || 'Spielstand') + ' – SatisTracker';
+      // auch die Titelleiste und die Taskleiste zeigen die Welt
+      const W = window.__TAURI__ && window.__TAURI__.window;
+      if (W && W.getCurrentWindow) W.getCurrentWindow().setTitle(document.title).catch(() => {});
+    }
   });
   dash.draw('saveinfo', (el) => {
     const r = dash.data('__save');

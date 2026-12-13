@@ -39,10 +39,47 @@
         d.update(el, mades.get(el));
       }
       if (window.gwDecorate) window.gwDecorate(el);
+      labelCells(el);
+      // Diagramme messen beim Zeichnen ihre Breite: bei Größenänderung neu zeichnen
+      if (sizeObs) {
+        if (typeof d === 'function' && el.querySelector('svg, canvas')) sizeObs.observe(el);
+        else sizeObs.unobserve(el);
+      }
     } catch (err) {
       console.error('Zeichnen fehlgeschlagen:', name, err);
     }
   }
+
+  // Breite Tabellen werden in schmalen Fenstern zu Karten; dafür trägt jede Zelle ihre Spaltenüberschrift
+  function labelCells(el) {
+    const t = el.closest('table') || el.querySelector('table');
+    if (!t || !/\bstack-/.test(t.className)) return;
+    const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => {
+      [...tr.children].forEach((td, i) => { if (heads[i] && td.dataset.label !== heads[i]) td.dataset.label = heads[i]; });
+    });
+  }
+
+  // Fenster, Seitenleiste oder Navigation ändern die Breite: betroffene Diagramme einmal pro Bild neu zeichnen
+  const widths = new WeakMap();
+  let resized = null;
+  const sizeObs = 'ResizeObserver' in window ? new ResizeObserver((entries) => {
+    entries.forEach((e) => {
+      const w = Math.round(e.contentRect.width);
+      const old = widths.get(e.target);
+      widths.set(e.target, w);
+      if (old == null || Math.abs(old - w) < 3) return;
+      if (!resized) {
+        resized = new Set();
+        requestAnimationFrame(() => {
+          const els = resized;
+          resized = null;
+          els.forEach((el) => { if (el.isConnected) runOne(el.dataset.draw, el); });
+        });
+      }
+      resized.add(e.target);
+    });
+  }) : null;
   function run(name) {
     document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => runOne(name, el));
   }

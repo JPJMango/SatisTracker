@@ -155,7 +155,9 @@
       b.style.left = Math.min(100, 100 * p.delivered / p.need) + '%';
       b.style.width = Math.max(0, Math.min(100, 100 * p.have / p.need) - Math.min(100, 100 * p.delivered / p.need)) + '%';
       bar.append(a, b);
-      row.append(mk('span', 'gw-elev-n', p.item), bar,
+      const nm = mk('span', 'gw-elev-n', p.item);
+      nm.dataset.item = p.itemId;
+      row.append(nm, bar,
         mk('span', 'gw-elev-v', fmt(Math.min(p.have, p.need)) + ' / ' + fmt(p.need)),
         mk('span', 'gw-elev-v', p.rate > 0 ? '+' + f1(p.rate) + '/min' : 'keine Produktion'),
         mk('span', 'gw-elev-v ' + (p.rem <= 0 ? 'ok' : Number.isFinite(p.min) ? '' : 'bad'), p.rem <= 0 ? 'da' : dur(p.min)));

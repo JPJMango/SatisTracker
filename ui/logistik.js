@@ -671,7 +671,7 @@
     const all = islands();
     const list = bigIslands();
     const tw = mk('div', 'tw');
-    const tb = mk('table');
+    const tb = mk('table', 'stack-md');
     const hd = mk('tr');
     ['Insel', 'Maschinen', 'liefert (Überschuss/min)', 'braucht (Fehlmenge/min)', 'Rohstoffe/min', ''].forEach((h, i) => hd.append(mk('th', i === 1 ? 'r' : null, h)));
     const thead = mk('thead');

@@ -61,7 +61,7 @@
     const rows = gameRows().sort((a, c) => (a.role === 'Endprodukt' ? 0 : 1) - (c.role === 'Endprodukt' ? 0 : 1) || Math.abs((c.b || {}).net || 0) - Math.abs((a.b || {}).net || 0));
     if (!rows.length) { box.append(mk('p', 'note', 'Keine Ware aus diesem Plan kommt in eurer Fabrik oder eurem Lager vor.')); return; }
     const tw = mk('div', 'tw');
-    const tbl = mk('table', 'gw-gametbl');
+    const tbl = mk('table', 'gw-gametbl stack-md');
     const head = mk('tr');
     ['Ware', 'im Plan/min', 'eure Fabrik: hergestellt', 'verbraucht', 'Bilanz', 'Lager', ''].forEach((h, i) => head.append(mk('th', i > 0 && i < 6 ? 'r' : null, h)));
     const thead = mk('thead'); thead.append(head);

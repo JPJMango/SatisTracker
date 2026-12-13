@@ -259,6 +259,16 @@ fn app_info() -> serde_json::Value {
 
 fn main() {
     tauri::Builder::default()
+        // ein zweiter Start holt nur das offene Fenster nach vorn
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+        // Größe, Lage und Maximiert-Zustand des Hauptfensters merken (das Overlay merkt sich selbst)
+        .plugin(tauri_plugin_window_state::Builder::new().with_denylist(&["overlay"]).build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState { watcher: Mutex::new(None) })
