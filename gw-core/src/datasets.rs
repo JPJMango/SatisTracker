@@ -632,6 +632,53 @@ pub fn build(w: &World, g: &Game) -> Built {
     }).collect();
     out.insert("islands".into(), Value::Array(islands));
 
+    // ---------- Maschinen einzeln (für „Bereich messen“ auf der Karte) ----------
+    // Position, Rezept, Takt, Somersloop-Faktor, Produktivität, Strom; Kraftwerke mit Leistung und Brennstoff
+    let mut machines = vec![];
+    for b in bl.iter().filter(|b| matches!(mcat(&b.c), Some("prod" | "extract" | "power"))) {
+        let mut v = json!({"x": m(b.x), "y": m(b.y), "k": mcat(&b.c), "b": g.bname(&b.c), "c": rn(b.clock, 3), "p": rn(b.prod, 2)});
+        if let Some(r) = &b.recipe {
+            v["r"] = json!(r);
+        }
+        if (b.boost - 1.0).abs() > 1e-6 {
+            v["s"] = json!(rn(b.boost, 3));
+        }
+        if let Some(d) = g.buildings().get(&b.c.replace("Build_", "Desc_")) {
+            let md = &d["metadata"];
+            let pc = num(&md["powerConsumption"]);
+            if pc != 0.0 {
+                let ex = md["powerConsumptionExponent"].as_f64().unwrap_or(1.321928);
+                v["mw"] = json!(rn(pc * b.clock.powf(ex) * b.boost * b.boost, 2));
+            }
+        }
+        if b.c == "Build_WaterPump_C" {
+            v["out"] = json!([["Desc_Water_C", rn(120.0 * b.clock, 2)]]);
+        }
+        if let Some(gd) = g.generators().get(&b.c.replace("Build_", "Desc_")) {
+            let cap = num(&gd["powerProduction"]) * b.clock;
+            v["gen"] = json!(rn(cap, 1));
+            let mut ins = vec![];
+            if let Some(fuel) = &b.fuel {
+                let ev = items.get(fuel).map(|i| num(&i["energyValue"])).unwrap_or(0.0);
+                if ev > 0.0 {
+                    ins.push(json!([fuel, rn(cap / ev * 60.0, 3)]));
+                }
+            }
+            // Kohle- und Atomkraftwerke brauchen zusätzlich Wasser (Kohle: 75 MW → 45 m³/min)
+            let wr = num(&gd["waterToPowerRatio"]);
+            if wr > 0.0 {
+                ins.push(json!(["Desc_Water_C", rn(cap * wr * 60.0 / 1000.0, 2)]));
+            }
+            if !ins.is_empty() {
+                v["in"] = Value::Array(ins);
+            }
+        } else if b.c.contains("GeoThermal") {
+            v["gen"] = json!(rn(b.pwr.as_ref().and_then(|p| p.f("mBaseProduction")).unwrap_or(0.0), 1));
+        }
+        machines.push(v);
+    }
+    out.insert("machines".into(), Value::Array(machines));
+
     // ---------- Kennzahlen ----------
     let sink = w.sub("FGResourceSinkSubsystem");
     let tod = w.sub("BP_TimeOfDaySubsystem_C");

@@ -234,6 +234,37 @@
         st.cfg.onPick(Math.round(wx), Math.round(wy), near(wx, wy, 12));
       });
     }
+    // Bereich wählen: im Auswahlmodus oder mit gedrückter Umschalttaste ein Rechteck ziehen
+    if (st.cfg.select) {
+      const sel = st.cfg.select;
+      st.zoom.filter((ev) => (ev.type === 'wheel' || !(sel.active() || ev.shiftKey)) && (!ev.ctrlKey || ev.type === 'wheel') && !ev.button);
+      let drag = null;
+      const at = (ev) => { const r = st.canvas.getBoundingClientRect(); return toWorld(st, ev.clientX - r.left, ev.clientY - r.top); };
+      st.canvas.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0 || !(sel.active() || ev.shiftKey) || !st.P) return;
+        drag = {a: at(ev), sx: ev.clientX, sy: ev.clientY};
+        st.canvas.setPointerCapture(ev.pointerId);
+        st.tip.style.display = 'none';
+        ev.preventDefault();
+      });
+      st.canvas.addEventListener('pointermove', (ev) => {
+        if (!drag) return;
+        const b = at(ev);
+        st.draft = [Math.min(drag.a[0], b[0]), Math.max(drag.a[0], b[0]), Math.min(drag.a[1], b[1]), Math.max(drag.a[1], b[1])];
+        request(st);
+      });
+      const end = (ev) => {
+        if (!drag) return;
+        const far = Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) > 6;
+        const box = st.draft;
+        drag = null;
+        st.draft = null;
+        if (far && box) sel.onSelect(box.map(Math.round));
+        request(st);
+      };
+      st.canvas.addEventListener('pointerup', end);
+      st.canvas.addEventListener('pointercancel', end);
+    }
     if ('ResizeObserver' in window) {
       st.ro = new ResizeObserver(() => { if (st.P && size(el, st)) { st.t = st.t || d3.zoomIdentity; request(st); } });
       st.ro.observe(el);
@@ -268,7 +299,32 @@
   dash.draw('map', {
     mount: (el) => {
       const sec = el.closest('section') || document;
-      const st = mount(el, {layers: () => layersOn(sec), label: 'Karte der Welt mit Fabrikgebäuden, Förderbändern, Spielern und Sammelobjekten'});
+      const st = mount(el, {layers: () => layersOn(sec), label: 'Karte der Welt mit Fabrikgebäuden, Förderbändern, Spielern und Sammelobjekten',
+        select: {active: () => !!(window.gwArea && gwArea.active()), onSelect: (b) => window.gwArea && gwArea.select(b)},
+        overlay: (ctx, sx, sy) => {
+          const draw = (b, draft) => {
+            const x = sx(b[0]), y = sy(b[2]), w = sx(b[1]) - x, h = sy(b[3]) - y;
+            ctx.fillStyle = 'rgba(208,120,47,' + (draft ? 0.10 : 0.07) + ')';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#d0782f';
+            ctx.lineWidth = 2;
+            ctx.setLineDash(draft ? [6, 4] : []);
+            ctx.strokeRect(x, y, w, h);
+            ctx.setLineDash([]);
+            const txt = Math.round(b[1] - b[0]) + ' × ' + Math.round(b[3] - b[2]) + ' m';
+            ctx.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+            const tw = ctx.measureText(txt).width + 10;
+            ctx.fillStyle = '#d0782f';
+            ctx.fillRect(x, y - 18, tw, 18);
+            ctx.fillStyle = '#fff';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, x + 5, y - 9);
+          };
+          const b = window.gwArea && gwArea.box();
+          if (b && !st.draft) draw(b, false);
+          if (st.draft) draw(st.draft, true);
+        }});
+      window.gwMainMap = st;
       const onLayer = () => { st.on = layersOn(sec); request(st); };
       sec.querySelectorAll('.gw-layer').forEach((c) => c.addEventListener('change', onLayer));
       sec.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {

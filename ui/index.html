@@ -87,10 +87,10 @@
 
 <section id="karte" class="card gw-sec">
 <details open>
-<summary><h2>Karte der Welt</h2><span class="gw-sum">Gebäude, Bänder, Spieler und übrige Sammelobjekte</span></summary>
+<summary><h2>Karte der Welt</h2><span class="gw-sum">Gebäude, Bänder, Spieler, übrige Sammelobjekte und Bereiche messen</span></summary>
 <div class="sec">
-  <p class="note">Draufsicht, Raster alle 500 m. Mausrad oder zwei Finger zoomen, Ziehen verschiebt, Zeigen nennt das Objekt. Sammelobjekte sind nur die, die laut Spielstand noch in der Welt liegen.</p>
-  <div class="btns"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button></div>
+  <p class="note">Draufsicht, Raster alle 500 m. Mausrad oder zwei Finger zoomen, Ziehen verschiebt, Zeigen nennt das Objekt, Umschalt+Ziehen misst einen Bereich. Sammelobjekte sind nur die, die laut Spielstand noch in der Welt liegen.</p>
+  <div class="btns"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button><button class="gw-btn" id="gw-areabtn" type="button" aria-pressed="false" title="Rechteck auf der Karte ziehen; geht auch jederzeit mit gedrückter Umschalttaste">Bereich messen</button></div>
   <div class="legend">
     <label><input type="checkbox" class="gw-layer" value="prod" checked><span class="sw" data-c="prod"></span>Produktion</label>
     <label><input type="checkbox" class="gw-layer" value="extract" checked><span class="sw" data-c="extract"></span>Miner &amp; Pumpen</label>
@@ -111,6 +111,7 @@
     <label><input type="checkbox" class="gw-layer" value="node"><span class="sw" data-c="node"></span>Ressourcenknoten</label>
   </div>
   <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines"></div>
+  <div id="bereich" class="gw-area dash-skeleton" data-draw="areastats" data-source="machines recipes items maplines"></div>
 </div>
 </details>
 </section>
@@ -376,6 +377,7 @@
 <script src="live.js"></script>
 <script src="icons.js"></script>
 <script src="logistik.js"></script>
+<script src="area.js"></script>
 <script src="rechner.js"></script>
 <script src="settings.js"></script>
 <script src="komfort.js"></script>

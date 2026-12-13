@@ -5,7 +5,7 @@ fn echter_spielstand() {
     let bytes = std::fs::read(path).unwrap();
     let v = gw_core::analyze(&bytes, &gw_core::datasets::Game::load()).unwrap();
     let ds = v["datasets"].as_object().unwrap();
-    for k in ["overview", "players", "tiers", "milestones", "harddrives", "alternates", "production", "power", "balance", "storage", "buildings", "collectibles", "kills", "mappoints", "maplines", "recipes", "items", "elevator", "collect", "islands"] {
+    for k in ["overview", "players", "tiers", "milestones", "harddrives", "alternates", "production", "power", "balance", "storage", "buildings", "collectibles", "kills", "mappoints", "maplines", "recipes", "items", "elevator", "collect", "islands", "machines"] {
         assert!(ds.contains_key(k), "Datensatz {k} fehlt");
     }
     assert!(!ds["production"].as_array().unwrap().is_empty());
