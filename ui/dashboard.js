@@ -35,15 +35,22 @@
       .attr('role', 'img').attr('aria-label', o.aria).style('display', 'block');
     const meas = svg.append('g');
     const wOf = (s, cls) => { const t = meas.append('text').attr('class', cls).text(s); const w = t.node().getComputedTextLength(); t.remove(); return w; };
-    const lw = Math.min(W * 0.42, (d3.max(rows, (r) => wOf(r.label, 'bl')) || 0) + 10);
+    // Spiel-Icons links neben dem Namen, wenn vorhanden
+    const iw = window.gwIcon && rows.some((r) => r.item && gwIcon(r.item)) ? 22 : 0;
+    const lw = Math.min(W * 0.42, (d3.max(rows, (r) => wOf(r.label, 'bl')) || 0) + 10 + iw);
     const vw = (d3.max(rows, (r) => wOf(o.text(r), 'bv')) || 0) + 10;
     meas.remove();
     const max = d3.max(rows, (r) => Math.max(r.v, r.v2 || 0)) || 1;
     const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(30, W - lw - vw)]);
     const g = svg.append('g').attr('transform', 'translate(0,3)');
     const row = g.selectAll('g').data(rows).join('g').attr('transform', (d, i) => 'translate(0,' + i * rowH + ')');
-    row.append('text').attr('class', 'bl').attr('x', lw - 8).attr('y', rowH / 2).attr('text-anchor', 'end').attr('dominant-baseline', 'middle')
+    row.append('text').attr('class', 'bl').attr('x', lw - 8 - iw).attr('y', rowH / 2).attr('text-anchor', 'end').attr('dominant-baseline', 'middle')
       .text((d) => d.label.length > 34 ? d.label.slice(0, 33) + '…' : d.label);
+    if (iw) {
+      row.filter((d) => d.item && gwIcon(d.item)).append('image').attr('class', 'gw-ico').attr('href', (d) => gwIcon(d.item))
+        .attr('x', lw - iw - 2).attr('y', 2).attr('width', 18).attr('height', 18)
+        .on('error', function () { this.remove(); });
+    }
     row.filter((d) => d.v2 != null).append('rect').attr('x', lw).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
       .attr('width', (d) => x(d.v2)).style('fill', 'var(--cds-chart-grid)');
     row.append('rect').attr('x', lw).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
@@ -67,7 +74,7 @@
     tr.dataset.key = key;
     for (const c of cells) {
       const td = document.createElement('td');
-      if (c && typeof c === 'object' && !(c instanceof Node)) { td.textContent = c.t; if (c.cls) td.className = c.cls; }
+      if (c && typeof c === 'object' && !(c instanceof Node)) { td.textContent = c.t; if (c.cls) td.className = c.cls; if (c.item) td.dataset.item = c.item; }
       else if (c instanceof Node) td.append(c);
       else td.textContent = c;
       tr.append(td);
@@ -104,8 +111,8 @@
     const r = dash.data('__save');
     if (r.status === 'loading') return;
     el.classList.remove('dash-skeleton');
-    el.textContent = r.status === 'ok' && r.data[0] ? r.data[0].session || 'Spielstand' : 'GOATEDWORLD';
-    if (r.status === 'ok' && r.data[0]) document.title = (r.data[0].session || 'Spielstand') + ' – Fabrik-Check';
+    el.textContent = r.status === 'ok' && r.data[0] ? r.data[0].session || 'Spielstand' : 'Spielstand';
+    if (r.status === 'ok' && r.data[0]) document.title = (r.data[0].session || 'Spielstand') + ' – SatisTracker';
   });
   dash.draw('saveinfo', (el) => {
     const r = dash.data('__save');
@@ -185,7 +192,7 @@
       box.append(extra);
       return box;
     };
-    tb.replaceChildren(...r.data.map((d) => gwRow(d.id, [d.recipe, d.machine, {t: gwFmt(d.machines), cls: 'r'}, {t: gwFmt(d.clock), cls: 'r'},
+    tb.replaceChildren(...r.data.map((d) => gwRow(d.id, [{t: d.recipe, item: d.outputId}, d.machine, {t: gwFmt(d.machines), cls: 'r'}, {t: gwFmt(d.clock), cls: 'r'},
       {t: gwFmt(d.sloops), cls: 'r'}, {t: gwFmt(d.nominal, 1), cls: 'r'}, {t: gwFmt(d.actual, 1), cls: 'r'},
       {t: gwFmt(d.efficiency), cls: 'r ' + (d.efficiency < 50 ? 'bad' : d.efficiency < 80 ? 'warn' : 'ok')},
       {t: gwFmt(d.idle), cls: 'r' + (d.idle > 0 ? ' bad' : '')}, why(d)])));
@@ -203,7 +210,7 @@
   dash.draw('raw', (el) => {
     if (!gwReady(el, 'balance')) return;
     const rows = dash.data('balance').data.filter((d) => d.raw && d.consumed > 0).sort((a, b) => b.consumed - a.consumed)
-      .map((d) => ({label: d.item, v: d.consumed, unit: d.unit}));
+      .map((d) => ({label: d.item, item: d.itemId, v: d.consumed, unit: d.unit}));
     gwBars(el, rows, {aria: 'Balken: Rohstoffbedarf pro Minute', text: (d) => gwFmt(d.v) + ' ' + d.unit, color: () => dash.colors[1 % dash.colors.length]});
   });
 
@@ -213,7 +220,7 @@
     let rows = dash.data('balance').data.filter((d) => !d.raw && (neg ? d.net <= -0.5 : d.net >= 0.5));
     rows.sort((a, b) => neg ? a.net - b.net : b.net - a.net);
     if (!neg) rows = rows.slice(0, 15);
-    gwBars(el, rows.map((d) => ({label: d.item, v: Math.abs(d.net), net: d.net, p: d.produced, c: d.consumed, unit: d.unit})), {
+    gwBars(el, rows.map((d) => ({label: d.item, item: d.itemId, v: Math.abs(d.net), net: d.net, p: d.produced, c: d.consumed, unit: d.unit})), {
       aria: neg ? 'Balken: Waren mit Soll-Defizit pro Minute' : 'Balken: Waren mit größtem Soll-Überschuss pro Minute',
       text: (d) => (neg ? '−' : '+') + gwFmt(d.v, 1) + ' ' + d.unit,
       color: () => neg ? 'var(--cds-chart-status-critical)' : dash.colors[0],
@@ -222,7 +229,7 @@
 
   dash.draw('storage', (el) => {
     if (!gwReady(el, 'storage')) return;
-    const rows = dash.data('storage').data.slice(0, 20).map((d) => ({label: d.item, v: d.amount, where: d.where}));
+    const rows = dash.data('storage').data.slice(0, 20).map((d) => ({label: d.item, item: d.itemId, v: d.amount, where: d.where}));
     gwBars(el, rows, {aria: 'Balken: größte Lagerbestände', text: (d) => gwFmt(d.v), color: () => dash.colors[3 % dash.colors.length], tip: (d) => gwFmt(d.v) + ' Stück · ' + d.where});
   });
 

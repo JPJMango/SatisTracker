@@ -38,6 +38,7 @@
         if (!mades.has(el)) mades.set(el, d.mount ? d.mount(el) : {});
         d.update(el, mades.get(el));
       }
+      if (window.gwDecorate) window.gwDecorate(el);
     } catch (err) {
       console.error('Zeichnen fehlgeschlagen:', name, err);
     }
@@ -70,6 +71,7 @@
   };
 
   window.dash = {
+    redraw: runAll,
     get colors() { return dark() ? DARK : LIGHT; },
     gen: 0,
     draw(name, fn) {
@@ -250,5 +252,5 @@
     }
   }
   window.gwStart = start;
-  window.gwApp = {desktop: !!invoke, invoke, current: () => current};
+  window.gwApp = {desktop: !!invoke, invoke, current: () => current, toast};
 })();

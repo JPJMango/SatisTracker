@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GOATEDWORLD – Fabrik-Check</title>
+<title>SatisTracker</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="planner.css">
 </head>
 <body>
 <header class="gw-appbar">
-  <span class="gw-brand"><img src="icon.png" alt="">Fabrik-Check</span>
+  <span class="gw-brand"><img src="icon.png" alt="">SatisTracker</span>
   <label>Spielstand <select id="gw-save" aria-label="Spielstand wählen"></select></label>
   <button class="gw-btn" id="gw-open" type="button">Datei öffnen …</button>
   <button class="gw-btn" id="gw-reload" type="button" title="Liste und Spielstand neu einlesen" aria-label="Neu einlesen">↻</button>
@@ -25,6 +25,7 @@
 <nav class="gw-nav" aria-label="Abschnitte">
   <div class="gw-navtitle">Inhalt</div>
   <a href="#uebersicht" data-nav="uebersicht">Übersicht</a>
+  <a href="#live" data-nav="live">Live</a>
   <a href="#karte" data-nav="karte">Karte</a>
   <a href="#logistik" data-nav="logistik">Logistik</a>
   <a href="#fortschritt" data-nav="fortschritt">Fortschritt</a>
@@ -35,6 +36,7 @@
   <a href="#bilanz" data-nav="bilanz">Warenbilanz</a>
   <a href="#lager" data-nav="lager">Lager &amp; Bauten</a>
   <a href="#sammeln" data-nav="sammeln">Sammelobjekte</a>
+  <a href="#einstellungen" data-nav="einstellungen">Einstellungen</a>
   <div class="gw-navbtns"><button class="gw-btn" data-all="open" type="button">Alle auf</button><button class="gw-btn" data-all="close" type="button">Alle zu</button></div>
 </nav>
 <main class="gw-main">
@@ -42,7 +44,7 @@
 <p class="note gw-empty-note">Kein Spielstand gefunden. Satisfactory legt sie unter %LOCALAPPDATA%\FactoryGame\Saved\SaveGames ab. Wählt oben mit „Datei öffnen …“ eine .sav-Datei aus.</p>
 
 <header id="kopf">
-  <h1 data-draw="savetitle" class="dash-skeleton">GOATEDWORLD</h1>
+  <h1 data-draw="savetitle" class="dash-skeleton">Spielstand</h1>
   <p class="sub">Spielstand <span data-draw="saveinfo" class="dash-skeleton">—</span> · gespeichert am <span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=saved">—</span> · Spieler: <span data-draw="names" class="dash-skeleton" data-source="players" data-field="name">—</span></p>
   <p class="lead">Tier <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=tier">—</b> ist erreicht und <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=phase">—</b> von 5 Weltraumlift-Phasen sind geliefert. Beim Speichern liefen <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=idle">—</b> von <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=machines">—</b> Produktionsmaschinen unter 50 %, bei <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=blocked">—</b> davon war der Ausgang voll.</p>
 </header>
@@ -63,6 +65,23 @@
   <div class="card" id="k-band"><div class="lbl">Förderbänder</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=beltKm">—</span><span class="unit">km</span></div><div class="ctx">Rohre <span data-draw="cell" data-source="overview" data-field="value" data-where="key=pipeKm">—</span> km · Hypertubes <span data-draw="cell" data-source="overview" data-field="value" data-where="key=tubeKm">—</span> km · Stromleitungen <span data-draw="cell" data-source="overview" data-field="value" data-where="key=wireKm">—</span> km</div></div>
   <div class="card" id="k-bau"><div class="lbl">Platzierte Bauteile</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=buildings">—</span></div><div class="ctx">jemals gebaut: <span data-draw="cell" data-source="overview" data-field="value" data-where="key=built">—</span> · <span data-draw="cell" data-source="overview" data-field="value" data-where="key=mam">—</span> MAM-Forschungen · <span data-draw="cell" data-source="altcounts" data-field="count" data-where="status=Freigeschaltet">—</span> Alternativrezepte</div></div>
 </div></div>
+</details>
+</section>
+
+<section id="live" class="card gw-sec">
+<details open>
+<summary><h2>Live</h2><span class="gw-sum">Sekundengenau über den Mod Ficsit Remote Monitoring</span></summary>
+<div class="sec">
+  <div class="gw-lctl" data-draw="liveconn"></div>
+  <div id="gw-live-body" class="gw-livebody" hidden>
+    <div class="two">
+      <div><h3>Strom</h3><div data-draw="livepower"></div></div>
+      <div><h3>Weltraumlift</h3><div data-draw="liveelev"></div></div>
+    </div>
+    <div><h3>Produktion jetzt</h3><div data-draw="liveprod"></div></div>
+    <div><h3>Stehende Maschinen</h3><div data-draw="livemachines"></div></div>
+  </div>
+</div>
 </details>
 </section>
 
@@ -325,12 +344,26 @@
 </details>
 </section>
 
+<section id="einstellungen" class="card gw-sec">
+<details open>
+<summary><h2>Einstellungen</h2><span class="gw-sum">Overlay, Spiel-Icons und Updates</span></summary>
+<div class="sec gw-settings">
+  <div id="overlay-einst"><h3>Overlay im Spiel</h3><div data-draw="ovset"></div></div>
+  <div id="icons-einst"><h3>Spiel-Icons</h3><div data-draw="iconset"></div></div>
+  <div id="updates"><h3>Updates</h3><div data-draw="updset"></div></div>
+</div>
+</details>
+</section>
+<div hidden data-draw="ovsync" data-source="overview balance elevator storage"></div>
+
 </main>
 </div>
 </div>
 
 <script src="vendor/d3.min.js"></script>
 <script src="runtime.js"></script>
+<script src="bus.js"></script>
+<script src="calc.js"></script>
 <script src="dashboard.js"></script>
 <script src="map.js"></script>
 <script src="planner.js"></script>
@@ -338,8 +371,11 @@
 <script src="plangraph.js"></script>
 <script src="plangame.js"></script>
 <script src="extras.js"></script>
+<script src="live.js"></script>
+<script src="icons.js"></script>
 <script src="logistik.js"></script>
 <script src="rechner.js"></script>
+<script src="settings.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>

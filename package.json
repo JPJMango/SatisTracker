@@ -1,8 +1,8 @@
 {
-  "name": "goatedworld-app",
+  "name": "satistracker",
   "private": true,
   "version": "0.1.0",
-  "description": "GOATEDWORLD – Fabrik-Check als Desktop-App",
+  "description": "SatisTracker: Satisfactory-Tracker als Desktop-App",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

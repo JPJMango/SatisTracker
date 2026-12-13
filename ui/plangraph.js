@@ -181,6 +181,14 @@
       g.append('text').attr('class', 'fl fl1').attr('x', n.w / 2).attr('text-anchor', 'middle').datum({n, text: a, line: 1});
       g.append('text').attr('class', 'fl fl2').attr('x', n.w / 2).attr('text-anchor', 'middle').datum({n, text: b, line: 2});
     };
+    // Spiel-Icon im Block, wenn vorhanden
+    const icon = (g, id, x, y, size) => {
+      const u = window.gwIcon ? gwIcon(id) : '';
+      if (!u) return false;
+      g.append('image').attr('class', 'gw-ico det').attr('href', u).attr('x', x).attr('y', y).attr('width', size).attr('height', size)
+        .on('error', function () { this.remove(); });
+      return true;
+    };
     const label = (g, x, y, txt, maxW, anchor, cls) => g.append('text').attr('class', (cls || 'tl') + ' det').attr('x', x).attr('y', y)
       .attr('text-anchor', anchor || 'start').text(cutTo(txt, maxW, cls === 'tls' ? 8.5 : 10));
     const diamond = (g, cx, y, c) => g.append('rect').attr('class', 'spl det').attr('x', cx - 4).attr('y', y - 4).attr('width', 8).attr('height', 8)
@@ -198,7 +206,8 @@
         const k = outLines(n, d.itemId);
         g.append('rect').attr('class', 'blk' + (d.supplied ? (d.left >= -1e-6 ? ' sup' : ' short') : '')).attr('width', n.w).attr('height', n.h).attr('rx', 10);
         g.append('rect').attr('x', 0).attr('y', 10).attr('width', 5).attr('height', n.h - 20).attr('rx', 2).style('fill', col(d.itemId));
-        g.append('text').attr('class', 't1 det').attr('x', 16).attr('y', 21).text(cutTo(d.item, n.w - 30, 12.5));
+        const ric = icon(g, d.itemId, n.w - 30, 8, 22);
+        g.append('text').attr('class', 't1 det').attr('x', 16).attr('y', 21).text(cutTo(d.item, n.w - (ric ? 56 : 30), 12.5));
         g.append('text').attr('class', 't2 det').attr('x', 16).attr('y', 38).text(fmt(d.rate) + u + '/min gebraucht' + (k > 1 ? ' · ' + k + (d.liquid ? ' Rohre' : ' Bänder') : ''));
         const sub = d.supplied
           ? (d.made > 1e-6 ? 'angeliefert, ganz genutzt · Rest ' + fmt(d.made) + u + ' im Plan'
@@ -216,7 +225,8 @@
         const inMode = (rows.find((r) => r.kind === 'total') || {}).mode === 'input';
         g.append('text').attr('class', 't3 det').attr('x', 18).attr('y', 18).text(isB ? 'Nebenprodukt · Klick: Vorschläge'
           : !many ? 'Endprodukt' : d.main ? (inMode ? 'Endprodukt · so viel wie möglich' : 'Endprodukt 1') : (inMode ? 'weiteres Endprodukt · fest' : 'weiteres Endprodukt'));
-        g.append('text').attr('class', 't1 det').attr('x', 18).attr('y', 36).text(cutTo(d.item, n.w - 28, 12.5));
+        const oic = icon(g, d.itemId, n.w - 36, 10, 26);
+        g.append('text').attr('class', 't1 det').attr('x', 18).attr('y', 36).text(cutTo(d.item, n.w - (oic ? 58 : 28), 12.5));
         g.append('text').attr('class', (isB ? 't2' : 'tbig') + ' det').attr('x', 18).attr('y', isB ? 56 : 59).text(fmt(d.rate) + u + ' /min');
         ports(g, 0, n.inY[d.itemId], inLines(n, d.itemId), col(d.itemId));
         farText(g, n, d.item, (isB ? 'Nebenprodukt ' : '') + fmt(d.rate) + u + '/min');
@@ -230,7 +240,8 @@
         g.attr('tabindex', 0).attr('role', 'button').attr('aria-label', s.item + ', ' + s.machines + '× ' + s.machine + '. Details öffnen');
         g.append('rect').attr('class', 'blk' + (s.locked ? ' locked' : '')).attr('width', n.w).attr('height', n.h).attr('rx', 10);
         g.append('path').attr('class', 'hdr').attr('d', `M0,10a10,10 0 0 1 10,-10H${n.w - 10}a10,10 0 0 1 10,10V44H0Z`).style('fill', col(s.itemId));
-        g.append('text').attr('class', 't1 det').attr('x', C.PADX).attr('y', 20).text(cutTo(s.item, n.w - 120, 12.5));
+        const sic = icon(g, s.itemId, C.PADX - 3, 8, 20);
+        g.append('text').attr('class', 't1 det').attr('x', C.PADX + (sic ? 21 : 0)).attr('y', 20).text(cutTo(s.item, n.w - 120 - (sic ? 21 : 0), 12.5));
         g.append('text').attr('class', 't2 det').attr('x', n.w - C.PADX).attr('y', 20).attr('text-anchor', 'end').text(s.machine);
         const gb = bal.get(s.itemId);
         const tags = [s.forGoals.length > 1 ? 'für ' + s.forGoals.length + ' Endprodukte' : '', gb && gb.produced > 0 ? 'im Spiel ' + fmt(gb.produced) + '/min' : ''].filter(Boolean).join(' · ');
@@ -408,7 +419,7 @@
     const p = dash.params();
     const big = !!el.closest('.big');
     return el.clientWidth + '|' + (big ? 'big' + el.clientHeight : '') + '|' + JSON.stringify([p.planItem, p.planRate, p.planPick, p.planLocked, p.planMode,
-      p.planInputs, p.planOC, p.planClock, p.planEven, p.planSloop, p.planSplit, p.planMore]) + '|' + dash.data('plan').data.length + '|' + dash.data('balance').status + '|' + (dash.gen || 0);
+      p.planInputs, p.planOC, p.planClock, p.planEven, p.planSloop, p.planSplit, p.planMore]) + '|' + dash.data('plan').data.length + '|' + dash.data('balance').status + '|' + (dash.gen || 0) + '|' + (window.gwIconsOn && gwIconsOn() ? 'ico' : '');
   };
   const updateGraph = (el, made) => {
     const st = dash.data('plan').status;

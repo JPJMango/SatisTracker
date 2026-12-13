@@ -1,7 +1,13 @@
-// GOATEDWORLD – Fabrik-Check: Desktop-Hülle.
-// Rust liest die Spielstände, bereitet die Daten auf und überwacht den Speicherordner;
-// die Oberfläche (ui/) zeichnet Dashboard, Karte und Planer.
+// SatisTracker: Desktop-Hülle.
+// Rust liest die Spielstände, bereitet die Daten auf und überwacht den Speicherordner,
+// holt Live-Daten und Icons vom Mod Ficsit Remote Monitoring und steuert Overlay und Updates.
+// Die Oberfläche (ui/) zeichnet Dashboard, Karte und Planer.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod frm;
+mod icons;
+mod overlay;
+mod update;
 
 use gw_core::datasets::Game;
 use notify::{RecursiveMode, Watcher};
@@ -254,16 +260,47 @@ fn app_info() -> serde_json::Value {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState { watcher: Mutex::new(None) })
+        .manage(frm::FrmState { base: Mutex::new(None) })
+        .manage(icons::IconState::default())
+        .manage(overlay::OverlayState::default())
+        .register_asynchronous_uri_scheme_protocol("gwicon", icons::protocol)
         .setup(|app| {
             // Spieldaten im Hintergrund vorbereiten, damit der erste Spielstand schneller da ist
             std::thread::spawn(|| {
                 let _ = game();
             });
-            let _ = app.get_webview_window("main");
+            let h = app.handle().clone();
+            overlay::restore(&h);
+            overlay::register_shortcuts(&h);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_saves, read_save, watch_save, history, app_info])
+        .on_window_event(|w, ev| match (w.label(), ev) {
+            // Hauptfenster zu: ganze App beenden, auch das versteckte Overlay
+            ("main", tauri::WindowEvent::CloseRequested { .. }) => {
+                overlay::remember(w.app_handle());
+                w.app_handle().exit(0);
+            }
+            ("overlay", tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)) => {
+                // nur das letzte Ereignis zählt; leichtes Schreiben, daher ohne Verzögerung
+                overlay::remember(w.app_handle());
+            }
+            _ => {}
+        })
+        .invoke_handler(tauri::generate_handler![
+            list_saves,
+            read_save,
+            watch_save,
+            history,
+            app_info,
+            frm::frm_get,
+            icons::icons_set,
+            overlay::overlay_show,
+            overlay::overlay_status,
+            update::update_check,
+            update::update_install
+        ])
         .run(tauri::generate_context!())
-        .expect("GOATEDWORLD konnte nicht starten");
+        .expect("SatisTracker konnte nicht starten");
 }

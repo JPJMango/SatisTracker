@@ -1,26 +1,54 @@
-# GOATEDWORLD – Fabrik-Check (Desktop-App)
+# SatisTracker
 
-Liest eure Satisfactory-Spielstände direkt aus dem Speicherordner und zeigt Übersicht, Karte, Fortschritt,
-Produktionsplaner, Alternativrezepte, Engpässe, Strom, Warenbilanz, Lager und Sammelobjekte.
-Bei jedem neuen Autosave aktualisiert sich alles von selbst.
+Desktop-App für Satisfactory. Liest eure Spielstände direkt aus dem Speicherordner und zeigt Übersicht, Karte,
+Logistik, Fortschritt, Produktionsplaner, Alternativrezepte, Engpässe, Strom, Warenbilanz, Lager und Sammelobjekte.
+Bei jedem neuen Autosave aktualisiert sich alles von selbst. Mit dem Mod Ficsit Remote Monitoring kommen
+Live-Daten und Spiel-Icons dazu, und ein Overlay zeigt das Wichtigste direkt über dem Spiel.
 
 ## Installieren
 
-1. Unter **Actions → Windows-Build** den letzten erfolgreichen Lauf öffnen und unten das Artefakt
-   **GOATEDWORLD-Windows** herunterladen. Bei einem Versions-Tag (z. B. `v0.1.0`) liegt der Installer
-   zusätzlich unter **Releases**.
-2. Die `GOATEDWORLD_…_x64-setup.exe` starten. Die App ist nicht signiert, deshalb warnt Windows
-   SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“.
+1. Unter **Releases** den Installer `SatisTracker_…_x64-setup.exe` der neuesten Version herunterladen.
+   Zwischenstände ohne Versionsnummer liegen unter **Actions → Windows-Build** beim jeweiligen Lauf
+   als Artefakt **SatisTracker-Windows**.
+2. Den Installer starten. Die App ist nicht signiert, deshalb warnt Windows
+   SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“. Danach aktualisiert sich die App selbst
+   (siehe „Updates“).
 3. Die App findet die Spielstände unter `%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\…` selbst.
    Liegen sie woanders, oben „Datei öffnen …“ nutzen; der Ordner wird gemerkt.
+
+## Live-Daten, Icons und Overlay
+
+- **Live:** Den Mod [Ficsit Remote Monitoring](https://docs.ficsit.app/ficsitremotemonitoring/latest/index.html)
+  über den Satisfactory Mod Manager installieren, im Spiel `/frm http start` eingeben (oder `Web_Autostart`
+  in der Mod-Konfiguration einschalten) und in der App unter **Live** „Live-Daten verwenden“ anhaken.
+  Standardadresse `localhost:8080`, bei einem Dedicated Server dessen IP und Port. Die App fragt Strom,
+  Produktion, Weltraumlift, Spieler und Maschinen alle paar Sekunden ab.
+- **Spiel-Icons:** Der Mod legt beim ersten Spielstart `FactoryGame\Mods\FicsitRemoteMonitoring\Icons` an.
+  Die App sucht den Ordner in üblichen Steam- und Epic-Installationen selbst; sonst unter **Einstellungen**
+  einen Ordner wählen. Ohne Ordner holt sie die Icons live vom Mod-Server. Die App enthält und verteilt keine Icons.
+- **Overlay:** `Strg+Umschalt+O` blendet es ein und aus, `Strg+Umschalt+M` schaltet zwischen „Klicks ans Spiel“
+  und „Overlay bedienen“ um. Satisfactory muss im Fenster oder randlosen Vollbild laufen.
+
+## Updates
+
+Die App prüft beim Start das neueste GitHub-Release (`latest.json`) und installiert signierte neue Versionen
+auf Knopfdruck. Damit das klappt:
+
+1. Das Secret **`TAURI_SIGNING_PRIVATE_KEY`** (Inhalt der privaten Schlüsseldatei) unter
+   Settings → Secrets and variables → Actions anlegen. Ohne Secret baut die Action weiter,
+   nur ohne Update-Dateien.
+2. Neue Version: `version` in `src-tauri/tauri.conf.json` erhöhen, committen, Tag `vX.Y.Z` pushen.
+   Die Action legt das Release mit Installer, `.sig` und `latest.json` an.
+3. Die App lädt `latest.json` ohne Anmeldung. Bei einem privaten Repo sind Release-Dateien nicht öffentlich;
+   dann das Repo öffentlich machen oder den Endpunkt in `tauri.conf.json` auf ein öffentliches Release-Repo zeigen lassen.
 
 ## Wie es aufgebaut ist
 
 | Teil | Aufgabe |
 |---|---|
 | `gw-core/` (Rust) | liest `.sav`-Dateien (ab Satisfactory 1.0), entpackt sie und bereitet alle Datensätze auf. Ein Spielstand mit 37.000 Objekten braucht etwa 0,15 s. |
-| `src-tauri/` (Rust, Tauri 2) | Fenster, Liste der Spielstände, Ordner-Überwachung (neuer Autosave → Ereignis an die Oberfläche) |
-| `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `planner.js` (Rechenkern des Planers), `planui.js`, `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite) |
+| `src-tauri/` (Rust, Tauri 2) | Fenster, Liste der Spielstände, Ordner-Überwachung (neuer Autosave → Ereignis an die Oberfläche), `frm.rs` (Live-Abfragen an den Mod), `icons.rs` (Schema `gwicon://` für Icons), `overlay.rs` (Overlay-Fenster, globale Tastenkürzel), `update.rs` (Updater) |
+| `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `planner.js` (Rechenkern des Planers), `planui.js`, `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite), `logistik.js`, `rechner.js` + `calc.js`, `live.js`, `icons.js`, `settings.js`, `bus.js` (Nachrichten zwischen den Fenstern), `overlay.html/js/css` |
 
 Neu in der Desktop-App:
 

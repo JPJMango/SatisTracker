@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de" data-win="overlay">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SatisTracker Overlay</title>
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div class="ov" id="ov">
+  <header class="ovh" data-tauri-drag-region>
+    <span class="ovlogo" data-tauri-drag-region>SatisTracker</span>
+    <span class="ovsrc" id="ovsrc" data-tauri-drag-region></span>
+    <button type="button" id="ovmode" class="ovb" title="Klicks wieder ans Spiel (Strg+Umschalt+M)">Zurück zum Spiel</button>
+    <button type="button" id="ovhide" class="ovb" title="Ausblenden (Strg+Umschalt+O)" aria-label="Overlay ausblenden">✕</button>
+  </header>
+  <main id="ovbody"></main>
+  <div class="ovhint" id="ovhint"></div>
+  <div class="ovgrip" id="ovgrip" title="Größe ändern" aria-hidden="true"></div>
+</div>
+<script src="bus.js"></script>
+<script src="calc.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>

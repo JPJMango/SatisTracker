@@ -1,0 +1,173 @@
+//! Spiel-Icons von eurem eigenen Rechner. Die App liefert selbst keine Icons mit.
+//! Quellen, in dieser Reihenfolge:
+//! 1. ein Ordner mit Bildern, die nach dem Klassennamen der Ware heißen (z. B. Desc_IronPlate_C.png),
+//!    etwa der Icons-Ordner, den Ficsit Remote Monitoring beim ersten Spielstart anlegt;
+//! 2. der Webserver von Ficsit Remote Monitoring (http://localhost:8080/Icons/<Klasse>.png).
+//! Die Oberfläche lädt Icons über das eigene Schema gwicon://localhost/<Klasse>.
+
+use crate::frm::{get_bytes, FrmState};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::http::{header, Response, StatusCode};
+use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
+
+#[derive(Default)]
+pub struct IconState {
+    dir: Mutex<Option<PathBuf>>,
+    files: Mutex<HashMap<String, PathBuf>>,
+    /// vom Mod geholte Icons; None = dort nicht vorhanden
+    cache: Mutex<HashMap<String, Option<Vec<u8>>>>,
+}
+
+const MOD_ICONS: [&str; 5] = ["FactoryGame", "Mods", "FicsitRemoteMonitoring", "Icons", ""];
+
+fn mod_icons(game: &Path) -> PathBuf {
+    MOD_ICONS.iter().filter(|s| !s.is_empty()).fold(game.to_path_buf(), |p, s| p.join(s))
+}
+
+/// Steam-Bibliotheken aus libraryfolders.vdf
+fn steam_libraries(steam: &Path) -> Vec<PathBuf> {
+    let mut v = vec![steam.to_path_buf()];
+    if let Ok(txt) = std::fs::read_to_string(steam.join("steamapps").join("libraryfolders.vdf")) {
+        for line in txt.lines() {
+            let t = line.trim();
+            if let Some(rest) = t.strip_prefix("\"path\"") {
+                let p = rest.trim().trim_matches('"').replace("\\\\", "\\");
+                if !p.is_empty() {
+                    v.push(PathBuf::from(p));
+                }
+            }
+        }
+    }
+    v
+}
+
+/// Mögliche Icons-Ordner des Mods in üblichen Installationen
+pub fn candidates() -> Vec<PathBuf> {
+    let mut games: Vec<PathBuf> = vec![];
+    let mut steams: Vec<PathBuf> = vec![];
+    for var in ["ProgramFiles(x86)", "ProgramFiles"] {
+        if let Ok(pf) = std::env::var(var) {
+            steams.push(PathBuf::from(&pf).join("Steam"));
+            games.push(PathBuf::from(&pf).join("Epic Games").join("Satisfactory"));
+            games.push(PathBuf::from(&pf).join("Epic Games").join("SatisfactoryExperimental"));
+        }
+    }
+    for d in ['C', 'D', 'E', 'F', 'G'] {
+        steams.push(PathBuf::from(format!("{d}:\\SteamLibrary")));
+        steams.push(PathBuf::from(format!("{d}:\\Steam")));
+        games.push(PathBuf::from(format!("{d}:\\Epic Games\\Satisfactory")));
+        games.push(PathBuf::from(format!("{d}:\\Games\\Satisfactory")));
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        steams.push(PathBuf::from(&home).join(".steam/steam"));
+        steams.push(PathBuf::from(&home).join(".local/share/Steam"));
+    }
+    for s in steams {
+        for lib in steam_libraries(&s) {
+            games.push(lib.join("steamapps").join("common").join("Satisfactory"));
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    games.into_iter().map(|g| mod_icons(&g)).filter(|p| p.is_dir() && seen.insert(p.clone())).collect()
+}
+
+fn scan(dir: &Path, depth: u32, out: &mut HashMap<String, PathBuf>) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            if depth > 0 {
+                scan(&p, depth - 1, out);
+            }
+            continue;
+        }
+        let ext = p.extension().map(|x| x.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+        if !matches!(ext.as_str(), "png" | "webp" | "jpg" | "jpeg") {
+            continue;
+        }
+        if let Some(stem) = p.file_stem() {
+            // auch „Desc_IronPlate_C_256.png“ oder „desc-ironplate-c_256“ wiederfinden
+            let s = stem.to_string_lossy().to_ascii_lowercase().replace('-', "_");
+            let s = s.trim_end_matches("_256").trim_end_matches("_64").trim_end_matches("_512").to_string();
+            out.entry(s).or_insert(p);
+        }
+    }
+}
+
+fn mime(p: &Path) -> &'static str {
+    match p.extension().map(|x| x.to_string_lossy().to_ascii_lowercase()).as_deref() {
+        Some("webp") => "image/webp",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        _ => "image/png",
+    }
+}
+
+/// Icon-Ordner festlegen. Ohne Angabe sucht die App den Ordner des Mods selbst.
+#[tauri::command]
+pub fn icons_set(state: tauri::State<'_, IconState>, dir: Option<String>) -> serde_json::Value {
+    let (chosen, auto) = match dir.filter(|d| !d.trim().is_empty()) {
+        Some(d) => (Some(PathBuf::from(d)), false),
+        None => (candidates().into_iter().next(), true),
+    };
+    let mut files = HashMap::new();
+    if let Some(d) = &chosen {
+        scan(d, 2, &mut files);
+    }
+    let count = files.len();
+    *state.files.lock().unwrap() = files;
+    *state.dir.lock().unwrap() = chosen.clone();
+    state.cache.lock().unwrap().clear();
+    serde_json::json!({
+        "dir": chosen.map(|d| d.to_string_lossy().into_owned()),
+        "auto": auto,
+        "count": count,
+        "found": candidates().iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>()
+    })
+}
+
+fn respond(responder: UriSchemeResponder, status: StatusCode, mime: &str, body: Vec<u8>) {
+    let r = Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, mime)
+        .header(header::CACHE_CONTROL, if status == StatusCode::OK { "max-age=86400" } else { "no-store" })
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+        .body(body)
+        .unwrap_or_else(|_| Response::new(vec![]));
+    responder.respond(r);
+}
+
+/// gwicon://localhost/<Klasse> – sucht lokal, dann beim Mod-Server
+pub fn protocol<R: Runtime>(ctx: UriSchemeContext<'_, R>, request: tauri::http::Request<Vec<u8>>, responder: UriSchemeResponder) {
+    let app = ctx.app_handle().clone();
+    let id: String = request.uri().path().trim_start_matches('/').chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(80).collect();
+    std::thread::spawn(move || {
+        if id.is_empty() {
+            return respond(responder, StatusCode::NOT_FOUND, "text/plain", vec![]);
+        }
+        let st = app.state::<IconState>();
+        let local = st.files.lock().unwrap().get(&id.to_ascii_lowercase()).cloned();
+        if let Some(p) = local {
+            if let Ok(b) = std::fs::read(&p) {
+                return respond(responder, StatusCode::OK, mime(&p), b);
+            }
+        }
+        if let Some(hit) = st.cache.lock().unwrap().get(&id).cloned() {
+            return match hit {
+                Some(b) => respond(responder, StatusCode::OK, "image/png", b),
+                None => respond(responder, StatusCode::NOT_FOUND, "text/plain", vec![]),
+            };
+        }
+        let base = app.state::<FrmState>().base.lock().unwrap().clone();
+        let Some((base, token)) = base else {
+            return respond(responder, StatusCode::NOT_FOUND, "text/plain", vec![]);
+        };
+        let got = get_bytes(&base, &format!("/Icons/{id}.png"), token.as_deref(), 4 * 1024 * 1024).ok().filter(|b| b.starts_with(b"\x89PNG"));
+        st.cache.lock().unwrap().insert(id, got.clone());
+        match got {
+            Some(b) => respond(responder, StatusCode::OK, "image/png", b),
+            None => respond(responder, StatusCode::NOT_FOUND, "text/plain", vec![]),
+        }
+    });
+}

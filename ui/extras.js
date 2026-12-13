@@ -29,8 +29,8 @@
   };
 
   // ---------- Risiko-Radar ----------
-  dash.draw('risks', (box) => {
-    if (!gwReady(box, 'overview', 'balance')) return;
+  // Risiken berechnen; das Overlay nutzt dieselbe Liste
+  function computeRisks() {
     const ov = ovMap();
     const bal = dash.data('balance').data;
     const stock = byItem('storage');
@@ -87,10 +87,20 @@
     }
     const coupons = ov.get('coupons') || 0;
     if (coupons >= 10) items.push({lvl: 'info', title: coupons + ' Coupons ungenutzt', text: 'Im AWESOME Shop einlösen.'});
-
-    box.replaceChildren();
     const order = {crit: 0, warn: 1, info: 2};
     items.sort((a, b) => order[a.lvl] - order[b.lvl]);
+    return {items, ok};
+  }
+  window.gwRisks = () => {
+    const a = dash.data('overview'), b = dash.data('balance');
+    if (a.status !== 'ok' || b.status !== 'ok') return [];
+    try { return computeRisks().items.map(({lvl, title, text}) => ({lvl, title, text})); } catch (e) { return []; }
+  };
+
+  dash.draw('risks', (box) => {
+    if (!gwReady(box, 'overview', 'balance')) return;
+    const {items, ok} = computeRisks();
+    box.replaceChildren();
     const list = mk('div', 'gw-radar-list');
     items.forEach((it) => {
       const c = mk('div', 'gw-risk lv-' + it.lvl);

@@ -54,6 +54,9 @@
     if (key === 'pt') return pt ? {x: pt.x, y: pt.y, z: pt.z == null ? null : pt.z, label: 'Punkt auf der Karte', short: 'Kartenpunkt'} : null;
     const [kind, v] = [key.slice(0, 2), key.slice(2)];
     if (kind === 'p:') {
+      // mit Live-Daten die aktuelle Position, sonst die aus dem Spielstand
+      const lv = window.gwLive && gwLive.player(v);
+      if (lv) return {x: lv.x, y: lv.y, z: lv.z, label: 'Spieler ' + v + ' (live)', short: v};
       const p = rows('players').find((x) => x.name === v);
       return p ? {x: p.x, y: p.y, z: p.z, label: 'Spieler ' + p.name, short: p.name} : null;
     }
@@ -127,6 +130,12 @@
   }
   let R = null;
   let fitSoon = false;
+  // Live: Route neu, wenn der Startspieler sich mehr als 60 m bewegt hat
+  if (window.gwLive) gwLive.on(() => {
+    if (!R || !S.start.startsWith('p:')) return;
+    const lv = gwLive.player(S.start.slice(2));
+    if (lv && Math.hypot(lv.x - R.start.x, lv.y - R.start.y) > 60) refreshRoute();
+  });
   const refreshRoute = () => { R = null; dash.draw('routemap'); dash.draw('routelist'); };
   // Neuer Spielstand: neu rechnen
   const getRoute = () => {
