@@ -1,6 +1,6 @@
 // Produktionsplaner: Rechenweg (gwPlan). Die Oberfläche steht in planui.js.
 (function () {
-  const BELTS = [[60, 'Mk.1'], [120, 'Mk.2'], [270, 'Mk.3'], [480, 'Mk.4'], [780, 'Mk.5']];
+  const BELTS = [[60, 'Mk.1'], [120, 'Mk.2'], [270, 'Mk.3'], [480, 'Mk.4'], [780, 'Mk.5'], [1200, 'Mk.6']];
   const PIPES = [[300, 'Mk.1'], [600, 'Mk.2']];
   const EXTRACT = {
     Desc_Water_C: [120, 'Wasserpumpe'], Desc_LiquidOil_C: [120, 'Ölpumpe (normaler Knoten)'],
@@ -22,7 +22,7 @@
     Desc_Converter_C: 2, Desc_ManufacturerMk1_C: 4, Desc_Blender_C: 4, Desc_HadronCollider_C: 4, Desc_QuantumEncoder_C: 4};
   const shardsFor = (clock) => Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-9));
 
-  // Leitungen: Ströme über der höchsten Stufe (Band Mk.5 780/min, Rohr Mk.2 600 m³/min) auf mehrere Leitungen verteilen.
+  // Leitungen: Ströme über der höchsten Stufe (Band Mk.6 1200/min, Rohr Mk.2 600 m³/min) auf mehrere Leitungen verteilen.
   // flows = Durchsatz je Maschine, damit jede Leitung eine ganze Maschinengruppe versorgt.
   const tierOf = (rate, liquid) => { const l = liquid ? PIPES : BELTS; for (let i = 0; i < l.length; i++) if (rate <= l[i][0] + 1e-6) return i; return l.length; };
   const splitLines = (total, flows, liquid, how) => {

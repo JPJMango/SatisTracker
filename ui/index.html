@@ -30,6 +30,7 @@
   <symbol id="gi-bilanz" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
   <symbol id="gi-lager" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
   <symbol id="gi-planer" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
+  <symbol id="gi-ausbau" viewBox="0 0 24 24"><path d="M3.5 10C6 5 18 5 20.5 10"/><path d="M12 6.5V21"/><path d="M3.5 10l2 .8M20.5 10l-2 .8"/></symbol>
   <symbol id="gi-alternativrezepte" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 14h9"/></symbol>
   <symbol id="gi-logistik" viewBox="0 0 24 24"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
   <symbol id="gi-fortschritt" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-3 4.5 3 4.5H5"/></symbol>
@@ -51,6 +52,7 @@
   <a href="#lager" data-nav="lager"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-lager"/></svg><span class="gw-navtxt">Lager &amp; Bauten</span></a>
   <div class="gw-navlbl">Planen</div>
   <a href="#planer" data-nav="planer"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-planer"/></svg><span class="gw-navtxt">Produktionsplaner</span></a>
+  <a href="#ausbau" data-nav="ausbau"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-ausbau"/></svg><span class="gw-navtxt">Ausbau</span></a>
   <a href="#alternativrezepte" data-nav="alternativrezepte"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-alternativrezepte"/></svg><span class="gw-navtxt">Alternativrezepte</span></a>
   <a href="#logistik" data-nav="logistik"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-logistik"/></svg><span class="gw-navtxt">Logistik</span></a>
   <div class="gw-navlbl">Welt</div>
@@ -233,7 +235,7 @@
         <label class="gw-check"><input type="checkbox" class="gw-plan-even"> alle Maschinen gleich takten statt einer Restmaschine</label>
         <label>Somersloops <select class="dash-select gw-plan-sloop" aria-label="Somersloops"><option value="none">keine</option><option value="last">nur im letzten Schritt</option><option value="all">in allen Maschinen</option></select></label>
         <label>Leitungen teilen <select class="dash-select gw-plan-split" aria-label="Leitungen teilen"><option value="auto">automatisch</option><option value="even">gleichmäßig</option><option value="fill">erst voll, dann Rest</option></select></label>
-        <p class="note">Mehr als 780/min auf einem Band oder 600 m³/min in einem Rohr gehen nicht; dann bekommt jede Leitung ihre eigene Maschinengruppe. Automatisch: Rohre gleichmäßig, weil volle Rohre oft weniger durchlassen; Bänder auch gleichmäßig, außer „erst voll, dann Rest“ erlaubt für die Restleitung eine kleinere Bandstufe.</p>
+        <p class="note">Mehr als 1200/min auf einem Band oder 600 m³/min in einem Rohr gehen nicht; dann bekommt jede Leitung ihre eigene Maschinengruppe. Automatisch: Rohre gleichmäßig, weil volle Rohre oft weniger durchlassen; Bänder auch gleichmäßig, außer „erst voll, dann Rest“ erlaubt für die Restleitung eine kleinere Bandstufe.</p>
       </div>
     </details>
   </div>
@@ -276,6 +278,11 @@
     </div>
   </div>
 
+</section>
+
+<section id="ausbau" class="card gw-sec" hidden aria-labelledby="h-ausbau">
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-ausbau"/></svg><h2 id="h-ausbau" tabindex="-1">Ausbau</h2><span class="gw-sum">Neue Vorkommen eintragen: Was lässt sich daraus bauen und was ist in eurer Phase wichtig?</span></div>
+<div class="sec gw-ausbau" data-draw="ausbau"></div>
 </section>
 
 <section id="alternativrezepte" class="card gw-sec" hidden aria-labelledby="h-alternativrezepte">
@@ -388,6 +395,7 @@
 <script src="rechner.js"></script>
 <script src="settings.js"></script>
 <script src="komfort.js"></script>
+<script src="ausbau.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>

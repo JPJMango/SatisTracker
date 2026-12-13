@@ -179,3 +179,34 @@
 .gw .plan svg.moving .drop,.gw .plan svg.moving .port,.gw .plan svg.moving .spl,.gw .plan svg.moving .ehit{visibility:hidden}
 .gw .plan svg.moving{text-rendering:optimizeSpeed;shape-rendering:optimizeSpeed}
 .gw .plan{contain:layout paint}
+
+/* Ausbau-Berater (ausbau.js) */
+.gw .gw-ausbau{display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.gw .gw-aubody{display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.gw .gw-auinputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:var(--cds-gap-md);align-items:start}
+.gw .gw-augroup{display:flex;flex-direction:column;gap:var(--cds-gap-sm);padding:var(--cds-pad-md);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);font-size:var(--cds-font-size-caption);min-width:0}
+.gw .gw-augroup h3,.gw .gw-auresh h3{margin:0}
+.gw .gw-augroup .note{margin:0}
+.gw .gw-aubtns{display:flex;gap:var(--cds-gap-sm)}
+.gw .gw-ausbau input[type=number],.gw .gw-ausbau input[type=search],.gw .gw-auitem{font:inherit;padding:5px 8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);font-variant-numeric:tabular-nums}
+.gw .gw-aurow{gap:6px}
+.gw .gw-aurow input[type=number]{width:64px}
+.gw .gw-aurow select{max-width:118px}
+.gw .gw-auitem{width:220px;max-width:100%}
+.gw .gw-auinfo{flex-basis:100%;font-size:11px}
+.gw .gw-auopts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cds-gap-sm) var(--cds-gap-md);font-size:var(--cds-font-size-caption)}
+.gw .gw-auopts input[type=search]{margin-left:auto;width:200px;max-width:100%}
+.gw .gw-auresh{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--cds-gap-sm) var(--cds-gap-md);margin-top:var(--cds-gap-sm)}
+.gw .gw-auresh .note{margin:0}
+.gw .gw-aulist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:var(--cds-gap-sm)}
+.gw .gw-aucard{display:flex;flex-direction:column;gap:6px;padding:var(--cds-pad-md);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);font-size:var(--cds-font-size-caption);min-width:0}
+.gw .gw-aucard .gw-btn{align-self:flex-start;margin-top:auto}
+.gw .gw-auhead{display:flex;justify-content:space-between;align-items:baseline;gap:var(--cds-gap-sm)}
+.gw .gw-auname{display:inline-flex;align-items:center;gap:6px;font-size:var(--cds-font-size-body)}
+.gw .gw-aurate{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.gw .gw-aumeta{display:flex;flex-direction:column;gap:2px;color:var(--color-fg-muted);line-height:1.4}
+.gw .gw-chip.gw-au-lift{border-color:var(--color-ok);color:var(--color-ok)}
+.gw .gw-chip.gw-au-ms{border-color:var(--color-warn);color:var(--color-warn)}
+.gw .gw-chip.gw-au-def{border-color:var(--color-bad);color:var(--color-bad)}
+.gw .gw-ausbau .gw-chip{white-space:normal}
+.gw .gw-augroup>.gw-btn{align-self:flex-start}
