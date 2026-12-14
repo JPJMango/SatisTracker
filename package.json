@@ -1,7 +1,7 @@
 {
   "name": "satistracker",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "SatisTracker: Satisfactory-Tracker als Desktop-App",
   "scripts": {
     "tauri": "tauri",
