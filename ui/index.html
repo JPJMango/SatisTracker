@@ -81,7 +81,7 @@
 
 
 
-<section id="uebersicht" class="card gw-sec" aria-labelledby="h-uebersicht">
+<section id="uebersicht" data-wikify class="card gw-sec" aria-labelledby="h-uebersicht">
 <header id="kopf">
   <h1 data-draw="savetitle" class="dash-skeleton">Spielstand</h1>
   <p class="sub">Spielstand <span data-draw="saveinfo" class="dash-skeleton">—</span> · gespeichert am <span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=saved">—</span> · Spieler: <span data-draw="names" class="dash-skeleton" data-source="players" data-field="name">—</span></p>
@@ -103,7 +103,7 @@
 </div></div>
 </section>
 
-<section id="live" class="card gw-sec" hidden aria-labelledby="h-live">
+<section id="live" data-wikify class="card gw-sec" hidden aria-labelledby="h-live">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-live"/></svg><h2 id="h-live" tabindex="-1">Live</h2><span class="gw-sum">über den Mod Ficsit Remote Monitoring</span></div>
 <div class="sec">
   <div class="gw-lctl" data-draw="liveconn"></div>
@@ -163,7 +163,7 @@
 </div>
 </section>
 
-<section id="engpaesse" class="card gw-sec" hidden aria-labelledby="h-engpaesse">
+<section id="engpaesse" data-wikify class="card gw-sec" hidden aria-labelledby="h-engpaesse">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-engpaesse"/></svg><h2 id="h-engpaesse" tabindex="-1">Wo die Fabrik stockt</h2><span class="gw-sum">Defizite und Stillstand</span></div>
 <div class="sec">
   <div id="defizite"><h3>Defizite</h3><div class="dash-skeleton" data-draw="deficits" data-source="balance production storage"></div></div>
@@ -207,7 +207,7 @@
 </div>
 </section>
 
-<section id="planer" class="card gw-sec" hidden aria-labelledby="h-planer">
+<section id="planer" data-wikify class="card gw-sec" hidden aria-labelledby="h-planer">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-planer"/></svg><h2 id="h-planer" tabindex="-1">Produktionsplaner</h2><span class="gw-sum">Ziel oder Eingänge vorgeben</span></div>
 <div class="sec gw-planner">
   <div class="gw-pbar">
@@ -299,12 +299,12 @@
 
 </section>
 
-<section id="ausbau" class="card gw-sec" hidden aria-labelledby="h-ausbau">
+<section id="ausbau" data-wikify class="card gw-sec" hidden aria-labelledby="h-ausbau">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-ausbau"/></svg><h2 id="h-ausbau" tabindex="-1">Ausbau</h2><span class="gw-sum">Was neue Vorkommen ermöglichen</span></div>
 <div class="sec gw-ausbau" data-draw="ausbau"></div>
 </section>
 
-<section id="alternativrezepte" class="card gw-sec" hidden aria-labelledby="h-alternativrezepte">
+<section id="alternativrezepte" data-wikify class="card gw-sec" hidden aria-labelledby="h-alternativrezepte">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-alternativrezepte"/></svg><h2 id="h-alternativrezepte" tabindex="-1">Alternativrezepte</h2><span class="gw-sum">Status und Ersparnis</span></div>
 <div class="sec">
   <div class="tiles">
@@ -322,7 +322,7 @@
 </div>
 </section>
 
-<section id="logistik" class="card gw-sec" hidden aria-labelledby="h-logistik">
+<section id="logistik" data-wikify class="card gw-sec" hidden aria-labelledby="h-logistik">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-logistik"/></svg><h2 id="h-logistik" tabindex="-1">Logistik</h2><span class="gw-sum">Route und Transport</span></div>
 <div class="sec">
   <div id="route" class="gw-lblock">
@@ -347,7 +347,7 @@
 </div>
 </section>
 
-<section id="fortschritt" class="card gw-sec" hidden aria-labelledby="h-fortschritt">
+<section id="fortschritt" data-wikify class="card gw-sec" hidden aria-labelledby="h-fortschritt">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-fortschritt"/></svg><h2 id="h-fortschritt" tabindex="-1">Fortschritt</h2><span class="gw-sum">Weltraumlift, Meilensteine, Festplatten</span></div>
 <div class="sec">
   <div id="weltraumlift"><h3 data-draw="elevtitle" data-source="elevator">Weltraumlift</h3><div class="dash-skeleton" data-draw="elevator" data-source="elevator overview"></div></div>

@@ -54,9 +54,22 @@
       if (b.ext) b.ext.res.forEach((r) => push(extBy, r, b));
     });
     W.costs.forEach((c) => c.c.forEach(([i, a]) => push(projBy, i, {n: c.n, a})));
-    IX = {W, items, blds, byOut, byIn, byM, costBy, projBy, fuelBy, extBy};
+    const byName = new Map();
+    W.items.forEach((i) => byName.set(i.name, {id: i.id}));
+    W.recipes.forEach((r) => {
+      const p = r.outs[0] && r.outs[0][0];
+      if (!p) return;
+      [r.name, r.name.replace(/^Alternate: /, '')].forEach((n) => { if (!byName.has(n)) byName.set(n, {id: p, rec: r.id}); });
+    });
+    // ein Muster für alle Namen, längste zuerst („Steel Pipe“ vor „Steel“); Vorprüfung über das erste Wort
+    const names = [...byName.keys()].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length);
+    const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rx = new RegExp('(?<![\\p{L}\\p{N}])(' + names.map(esc).join('|') + ')(?![\\p{L}\\p{N}])', 'gu');
+    const first = new Set(names.map((n) => tokens(n)[0]).filter(Boolean));
+    IX = {W, items, blds, byOut, byIn, byM, costBy, projBy, fuelBy, extBy, byName, rx, first};
     return IX;
   }
+  const tokens = (t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const nameOf = (id) => {
     const x = IX && (IX.items.get(id) || IX.blds.get(id));
     if (x) return x.name;
@@ -86,15 +99,16 @@
     });
     return w;
   }
-  function table(heads, list, cls) {
+  function table(heads, list, cls, keys) {
     const tw = mk('div', 'tw');
     const t = mk('table', 'stack-wk gw-wtab' + (cls ? ' ' + cls : ''));
     const th = mk('thead'), hr = mk('tr');
     heads.forEach(([h, c]) => hr.append(mk('th', c || null, h)));
     th.append(hr);
     const tb = mk('tbody');
-    list.forEach((cells) => {
+    list.forEach((cells, n) => {
       const tr = mk('tr');
+      if (keys && keys[n]) tr.dataset.recipe = keys[n];
       cells.forEach((c, i) => {
         const td = mk('td', heads[i][1] || null);
         td.dataset.label = heads[i][0];
@@ -223,7 +237,7 @@
     // Herstellung
     if (makes.length) {
       out.push(section('Herstellung', makes.length, table([['Rezept'], ['Maschine'], ['Zutaten /min'], ['Ergebnis /min'], ['Strom', 'r'], ['Freischaltung']],
-        makes.map((r) => [recipeName(r), machineCell(r), amountList(r.ins, r), amountList(r.outs, r), powerOf(r), unlockCell(r, have)]))));
+        makes.map((r) => [recipeName(r), machineCell(r), amountList(r.ins, r), amountList(r.outs, r), powerOf(r), unlockCell(r, have)]), '', makes.map((r) => r.id))));
     }
     // Verwendung
     if (uses.length) {
@@ -301,7 +315,7 @@
     }
     if (recs.length) {
       out.push(section('Rezepte', recs.length, table([['Rezept'], ['Ergebnis /min'], ['Zutaten /min'], ['Freischaltung']],
-        recs.map((r) => [recipeName(r), amountList(r.outs, r), amountList(r.ins, r), unlockCell(r, new Set(rows('recipes').filter((x) => x.unlocked).map((x) => x.id)))]))));
+        recs.map((r) => [recipeName(r), amountList(r.outs, r), amountList(r.ins, r), unlockCell(r, new Set(rows('recipes').filter((x) => x.unlocked).map((x) => x.id)))]), '', recs.map((r) => r.id))));
     }
     if (b.cost.length) out.push(section('Baukosten', null, amountList(b.cost)));
     return out;
@@ -391,6 +405,7 @@
     pg.append(head);
     (t === 'b' ? bldPage(ent) : itemPage(ent)).forEach((n) => pg.append(n));
     if (window.gwDecorate) gwDecorate(pg);
+    requestAnimationFrame(flash);
   }
 
   dash.draw('wiki', {
@@ -435,11 +450,23 @@
   });
 
   // ---------- Warennamen überall: Klick öffnet das Wiki ----------
-  function open(id) {
+  function open(id, rec) {
     if (!index()) return;
     const page = pageOf(id);
     if (window.gwNav) gwNav.show('wiki');
+    flashRec = rec || null;
     go(page);
+  }
+  // Nach dem Zeichnen: die gesuchte Rezeptzeile kurz hervorheben
+  let flashRec = null;
+  function flash() {
+    if (!flashRec || !UI) return;
+    const tr = UI.page.querySelector('tr[data-recipe="' + CSS.escape(flashRec) + '"]');
+    flashRec = null;
+    if (!tr) return;
+    tr.classList.add('gw-wflash');
+    tr.scrollIntoView({block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    setTimeout(() => tr.classList.remove('gw-wflash'), 2200);
   }
   const SKIP = 'button, a, input, select, textarea, label, summary, [role=button], tr[tabindex], .gw-planview, .gw-wiki, .gw-mtools, svg';
   const eligible = (el) => !el.closest(SKIP) && !(el.parentElement && el.parentElement.closest(SKIP));
@@ -447,14 +474,51 @@
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll('[data-item]').forEach((el) => { if (!el.classList.contains('gw-wl') && eligible(el)) el.classList.add('gw-wl'); });
   }
+  const NOLINK = 'button, a, input, select, textarea, label, summary, svg, script, style, [data-item], .gw-wl, .gw-info-pop, .tip, .gw-sechead, [contenteditable="true"]';
+  function wikify(root) {
+    if (!root || !root.closest || !root.closest('[data-wikify]') || !index()) return;
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => {
+        const p = n.parentElement;
+        if (!p || p.closest(NOLINK)) return NodeFilter.FILTER_REJECT;
+        const t = n.nodeValue;
+        if (t.length < 3 || !tokens(t).some((w) => IX.first.has(w))) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const todo = [];
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) todo.push(n);
+    todo.forEach((node) => {
+      const t = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      let last = 0, hit = false, m;
+      IX.rx.lastIndex = 0;
+      while ((m = IX.rx.exec(t))) {
+        const e = IX.byName.get(m[1]);
+        if (!e) continue;
+        if (m.index > last) frag.append(t.slice(last, m.index));
+        const sp = mk('span', 'gw-wl', m[1]);
+        sp.dataset.item = e.id;
+        if (e.rec) sp.dataset.rec = e.rec;
+        frag.append(sp);
+        last = m.index + m[1].length;
+        hit = true;
+      }
+      if (!hit) return;
+      if (last < t.length) frag.append(t.slice(last));
+      node.replaceWith(frag);
+    });
+  }
   const dec = window.gwDecorate;
-  window.gwDecorate = (root) => { if (dec) dec(root); mark(root); };
+  window.gwDecorate = (root) => { if (dec) dec(root); mark(root); wikify(root); };
+  // Erfassungsphase: ein Klick auf einen Namen öffnet nur das Wiki, nicht auch noch die Zeile darunter
   document.addEventListener('click', (ev) => {
     const el = ev.target.closest && ev.target.closest('.gw-wl[data-item]');
-    if (!el || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    if (!el || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
     if (window.getSelection && String(window.getSelection())) return;
     ev.preventDefault();
-    open(el.dataset.item);
-  });
+    ev.stopPropagation();
+    open(el.dataset.item, el.dataset.rec);
+  }, true);
   window.gwWiki = {open};
 })();
