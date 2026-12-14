@@ -1,6 +1,10 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.3', items: [
+    'Feedback: Ideen vorschlagen und Fehler melden direkt aus der App.',
+    'Bei Fehlermeldungen schickt die App auf Wunsch technische Infos mit, ohne Namen und Pfade.'
+  ]},
   {v: '0.1.2', items: [
     'Suche mit Strg+K: Tabs, Waren, Gebäude, Rezepte, Einstellungen und gemerkte Bereiche finden.',
     'Ein Hinweis zeigt, wenn ein Update bereitliegt: Punkt bei „Einstellungen“ und eine kurze Meldung.',

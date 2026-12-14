@@ -94,6 +94,13 @@ Oberflächentests (Playwright) und wie man sie startet: `tests/ui/README.md`.
 Die Oberfläche lässt sich auch ohne Tauri im Browser ansehen: `ausgabe.json` als `ui/dev-data.json`
 ablegen und `ui/` über einen kleinen Webserver öffnen (z. B. `python -m http.server` im Ordner `ui`).
 
+## Feedback
+
+- Idee? [Vorschlagen und abstimmen](https://github.com/JPJMango/SatisTracker/discussions/categories/ideas) (GitHub Discussions)
+- Fehler gefunden? [Melden](https://github.com/JPJMango/SatisTracker/issues/new?template=fehler.yml) (GitHub Issues)
+
+In der App geht beides über „Feedback“ unten in der Navigation. Du brauchst ein kostenloses GitHub-Konto.
+
 ## Quellen
 
 - Spieldaten (Waren, Rezepte, Gebäude) aus `data1.0.json` von [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT); Bilder werden keine verwendet.

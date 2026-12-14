@@ -97,6 +97,14 @@
       e.go = () => gwNav.show('einstellungen', {scrollTo: id});
       out.push(e);
     });
+    if (window.gwFeedback) {
+      [['idee', 'Idee vorschlagen', 'wunsch vorschlag feedback verbesserung github'], ['fehler', 'Fehler melden', 'bug problem feedback absturz github']].forEach(([k, t, kw]) => {
+        const e = entry('set:fb-' + k, G.set, t, 'Feedback auf GitHub');
+        e.kw = norm(kw);
+        e.go = () => gwFeedback.open(k);
+        out.push(e);
+      });
+    }
     if (window.gwNeu) {
       const e = entry('set:neu', G.set, 'Was ist neu', 'Neuerungen je Version');
       e.kw = norm('neuerungen changelog version');

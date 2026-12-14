@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Idee vorschlagen
+    url: https://github.com/JPJMango/SatisTracker/discussions/categories/ideas
+    about: Ideen sammeln und abstimmen
+  - name: Fragen
+    url: https://github.com/JPJMango/SatisTracker/discussions/categories/q-a
+    about: Fragen stellen und Hilfe bekommen

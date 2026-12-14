@@ -15,6 +15,9 @@
       "allow": [
         {
           "url": "https://satisfactory.wiki.gg/*"
+        },
+        {
+          "url": "https://github.com/JPJMango/SatisTracker/*"
         }
       ]
     }

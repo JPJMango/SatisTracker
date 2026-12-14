@@ -1,0 +1,15 @@
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Was wünschst du dir?
+    validations:
+      required: true
+  - type: textarea
+    id: wofuer
+    attributes:
+      label: Wofür brauchst du es?
+  - type: input
+    id: version
+    attributes:
+      label: App-Version
