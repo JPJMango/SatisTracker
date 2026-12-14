@@ -103,11 +103,12 @@
       const c = mk('div', 'gw-risk lv-' + it.lvl);
       const head = mk('div', 'gw-risk-h');
       head.append(mk('span', 'gw-risk-tag', {crit: 'kritisch', warn: 'Achtung', info: 'Hinweis'}[it.lvl]), mk('b', null, it.title));
+      if (it.text) head.append(gwInfo(it.text));
       if (it.act) head.append(it.act);
-      c.append(head, mk('div', 'gw-risk-t', it.text));
+      c.append(head);
       list.append(c);
     });
-    if (!items.length) list.append(mk('p', 'note', 'Nichts Dringendes. Eure Fabrik läuft rund.'));
+    if (!items.length) list.append(mk('p', 'note', 'Nichts Dringendes.'));
     box.append(list);
     if (ok.length) box.append(mk('p', 'note', 'Im grünen Bereich: ' + ok.join(' · ') + '.'));
   });
@@ -178,7 +179,7 @@
       if (goals.length) bar.append(btn('Plan dafür öffnen', () => planFor(goals)));
       box.append(bar);
     }
-    box.append(mk('p', 'note', 'Kosten laut Satisfactory 1.0. Grün = schon im Weltraumlift, heller = liegt im Lager (Container und Dimensionslager). Produktion = Soll-Überschuss eurer Fabrik pro Minute. Der Plan legt gemeinsame Zwischenprodukte zusammen und nutzt passende Überschüsse.'));
+    box.append(gwNote('Grün geliefert, hell im Lager.', 'Kosten laut Satisfactory 1.0. Grün = schon im Weltraumlift, heller = liegt im Lager (Container und Dimensionslager). Produktion = Soll-Überschuss eurer Fabrik pro Minute. Der Plan legt gemeinsame Zwischenprodukte zusammen und nutzt passende Überschüsse.'));
   });
 
   // ---------- Seit dem letzten Spielstand, Verlauf ----------
@@ -224,7 +225,7 @@
     const me = meIdx >= 0 ? list[meIdx] : null;
     const prev = meIdx > 0 ? list[meIdx - 1] : null;
     if (!me || !prev) {
-      box.append(mk('p', 'note', 'Noch kein älterer Spielstand dieser Welt bekannt. Ab dem nächsten Autosave steht hier, was sich verändert hat; die App merkt sich jeden Stand.'));
+      box.append(gwNote('Noch kein älterer Spielstand bekannt.', 'Ab dem nächsten Autosave steht hier, was sich verändert hat. Die App merkt sich jeden Stand.'));
       return;
     }
     const dh = (me.playSeconds - prev.playSeconds) / 3600;

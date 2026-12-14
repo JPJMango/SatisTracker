@@ -59,7 +59,7 @@
     mount: (el) => {
       el.replaceChildren();
       if (!app.desktop && location.protocol === 'https:') {
-        el.append(mk('p', 'note', 'Spiel-Icons zeigt nur die Desktop-App: Sie liest sie aus eurer eigenen Spielinstallation.'));
+        el.append(gwNote('Nur in der Desktop-App.', 'Die Icons kommen aus eurer eigenen Spielinstallation.'));
         return {};
       }
       const row = mk('div', 'gw-lrow');
@@ -86,7 +86,7 @@
       row.append(l, pick, auto);
       const st = mk('p', 'gw-livestatus');
       const prev = mk('div', 'gw-icoprev');
-      el.append(row, st, prev, mk('p', 'note', 'Die Icons kommen aus eurem eigenen Spiel und bleiben auf eurem Rechner. Der Mod Ficsit Remote Monitoring legt sie beim ersten Spielstart im Ordner FactoryGame\\Mods\\FicsitRemoteMonitoring\\Icons an. Ein eigener Ordner geht auch, wenn die Dateien wie die Klassennamen heißen, z. B. Desc_IronPlate_C.png.'));
+      el.append(row, st, prev, gwNote('Aus eurem eigenen Spiel, bleiben auf eurem Rechner.', 'Der Mod Ficsit Remote Monitoring legt sie beim ersten Spielstart unter FactoryGame\\Mods\\FicsitRemoteMonitoring\\Icons an. Ein eigener Ordner geht auch, wenn die Dateien wie die Klassennamen heißen, z. B. Desc_IronPlate_C.png.'));
       return {on, st, prev, pick};
     },
     update: (el, st) => {
@@ -98,8 +98,8 @@
       if (!S.on) t = 'Aus.';
       else if (s.count) t = gwFmt(s.count) + ' Icons aus ' + s.dir + (s.auto ? ' (automatisch gefunden)' : '');
       else if (live()) t = 'Kein Icons-Ordner gefunden; die Icons kommen live vom Mod-Server.';
-      else if (S.dir) t = 'Im gewählten Ordner liegen keine passenden Bilder.';
-      else t = 'Kein Icons-Ordner gefunden. Mit dem Mod Ficsit Remote Monitoring entsteht er beim ersten Spielstart, oder ihr wählt einen eigenen Ordner.';
+      else if (S.dir) t = 'Keine passenden Bilder im Ordner.';
+      else t = 'Kein Icons-Ordner gefunden.';
       st.st.textContent = t;
       st.st.className = 'gw-livestatus ' + (active() ? 'ok' : 'off');
       st.prev.replaceChildren();

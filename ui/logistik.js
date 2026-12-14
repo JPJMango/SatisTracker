@@ -297,7 +297,7 @@
     const r = getRoute();
     if (!r) { el.append(mk('p', 'note', 'Wählt oben einen Startpunkt.')); return; }
     if (!S.kinds.length) { el.append(mk('p', 'note', 'Wählt mindestens eine Art von Sammelobjekt.')); return; }
-    if (!r.stops.length) { el.append(mk('p', 'note', 'Von dieser Art liegt laut Spielstand nichts mehr in der Welt.')); return; }
+    if (!r.stops.length) { el.append(mk('p', 'note', 'Davon liegt nichts mehr in der Welt.')); return; }
     const head = mk('div', 'gw-lsum');
     const big = mk('div', 'gw-lbig');
     big.append(mk('b', null, km(r.total)), document.createTextNode(' für ' + r.stops.length + ' Stopps'));
@@ -610,7 +610,7 @@
     if (!gwReady(el, 'islands', 'players', 'items')) return;
     el.replaceChildren();
     const t = getTrans();
-    if (!t.a || !t.b) { el.append(mk('p', 'note', 'Wählt oben Von und Nach, oder klickt zwei Inseln auf der Karte an.')); return; }
+    if (!t.a || !t.b) { el.append(mk('p', 'note', 'Von und Nach wählen oder zwei Inseln anklicken.')); return; }
     if (t.flat < 1) { el.append(mk('p', 'note', 'Von und Nach sind derselbe Ort.')); return; }
     const head = mk('div', 'gw-lsum');
     const big = mk('div', 'gw-lbig');
@@ -618,7 +618,7 @@
     head.append(big);
     head.append(mk('div', 'ctx', t.a.short + ' → ' + t.b.short + ' · Richtung ' + dir(t.b.x - t.a.x, t.b.y - t.a.y) + (t.dz != null ? ' · ' + up(t.dz) : '')));
     el.append(head);
-    if (!t.item) { el.append(mk('p', 'note', 'Wählt eine Ware, dann rechnet der Vergleich Wagen, Drohnen und Bänder aus.')); }
+    if (!t.item) { el.append(mk('p', 'note', 'Ware wählen für den Vergleich.')); }
     const unit = t.liquid ? ' m³' : '';
     const cards = mk('div', 'gw-tcards');
     const card = (title, main, lines, best) => {
@@ -659,8 +659,8 @@
     fs.addEventListener('change', () => { S.fuel = fs.value; save(); refreshTrans(); });
     lf.append(fs);
     grid.append(num('Umweg für Band und Schiene ×', 'detour', '0.05', '1', '3', ''), num('Zug im Schnitt', 'speed', '5', '20', '120', ' km/h'), lf);
-    adv.append(grid, mk('p', 'note', 'Grundlage: Güterwagen 32 Stapel oder 1.600 m³, Umladen 27,08 s je Bahnhof, Höchsttempo 120 km/h. ' +
-      'Drohne 9 Stapel, je Halt etwa 51 s Landen und Starten, Tempo je nach Treibstoff. Strecken sind Luftlinie mal Umweg.'));
+    adv.append(grid, gwNote('', 'Güterwagen 32 Stapel oder 1.600 m³, Umladen 27,08 s je Bahnhof, höchstens 120 km/h. ' +
+      'Drohne 9 Stapel, je Halt etwa 51 s Landen und Starten, Tempo je nach Treibstoff. Strecken = Luftlinie × Umweg.', 'Annahmen'));
     el.append(adv);
   });
 

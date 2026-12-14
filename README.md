@@ -61,7 +61,7 @@ auf Knopfdruck. Damit das klappt:
 |---|---|
 | `gw-core/` (Rust) | liest `.sav`-Dateien (ab Satisfactory 1.0), entpackt sie und bereitet alle Datensätze auf. Ein Spielstand mit 37.000 Objekten braucht etwa 0,15 s. |
 | `src-tauri/` (Rust, Tauri 2) | Fenster, Liste der Spielstände, Ordner-Überwachung (neuer Autosave → Ereignis an die Oberfläche), `frm.rs` (Live-Abfragen an den Mod), `icons.rs` (Schema `gwicon://` für Icons), `overlay.rs` (Overlay-Fenster, globale Tastenkürzel), `update.rs` (Updater) |
-| `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `planner.js` (Rechenkern des Planers), `planui.js`, `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite), `logistik.js`, `rechner.js` + `calc.js`, `live.js`, `icons.js`, `settings.js`, `bus.js` (Nachrichten zwischen den Fenstern), `overlay.html/js/css` |
+| `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `area.js` (Auswahl und Details auf der Karte), `info.js` (Erklärungen hinter ⓘ), `planner.js` (Rechenkern des Planers), `planui.js`, `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite), `logistik.js`, `rechner.js` + `calc.js`, `live.js`, `icons.js`, `settings.js`, `bus.js` (Nachrichten zwischen den Fenstern), `overlay.html/js/css` |
 
 Neu in der Desktop-App:
 

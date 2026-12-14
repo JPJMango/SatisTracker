@@ -64,7 +64,7 @@
 </nav>
 <main class="gw-main">
 
-<p class="note gw-empty-note">Kein Spielstand gefunden. Satisfactory legt sie unter %LOCALAPPDATA%\FactoryGame\Saved\SaveGames ab. Wählt oben mit „Datei öffnen …“ eine .sav-Datei aus.</p>
+<p class="note gw-empty-note">Kein Spielstand gefunden. Oben „Datei öffnen …“ wählen.<span data-info="Satisfactory speichert unter %LOCALAPPDATA%\FactoryGame\Saved\SaveGames."></span></p>
 
 
 
@@ -82,9 +82,9 @@
 <header id="kopf">
   <h1 data-draw="savetitle" class="dash-skeleton">Spielstand</h1>
   <p class="sub">Spielstand <span data-draw="saveinfo" class="dash-skeleton">—</span> · gespeichert am <span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=saved">—</span> · Spieler: <span data-draw="names" class="dash-skeleton" data-source="players" data-field="name">—</span></p>
-  <p class="lead">Tier <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=tier">—</b> ist erreicht und <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=phase">—</b> von 5 Weltraumlift-Phasen sind geliefert. Beim Speichern liefen <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=idle">—</b> von <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=machines">—</b> Produktionsmaschinen unter 50 %, bei <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=blocked">—</b> davon war der Ausgang voll.</p>
+  <p class="lead">Tier <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=tier">—</b> · Weltraumlift <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=phase">—</b>/5 · <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=idle">—</b> von <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=machines">—</b> Maschinen unter 50 %, <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=blocked">—</b> davon mit vollem Ausgang</p>
 </header>
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-uebersicht"/></svg><h2 id="h-uebersicht" tabindex="-1">Übersicht</h2><span class="gw-sum">Risiko-Radar, Veränderungen seit dem letzten Spielstand, Kennzahlen</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-uebersicht"/></svg><h2 id="h-uebersicht" tabindex="-1">Übersicht</h2><span class="gw-sum">Risiken und Kennzahlen</span></div>
 <div class="sec">
   <div id="radar"><h3>Was gerade Aufmerksamkeit braucht</h3><div class="dash-skeleton" data-draw="risks" data-source="overview balance storage elevator"></div></div>
   <div id="seit"><h3>Seit dem letzten Spielstand</h3><div data-draw="changes" data-source="overview"></div></div>
@@ -93,7 +93,7 @@
   <div class="card" id="k-kap"><div class="lbl">Kraftwerkskapazität</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=capGW">—</span><span class="unit">GW</span></div><div class="ctx">davon laufend <span data-draw="cell" data-source="overview" data-field="value" data-where="key=runGW">—</span> GW</div></div>
   <div class="card" id="k-verbr"><div class="lbl">Stromverbrauch beim Speichern</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=consSnap">—</span><span class="unit">GW</span></div><div class="ctx">maximal möglich <span data-draw="cell" data-source="overview" data-field="value" data-where="key=consMax">—</span> GW</div></div>
   <div class="card" id="k-sink"><div class="lbl">AWESOME-Sink-Punkte</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=sinkPoints">—</span></div><div class="ctx"><span data-draw="cell" data-source="overview" data-field="value" data-where="key=coupons">—</span> Coupons ungenutzt · zuletzt <span data-draw="cell" data-source="overview" data-field="value" data-where="key=sinkRate">—</span> Punkte/min</div></div>
-  <div class="card" id="k-hd"><div class="lbl">Festplatten ohne Rezeptwahl</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=unclaimed">—</span></div><div class="ctx">im MAM erforscht, Belohnung noch nicht ausgewählt</div></div>
+  <div class="card" id="k-hd"><div class="lbl">Festplatten ohne Rezeptwahl</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=unclaimed">—</span></div><div class="ctx">erforscht, noch nicht gewählt</div></div>
   <div class="card" id="k-sloop"><div class="lbl">Somersloops in Maschinen</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=sloopsUsed">—</span></div><div class="ctx">dazu <span data-draw="cell" data-source="overview" data-field="value" data-where="key=shards">—</span> Power Shards</div></div>
   <div class="card" id="k-band"><div class="lbl">Förderbänder</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=beltKm">—</span><span class="unit">km</span></div><div class="ctx">Rohre <span data-draw="cell" data-source="overview" data-field="value" data-where="key=pipeKm">—</span> km · Hypertubes <span data-draw="cell" data-source="overview" data-field="value" data-where="key=tubeKm">—</span> km · Stromleitungen <span data-draw="cell" data-source="overview" data-field="value" data-where="key=wireKm">—</span> km</div></div>
   <div class="card" id="k-bau"><div class="lbl">Platzierte Bauteile</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=buildings">—</span></div><div class="ctx">jemals gebaut: <span data-draw="cell" data-source="overview" data-field="value" data-where="key=built">—</span> · <span data-draw="cell" data-source="overview" data-field="value" data-where="key=mam">—</span> MAM-Forschungen · <span data-draw="cell" data-source="altcounts" data-field="count" data-where="status=Freigeschaltet">—</span> Alternativrezepte</div></div>
@@ -101,7 +101,7 @@
 </section>
 
 <section id="live" class="card gw-sec" hidden aria-labelledby="h-live">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-live"/></svg><h2 id="h-live" tabindex="-1">Live</h2><span class="gw-sum">Sekundengenau über den Mod Ficsit Remote Monitoring</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-live"/></svg><h2 id="h-live" tabindex="-1">Live</h2><span class="gw-sum">über den Mod Ficsit Remote Monitoring</span></div>
 <div class="sec">
   <div class="gw-lctl" data-draw="liveconn"></div>
   <div id="gw-live-body" class="gw-livebody" hidden>
@@ -116,29 +116,44 @@
 </section>
 
 <section id="karte" class="card gw-sec" hidden aria-labelledby="h-karte">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-karte"/></svg><h2 id="h-karte" tabindex="-1">Karte der Welt</h2><span class="gw-sum">Gebäude, Bänder, Spieler, übrige Sammelobjekte und Bereiche messen</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-karte"/></svg><h2 id="h-karte" tabindex="-1">Karte der Welt</h2><span class="gw-sum">Gebäude, Wege, Auswahl</span></div>
 <div class="sec">
-  <p class="note">Draufsicht, Raster alle 500 m. Mausrad zoomt, Ziehen verschiebt. Weit draußen zeigt die Karte eure Inseln und fasst Sammelobjekte zu Zahlen zusammen, nah dran stehen die Namen an den Maschinen. Klick auf eine Maschine zeigt Details, die Werkzeuge zum Auswählen sind oben links in der Karte. Sammelobjekte sind nur die, die laut Spielstand noch in der Welt liegen.</p>
+  <p class="note gw-explain">Mausrad zoomt, Ziehen verschiebt. Weit draußen: Inseln und Sammelobjekte als Zahlen, nah dran: Namen. Klick auf eine Maschine zeigt Details. Auswählen mit den Werkzeugen oben links: Rechteck (R), Lasso (L), Insel (I); Umschalt fügt hinzu, Alt zieht ab. Raster alle 500 m. Sammelobjekte: nur die, die noch in der Welt liegen.</p>
   <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button>
-    <span class="gw-presets" role="group" aria-label="Ebenen-Vorlagen"><span class="lbl">Zeigen:</span><button class="gw-btn" data-preset="fabrik" type="button" title="Gebäude, Fundamente, Bänder und Rohre">Fabrik</button><button class="gw-btn" data-preset="logistik" type="button" title="Gebäude mit allen Transportwegen, ohne Fundamente">Logistik</button><button class="gw-btn" data-preset="erkunden" type="button" title="Sammelobjekte, Knoten, Abbaukisten und Spieler">Erkunden</button><button class="gw-btn" data-preset="alles" type="button">Alles</button></span></div>
-  <div class="legend">
-    <label><input type="checkbox" class="gw-layer" value="prod" checked><span class="sw sym" data-c="prod"></span>Produktion</label>
-    <label><input type="checkbox" class="gw-layer" value="extract" checked><span class="sw sym" data-c="extract"></span>Miner &amp; Pumpen</label>
-    <label><input type="checkbox" class="gw-layer" value="power" checked><span class="sw sym" data-c="power"></span>Kraftwerke</label>
-    <label><input type="checkbox" class="gw-layer" value="storage" checked><span class="sw sym" data-c="storage"></span>Lager</label>
-    <label><input type="checkbox" class="gw-layer" value="special" checked><span class="sw sym" data-c="special"></span>HUB, MAM, Weltraumlift, Sinks</label>
-    <label><input type="checkbox" class="gw-layer" value="found" checked><span class="sw sq" data-c="found"></span>Fundamente &amp; Wände</label>
-    <label><input type="checkbox" class="gw-layer" value="belt" checked><span class="sw ln" data-c="belt"></span>Förderbänder</label>
-    <label><input type="checkbox" class="gw-layer" value="pipe" checked><span class="sw ln" data-c="pipe"></span>Rohre</label>
-    <label><input type="checkbox" class="gw-layer" value="tube" checked><span class="sw ln" data-c="tube"></span>Hypertubes</label>
-    <label><input type="checkbox" class="gw-layer" value="rail"><span class="sw ln" data-c="rail"></span>Schienen</label>
-    <label><input type="checkbox" class="gw-layer" value="wire"><span class="sw ln" data-c="wire"></span>Stromleitungen</label>
-    <label><input type="checkbox" class="gw-layer" value="player" checked><span class="sw sym" data-c="player"></span>Spieler</label>
-    <label><input type="checkbox" class="gw-layer" value="crate" checked><span class="sw sym" data-c="crate"></span>Abbaukisten</label>
-    <label><input type="checkbox" class="gw-layer" value="sloop"><span class="sw sym" data-c="sloop"></span>Somersloops (übrig)</label>
-    <label><input type="checkbox" class="gw-layer" value="mercer"><span class="sw sym" data-c="mercer"></span>Mercer-Sphären (übrig)</label>
-    <label><input type="checkbox" class="gw-layer" value="slug"><span class="sw sym" data-c="slug"></span>Power Slugs (übrig)</label>
-    <label><input type="checkbox" class="gw-layer" value="node"><span class="sw sym" data-c="node"></span>Ressourcenknoten</label>
+    <span class="gw-presets" role="group" aria-label="Ebenen-Vorlagen"><span class="lbl">Zeigen:</span><button class="gw-btn" data-preset="fabrik" type="button" title="Gebäude, Fundamente, Bänder, Rohre">Fabrik</button><button class="gw-btn" data-preset="logistik" type="button" title="Gebäude und alle Wege">Logistik</button><button class="gw-btn" data-preset="erkunden" type="button" title="Sammelobjekte, Knoten, Kisten">Erkunden</button><button class="gw-btn" data-preset="alles" type="button">Alles</button></span></div>
+  <div class="gw-layers" role="group" aria-label="Ebenen">
+    <fieldset class="gw-lgrp">
+      <legend><label><input type="checkbox" class="gw-lgall"> Gebäude</label></legend>
+      <div class="gw-lgrid">
+        <label><input type="checkbox" class="gw-layer" value="prod" checked><span class="sw sym" data-c="prod"></span>Produktion</label>
+        <label><input type="checkbox" class="gw-layer" value="extract" checked><span class="sw sym" data-c="extract"></span>Miner &amp; Pumpen</label>
+        <label><input type="checkbox" class="gw-layer" value="power" checked><span class="sw sym" data-c="power"></span>Kraftwerke</label>
+        <label><input type="checkbox" class="gw-layer" value="storage" checked><span class="sw sym" data-c="storage"></span>Lager</label>
+        <label title="HUB, MAM, Weltraumlift, Sinks, Radartürme"><input type="checkbox" class="gw-layer" value="special" checked><span class="sw sym" data-c="special"></span>HUB, MAM &amp; Co.</label>
+        <label title="Fundamente und Wände"><input type="checkbox" class="gw-layer" value="found" checked><span class="sw sq" data-c="found"></span>Fundamente</label>
+      </div>
+    </fieldset>
+    <fieldset class="gw-lgrp">
+      <legend><label><input type="checkbox" class="gw-lgall"> Wege</label></legend>
+      <div class="gw-lgrid">
+        <label><input type="checkbox" class="gw-layer" value="belt" checked><span class="sw ln" data-c="belt"></span>Förderbänder</label>
+        <label><input type="checkbox" class="gw-layer" value="pipe" checked><span class="sw ln" data-c="pipe"></span>Rohre</label>
+        <label><input type="checkbox" class="gw-layer" value="tube" checked><span class="sw ln" data-c="tube"></span>Hypertubes</label>
+        <label><input type="checkbox" class="gw-layer" value="rail"><span class="sw ln" data-c="rail"></span>Schienen</label>
+        <label><input type="checkbox" class="gw-layer" value="wire"><span class="sw ln" data-c="wire"></span>Stromleitungen</label>
+      </div>
+    </fieldset>
+    <fieldset class="gw-lgrp">
+      <legend><label><input type="checkbox" class="gw-lgall"> Welt</label><span data-info="Sammelobjekte: nur die, die noch in der Welt liegen."></span></legend>
+      <div class="gw-lgrid">
+        <label><input type="checkbox" class="gw-layer" value="player" checked><span class="sw sym" data-c="player"></span>Spieler</label>
+        <label><input type="checkbox" class="gw-layer" value="crate" checked><span class="sw sym" data-c="crate"></span>Abbaukisten</label>
+        <label><input type="checkbox" class="gw-layer" value="sloop"><span class="sw sym" data-c="sloop"></span>Somersloops</label>
+        <label><input type="checkbox" class="gw-layer" value="mercer"><span class="sw sym" data-c="mercer"></span>Mercer-Sphären</label>
+        <label><input type="checkbox" class="gw-layer" value="slug"><span class="sw sym" data-c="slug"></span>Power Slugs</label>
+        <label><input type="checkbox" class="gw-layer" value="node"><span class="sw sym" data-c="node"></span>Ressourcenknoten</label>
+      </div>
+    </fieldset>
   </div>
   <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines"></div>
   <div id="bereich" class="gw-area dash-skeleton" data-draw="areastats" data-source="machines recipes items maplines"></div>
@@ -146,11 +161,11 @@
 </section>
 
 <section id="engpaesse" class="card gw-sec" hidden aria-labelledby="h-engpaesse">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-engpaesse"/></svg><h2 id="h-engpaesse" tabindex="-1">Wo die Fabrik stockt</h2><span class="gw-sum">Defizite mit einem Klick planen, Auslastung je Rezept, Gründe für Stillstand</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-engpaesse"/></svg><h2 id="h-engpaesse" tabindex="-1">Wo die Fabrik stockt</h2><span class="gw-sum">Defizite und Stillstand</span></div>
 <div class="sec">
-  <div id="defizite"><h3>Defizite: was fehlt und wie ihr es schließt</h3><div class="dash-skeleton" data-draw="deficits" data-source="balance production storage"></div></div>
+  <div id="defizite"><h3>Defizite</h3><div class="dash-skeleton" data-draw="deficits" data-source="balance production storage"></div></div>
   <h3>Auslastung je Rezept</h3>
-  <p class="note">Soll = Rezeptrate × Taktung × Somersloop-Bonus. Ist = Soll × Produktivität der letzten fünf Minuten vor dem Speichern. „Stehen“ zählt Maschinen unter 50 %. Der Grund kommt aus ihren Inventaren: „Ausgang voll“ heißt, dass Band und Lager dahinter nichts mehr abnehmen; „Fehlt“ heißt, dass zu wenig Nachschub ankommt. Stellt eure Fabrik die fehlende Ware insgesamt zu wenig her, öffnet „planen“ einen Plan dafür; sonst liegt es eher an Bändern oder Verteilung.</p>
+  <p class="note gw-explain">Soll = Rezept × Takt × Somersloop. Ist = Soll × Produktivität der letzten 5 Minuten. „stehen“: unter 50 %. „Ausgang voll“: dahinter nimmt nichts mehr ab. „Fehlt“: zu wenig Nachschub.</p>
   <div class="tw"><table class="stack-md" data-source="production" data-row-key="id"><thead><tr><th data-field="recipe">Rezept</th><th data-field="machine">Maschine</th><th class="r" data-field="machines">Anzahl</th><th class="r" data-field="clock">Takt %</th><th class="r" data-field="sloops">Sloops</th><th class="r" data-field="nominal">Soll/min</th><th class="r" data-field="actual">Ist/min</th><th class="r" data-field="efficiency">Auslastung %</th><th class="r" data-field="idle">stehen</th><th data-field="reason">Grund</th></tr></thead><tbody data-draw="prodtable" data-source="production balance"></tbody></table></div>
 </div>
 </section>
@@ -158,7 +173,7 @@
 <section id="strom" class="card gw-sec" hidden aria-labelledby="h-strom">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-strom"/></svg><h2 id="h-strom" tabindex="-1">Strom</h2><span class="gw-sum">Kraftwerke und Verbraucher</span></div>
 <div class="sec">
-  <p class="note">Generatoren skalieren linear mit der Taktung, Verbraucher mit Takt hoch 1,32; ein voller Somersloop-Verstärker vervierfacht den Verbrauch. Allein die <span data-draw="cell" data-source="power" data-field="count" data-where="id=use_Build_PipeHyperStart_C">—</span> Hypertube-Eingänge ziehen beim Speichern <span data-draw="cell" data-source="power" data-field="runningMW" data-where="id=use_Build_PipeHyperStart_C">—</span> MW. Die Treibstoff-Raffinerien liefen zu <span data-draw="cell" data-source="production" data-field="efficiency" data-where="id=Recipe_LiquidFuel_C|Build_OilRefinery_C">—</span> %; Soll-Produktion <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelMade">—</span> m³/min gegen <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelNeed">—</span> m³/min Bedarf der Kraftwerke.</p>
+  <p class="note gw-explain">Kraftwerke skalieren linear mit dem Takt, Verbraucher mit Takt<sup>1,32</sup>; ein voller Somersloop vervierfacht den Verbrauch. Hypertube-Eingänge: <span data-draw="cell" data-source="power" data-field="count" data-where="id=use_Build_PipeHyperStart_C">—</span> Stück, <span data-draw="cell" data-source="power" data-field="runningMW" data-where="id=use_Build_PipeHyperStart_C">—</span> MW. Fuel: Raffinerien zu <span data-draw="cell" data-source="production" data-field="efficiency" data-where="id=Recipe_LiquidFuel_C|Build_OilRefinery_C">—</span> % ausgelastet, <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelMade">—</span> m³/min für <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelNeed">—</span> m³/min Bedarf.</p>
   <div class="legend"><span><span class="sw sq" data-c="cap"></span> Kapazität bzw. Maximum</span><span><span class="sw sq" data-c="run"></span> laufend bzw. beim Speichern</span></div>
   <div class="two">
     <div id="erzeugung"><h3>Kraftwerke (MW)</h3><div class="chart dash-skeleton" data-draw="power" data-kind="Erzeugung" data-source="power"></div></div>
@@ -168,9 +183,9 @@
 </section>
 
 <section id="bilanz" class="card gw-sec" hidden aria-labelledby="h-bilanz">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-bilanz"/></svg><h2 id="h-bilanz" tabindex="-1">Warenbilanz pro Minute</h2><span class="gw-sum">Rohstoffbedarf, Defizite und Überschüsse</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-bilanz"/></svg><h2 id="h-bilanz" tabindex="-1">Warenbilanz pro Minute</h2><span class="gw-sum">Bedarf und Überschüsse</span></div>
 <div class="sec">
-  <p class="note">Soll-Produktion minus Soll-Verbrauch über alle Maschinen bei ihrer eingestellten Taktung. Für Rohstoffe steht nur der Bedarf da: Wie viel eure Miner liefern, hängt von der Reinheit der Vorkommen ab, und die steht nicht im Spielstand. Pläne für die Defizite gibt es unter „Wo die Fabrik stockt“.</p>
+  <p class="note gw-explain">Soll-Produktion minus Soll-Verbrauch beim eingestellten Takt. Rohstoffe zeigen nur den Bedarf: Wie viel Miner fördern, steht nicht im Spielstand.</p>
   <div class="two">
     <div id="rohstoffe"><h3>Rohstoffbedarf</h3><div class="chart dash-skeleton" data-draw="raw" data-source="balance"></div></div>
     <div id="defizit"><h3>Mehr verbraucht als hergestellt</h3><div class="chart dash-skeleton" data-draw="net" data-sign="neg" data-source="balance"></div></div>
@@ -180,17 +195,17 @@
 </section>
 
 <section id="lager" class="card gw-sec" hidden aria-labelledby="h-lager">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-lager"/></svg><h2 id="h-lager" tabindex="-1">Lager und Bauten</h2><span class="gw-sum">Lagerbestände und Bauteile nach Gruppe</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-lager"/></svg><h2 id="h-lager" tabindex="-1">Lager und Bauten</h2><span class="gw-sum">Bestände und Bauteile</span></div>
 <div class="sec">
   <div class="two">
-    <div id="bestand"><h3>Größte Lagerbestände</h3><p class="note">Container, Spinde, HUB-Lager und Dimensionslager zusammen.</p><div class="chart dash-skeleton" data-draw="storage" data-source="storage"></div></div>
-    <div id="bauteile"><h3>Bauteile nach Gruppe</h3><p class="note">Fundamente, Wände und Träger zählen einzeln.</p><div class="chart dash-skeleton" data-draw="buildings" data-source="buildings"></div></div>
+    <div id="bestand"><h3>Größte Lagerbestände</h3><p class="note gw-explain">Container, Spinde, HUB-Lager und Dimensionslager zusammen.</p><div class="chart dash-skeleton" data-draw="storage" data-source="storage"></div></div>
+    <div id="bauteile"><h3>Bauteile nach Gruppe</h3><p class="note gw-explain">Fundamente, Wände und Träger zählen einzeln.</p><div class="chart dash-skeleton" data-draw="buildings" data-source="buildings"></div></div>
   </div>
 </div>
 </section>
 
 <section id="planer" class="card gw-sec" hidden aria-labelledby="h-planer">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-planer"/></svg><h2 id="h-planer" tabindex="-1">Produktionsplaner</h2><span class="gw-sum">Zielmenge oder Eingänge vorgeben, mehrere Endprodukte, Abgleich mit dem Spielstand</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-planer"/></svg><h2 id="h-planer" tabindex="-1">Produktionsplaner</h2><span class="gw-sum">Ziel oder Eingänge vorgeben</span></div>
 <div class="sec gw-planner">
   <div class="gw-pbar">
     <div class="gw-seg" role="radiogroup" aria-label="Modus">
@@ -209,8 +224,8 @@
     <details class="gw-plangroup" id="plan-mehr">
       <summary><span>Weitere Endprodukte (optional)</span><span class="gw-sumtxt" data-draw="planmoresum" data-source="plan">—</span></summary>
       <div class="gw-pgbody">
-        <p class="note gw-only-target">Mehrere Waren in einer Fabrik: gleiche Zwischenprodukte werden zusammengelegt und nur einmal gebaut.</p>
-        <p class="note gw-only-input">Diese Endprodukte bekommen ihre feste Menge zuerst; das erste Endprodukt oben bekommt, was von euren Eingängen übrig bleibt.</p>
+        <p class="note gw-only-target">Gleiche Zwischenprodukte werden nur einmal gebaut.</p>
+        <p class="note gw-only-input">Bekommen ihre Menge zuerst, das erste Endprodukt den Rest.</p>
         <div class="gw-inrows" data-draw="planmore" data-source="items recipes plan"></div>
         <div><button class="gw-btn gw-plan-addmore" type="button">+ Endprodukt</button></div>
       </div>
@@ -218,8 +233,8 @@
     <details class="gw-plangroup" id="plan-eingaenge">
       <summary><span class="gw-only-input">Eingänge, die ihr anliefert</span><span class="gw-only-target">Vorhandene Eingänge (optional)</span><span class="gw-sumtxt" data-draw="planinsum" data-source="plan">—</span></summary>
       <div class="gw-pgbody">
-        <p class="note gw-only-target">Was ihr hier eintragt, nutzt der Plan zuerst; reicht es nicht, stellt er den Rest selbst her. Rohstoffe wie Erz oder Öl stellt er nicht her: reichen sie nicht, steht das unten.</p>
-        <p class="note gw-only-input">Eure Eingänge begrenzen die Menge. Was hier fehlt, muss zusätzlich gefördert oder gebracht werden.</p>
+        <p class="note gw-only-target">Werden zuerst genutzt, den Rest stellt der Plan her.<span data-info="Rohstoffe wie Erz oder Öl stellt der Plan nicht her. Reichen sie nicht, steht das im Ergebnis."></span></p>
+        <p class="note gw-only-input">Begrenzen die Menge.</p>
         <div class="gw-inrows" data-draw="planinputs" data-source="items plan"></div>
         <div><button class="gw-btn gw-plan-addin" type="button">+ Eingang</button></div>
       </div>
@@ -233,10 +248,10 @@
           <datalist id="gw-clockticks"><option value="50"></option><option value="100"></option><option value="150"></option><option value="200"></option><option value="250"></option></datalist>
           <input type="number" class="gw-plan-clock" min="1" max="250" step="1" value="100" aria-label="Takt in Prozent"> %
         </div>
-        <label class="gw-check"><input type="checkbox" class="gw-plan-even"> alle Maschinen gleich takten statt einer Restmaschine</label>
+        <label class="gw-check"><input type="checkbox" class="gw-plan-even"> alle gleich takten, keine Restmaschine</label>
         <label>Somersloops <select class="dash-select gw-plan-sloop" aria-label="Somersloops"><option value="none">keine</option><option value="last">nur im letzten Schritt</option><option value="all">in allen Maschinen</option></select></label>
-        <label>Leitungen teilen <select class="dash-select gw-plan-split" aria-label="Leitungen teilen"><option value="auto">automatisch</option><option value="even">gleichmäßig</option><option value="fill">erst voll, dann Rest</option></select></label>
-        <p class="note">Mehr als 1200/min auf einem Band oder 600 m³/min in einem Rohr gehen nicht; dann bekommt jede Leitung ihre eigene Maschinengruppe. Automatisch: Rohre gleichmäßig, weil volle Rohre oft weniger durchlassen; Bänder auch gleichmäßig, außer „erst voll, dann Rest“ erlaubt für die Restleitung eine kleinere Bandstufe.</p>
+        <label>Leitungen teilen <select class="dash-select gw-plan-split" aria-label="Leitungen teilen"><option value="auto">automatisch</option><option value="even">gleichmäßig</option><option value="fill">erst voll, dann Rest</option></select></label><span data-info="Mehr als 1200/min pro Band oder 600 m³/min pro Rohr geht nicht; dann bekommt jede Leitung eine eigene Maschinengruppe. Automatisch teilt gleichmäßig; „erst voll, dann Rest“ erlaubt für den Rest eine kleinere Bandstufe."></span>
+        
       </div>
     </details>
   </div>
@@ -256,7 +271,7 @@
         <button class="gw-btn gw-plan-zout" type="button" aria-label="Herauszoomen">−</button>
         <button class="gw-btn gw-plan-zin" type="button" aria-label="Hineinzoomen">+</button>
         <button class="gw-btn gw-plan-fit" type="button">Einpassen</button>
-        <button class="gw-btn gw-plan-todo" type="button" title="Maschinen und Miner dieses Plans als To-dos in die Seitenleiste">Bauliste als To-dos</button>
+        <button class="gw-btn gw-plan-todo" type="button" title="Als To-dos übernehmen">Bauliste als To-dos</button>
         <button class="gw-btn gw-plan-big" type="button">Groß anzeigen</button>
         <button class="gw-btn gw-plan-small" type="button" hidden>Schließen</button>
       </div>
@@ -275,27 +290,27 @@
       <span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" class="sy-s"></circle></svg>Somersloop</span>
       <span><svg width="22" height="12" aria-hidden="true"><line x1="1" y1="3" x2="21" y2="3" class="sy-l"></line><line x1="1" y1="9" x2="21" y2="9" class="sy-l"></line></svg>geteilte Leitungen</span>
       <span><svg width="18" height="12" aria-hidden="true"><rect x="1" y="1" width="16" height="10" rx="2" class="sy-m" stroke-dasharray="3 2"></rect></svg>Nebenprodukt</span>
-      <span>Weit weg gezoomt zeigt die Grafik Namen und Anzahl, nah dran alle Mengen und Bandstufen. Zeigen hebt die Verbindungen hervor, ein Klick auf einen Block öffnet die Details.</span>
+      <span data-info="Weit weg: Namen und Anzahl, nah dran: Mengen und Bandstufen. Zeigen hebt Verbindungen hervor, Klick öffnet Details."></span>
     </div>
   </div>
 
 </section>
 
 <section id="ausbau" class="card gw-sec" hidden aria-labelledby="h-ausbau">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-ausbau"/></svg><h2 id="h-ausbau" tabindex="-1">Ausbau</h2><span class="gw-sum">Neue Vorkommen eintragen: Was lässt sich daraus bauen und was ist in eurer Phase wichtig?</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-ausbau"/></svg><h2 id="h-ausbau" tabindex="-1">Ausbau</h2><span class="gw-sum">Was neue Vorkommen ermöglichen</span></div>
 <div class="sec gw-ausbau" data-draw="ausbau"></div>
 </section>
 
 <section id="alternativrezepte" class="card gw-sec" hidden aria-labelledby="h-alternativrezepte">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-alternativrezepte"/></svg><h2 id="h-alternativrezepte" tabindex="-1">Alternativrezepte</h2><span class="gw-sum">freigeschaltet, wählbar, erreichbar, gesperrt</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-alternativrezepte"/></svg><h2 id="h-alternativrezepte" tabindex="-1">Alternativrezepte</h2><span class="gw-sum">Status und Ersparnis</span></div>
 <div class="sec">
   <div class="tiles">
     <div class="card" id="alt-frei"><div class="lbl">Freigeschaltet</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="altcounts" data-field="count" data-where="status=Freigeschaltet">—</span></div><div class="ctx">schon im Spiel nutzbar</div></div>
-    <div class="card" id="alt-jetzt"><div class="lbl">Jetzt wählbar</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="altcounts" data-field="count" data-where="status=Jetzt wählbar">—</span></div><div class="ctx">auf <span data-draw="cell" data-source="overview" data-field="value" data-where="key=unclaimed">—</span> erforschten Festplatten, je eine Wahl pro Festplatte</div></div>
+    <div class="card" id="alt-jetzt"><div class="lbl">Jetzt wählbar</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="altcounts" data-field="count" data-where="status=Jetzt wählbar">—</span></div><div class="ctx">auf <span data-draw="cell" data-source="overview" data-field="value" data-where="key=unclaimed">—</span> Festplatten</div></div>
     <div class="card" id="alt-hd"><div class="lbl">Per Festplatte erreichbar</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="altcounts" data-field="count" data-where="status=Per Festplatte erreichbar">—</span></div><div class="ctx">Voraussetzungen erfüllt · <span data-draw="cell" data-source="overview" data-field="value" data-where="key=hdStored">—</span> Festplatten liegen im Lager, <span data-draw="cell" data-source="collectibles" data-field="remaining" data-where="name=Absturzstellen (Festplatten)">—</span> Absturzstellen sind noch offen</div></div>
-    <div class="card" id="alt-zu"><div class="lbl">Noch gesperrt</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="altcounts" data-field="count" data-where="status=Noch gesperrt">—</span></div><div class="ctx">brauchen erst einen Meilenstein oder eine MAM-Forschung</div></div>
+    <div class="card" id="alt-zu"><div class="lbl">Noch gesperrt</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="altcounts" data-field="count" data-where="status=Noch gesperrt">—</span></div><div class="ctx">Meilenstein oder MAM fehlt</div></div>
   </div>
-  <p class="note">Jede erforschte Festplatte bietet zwei Rezepte zur Wahl; welche, zieht das Spiel zufällig aus dem Pool „Per Festplatte erreichbar“. Ob ein Rezept freigeschaltet ist, stammt aus eurem Spielstand; Raten (bei 100 % Takt) und Voraussetzungen aus den Spieldaten von Version 1.0. Rezepte, die erst mit 1.1 oder 1.2 dazukamen, fehlen hier.</p>
+  <p class="note gw-explain">Jede Festplatte bietet zwei zufällige Rezepte aus „Per Festplatte erreichbar“. Status aus eurem Spielstand, Raten bei 100 % Takt aus den Spieldaten 1.0; Rezepte ab 1.1 fehlen.</p>
   <div class="btns">
     <select class="dash-select gw-altfilter" aria-label="Nach Status filtern"><option value="">Alle Status</option><option value="Freigeschaltet">Freigeschaltet</option><option value="Jetzt wählbar">Jetzt wählbar</option><option value="Per Festplatte erreichbar">Per Festplatte erreichbar</option><option value="Noch gesperrt">Noch gesperrt</option></select>
     <label class="gw-check"><input type="checkbox" class="gw-altmine"> nur für Waren, die ihr schon herstellt</label>
@@ -305,11 +320,11 @@
 </section>
 
 <section id="logistik" class="card gw-sec" hidden aria-labelledby="h-logistik">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-logistik"/></svg><h2 id="h-logistik" tabindex="-1">Logistik</h2><span class="gw-sum">Sammel-Route, Fabrik-Inseln, Band, Zug oder Drohne</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-logistik"/></svg><h2 id="h-logistik" tabindex="-1">Logistik</h2><span class="gw-sum">Route und Transport</span></div>
 <div class="sec">
   <div id="route" class="gw-lblock">
     <h3>Sammel-Route</h3>
-    <p class="note">Die kürzeste Runde vom Startpunkt zu den nächsten übrigen Sammelobjekten. Klick auf die Karte setzt einen eigenen Startpunkt. Richtungen: Norden ist oben auf der Karte.</p>
+    <p class="note gw-explain">Kürzeste Runde zu den nächsten übrigen Sammelobjekten. Klick auf die Karte setzt einen Startpunkt. Norden ist oben.</p>
     <div class="gw-lctl" data-draw="routectl" data-source="collect players islands"></div>
     <div class="gw-lgrid">
       <div class="map gw-lmap dash-skeleton" data-draw="routemap" data-source="mappoints maplines collect players islands"></div>
@@ -318,7 +333,7 @@
   </div>
   <div id="transport" class="gw-lblock">
     <h3>Transport zwischen Fabrik-Inseln</h3>
-    <p class="note">Maschinen, die höchstens 150 m auseinander stehen, bilden eine Insel. Wählt Von und Nach und eine Ware, dann vergleicht die Rechnung Band, Zug und Drohne.</p>
+    <p class="note gw-explain">Insel = Maschinen höchstens 150 m auseinander. Von, Nach und Ware wählen, dann vergleicht die Rechnung Band, Zug und Drohne.</p>
     <div class="gw-lctl" data-draw="transctl" data-source="islands players items"></div>
     <div class="gw-lgrid">
       <div class="map gw-lmap dash-skeleton" data-draw="transmap" data-source="mappoints maplines islands players items"></div>
@@ -330,30 +345,30 @@
 </section>
 
 <section id="fortschritt" class="card gw-sec" hidden aria-labelledby="h-fortschritt">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-fortschritt"/></svg><h2 id="h-fortschritt" tabindex="-1">Fortschritt</h2><span class="gw-sum">Weltraumlift-Countdown, Meilensteine je Tier, was in Tier 8 fehlt, offene Festplatten</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-fortschritt"/></svg><h2 id="h-fortschritt" tabindex="-1">Fortschritt</h2><span class="gw-sum">Weltraumlift, Meilensteine, Festplatten</span></div>
 <div class="sec">
   <div id="weltraumlift"><h3 data-draw="elevtitle" data-source="elevator">Weltraumlift</h3><div class="dash-skeleton" data-draw="elevator" data-source="elevator overview"></div></div>
   <div class="two">
     <div id="tiers"><h3>Meilensteine je Tier</h3><div class="chart dash-skeleton" data-draw="tiers" data-source="tiers"></div></div>
     <div id="offen">
       <h3>Was in Tier 8 noch fehlt</h3>
-      <p class="note">Im HUB aktiv: <span data-draw="cell" data-source="milestones" data-field="milestone" data-where="active=true">—</span>. Eingezahlte Mengen stammen aus dem Spielstand, die Gesamtkosten aus den Spieldaten von Version 1.0.</p>
+      <p class="note">Im HUB aktiv: <span data-draw="cell" data-source="milestones" data-field="milestone" data-where="active=true">—</span><span data-info="Eingezahlt laut Spielstand, Kosten aus den Spieldaten 1.0."></span></p>
       <div class="tw"><table class="stack-md" data-source="milestones" data-row-key="key"><thead><tr><th data-field="milestone">Meilenstein</th><th data-field="item">Ware</th><th class="r" data-field="needed">Kosten</th><th class="r" data-field="paid">eingezahlt</th><th class="r" data-field="missing">fehlt</th></tr></thead><tbody data-draw="mstable" data-source="milestones"></tbody></table></div>
     </div>
   </div>
   <div id="festplatten">
-    <h3>Festplatten-Berater: welche Option bringt mehr?</h3>
-    <p class="note">Diese Festplatten sind im MAM schon erforscht, die Belohnung ist aber noch nicht gewählt. Bewertet werden vorerst nur die Rohstoffe: Wie viele gewichtete Rohstoffe braucht ein Stück mit dem Alternativrezept im Vergleich zum Standardrezept (Vorprodukte jeweils mit Standardrezepten, Nebenprodukte gratis)? Das Gewicht zeigt, wie selten ein Rohstoff auf der Karte ist: Eisenerz <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreIron_C">—</span>, Kupfererz <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreCopper_C">—</span>, Kohle <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_Coal_C">—</span>, Bauxit <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreBauxite_C">—</span>, Wasser <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_Water_C">—</span>. „Wirkung“ sind die Rohstoffpunkte pro Minute, die ihr bei eurer aktuellen Produktion spart (1 Punkt = 1 Eisenerz). Maschinen, Strom und Platz zählen noch nicht mit, ebenso wenig Rezepte, die erst im Zusammenspiel glänzen.</p>
+    <h3>Festplatten-Berater</h3>
+    <p class="note gw-explain">Erforscht, aber noch nicht gewählt. Bewertet werden nur Rohstoffe: gewichtete Rohstoffe je Stück, Alternativ- gegen Standardrezept (Vorprodukte Standard, Nebenprodukte gratis). Gewicht = Seltenheit: Eisenerz <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreIron_C">—</span>, Kupfererz <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreCopper_C">—</span>, Kohle <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_Coal_C">—</span>, Bauxit <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_OreBauxite_C">—</span>, Wasser <span data-draw="cell" data-source="items" data-field="weight" data-where="id=Desc_Water_C">—</span>. „Wirkung“ = gesparte Punkte pro Minute bei eurer Produktion (1 Punkt = 1 Eisenerz). Maschinen, Strom und Platz zählen nicht.</p>
     <div class="tw"><table class="stack-lg" data-source="harddrives" data-row-key="drive"><thead><tr><th class="r" data-field="drive">Nr.</th><th data-field="optionA">Option A</th><th class="r" data-field="savingA">Ersparnis</th><th class="r" data-field="impactA">Wirkung/min</th><th data-field="optionB">Option B</th><th class="r" data-field="savingB">Ersparnis</th><th class="r" data-field="impactB">Wirkung/min</th><th data-field="recommend">Empfehlung</th><th data-field="reason">Warum</th></tr></thead><tbody data-draw="hdtable" data-source="harddrives"></tbody></table></div>
   </div>
 </div>
 </section>
 
 <section id="sammeln" class="card gw-sec" hidden aria-labelledby="h-sammeln">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-sammeln"/></svg><h2 id="h-sammeln" tabindex="-1">Sammelobjekte und Statistik</h2><span class="gw-sum">Somersloops, Mercer-Sphären, Power Slugs, Kreaturen</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-sammeln"/></svg><h2 id="h-sammeln" tabindex="-1">Sammelobjekte und Statistik</h2><span class="gw-sum">Sammelobjekte und Kreaturen</span></div>
 <div class="sec">
   <div class="two">
-    <div id="sammelobjekte"><h3>Eingesammelt</h3><p class="note">Gesamtzahlen laut Spiel (Version 1.0). Die übrigen lassen sich auf der Karte einblenden.</p>
+    <div id="sammelobjekte"><h3>Eingesammelt</h3><p class="note gw-explain">Gesamtzahlen laut Spiel 1.0. Die übrigen zeigt die Karte unter „Erkunden“.</p>
       <div class="tw"><table class="stack-md" data-source="collectibles" data-row-key="name"><thead><tr><th data-field="name">Objekt</th><th class="r" data-field="collected">gesammelt</th><th class="r" data-field="total">gesamt</th><th>Anteil</th></tr></thead><tbody data-draw="colltable" data-source="collectibles"></tbody></table></div></div>
     <div id="kreaturen"><h3>Erlegte Kreaturen</h3>
       <div class="tw"><table data-source="kills" data-row-key="creature"><thead><tr><th data-field="creature">Kreatur</th><th class="r" data-field="count">Anzahl</th></tr></thead><tbody data-draw="killtable" data-source="kills"></tbody></table></div></div>
@@ -362,7 +377,7 @@
 </section>
 
 <section id="einstellungen" class="card gw-sec" hidden aria-labelledby="h-einstellungen">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Overlay, Spiel-Icons, Updates und Tastenkürzel</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Overlay, Icons, Updates, Tasten</span></div>
 <div class="sec gw-settings">
   <div id="overlay-einst"><h3>Overlay im Spiel</h3><div data-draw="ovset"></div></div>
   <div id="icons-einst"><h3>Spiel-Icons</h3><div data-draw="iconset"></div></div>
@@ -383,6 +398,7 @@
 <script src="bus.js"></script>
 <script src="calc.js"></script>
 <script src="dashboard.js"></script>
+<script src="info.js"></script>
 <script src="map.js"></script>
 <script src="planner.js"></script>
 <script src="planui.js"></script>

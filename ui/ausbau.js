@@ -252,7 +252,7 @@
   const drawRows = () => {
     const box = ST.rows;
     box.replaceChildren();
-    if (!S.rows.length) box.append(mk('p', 'note', 'Noch kein Vorkommen eingetragen. Mit „Vorkommen hinzufügen“ geht es los.'));
+    if (!S.rows.length) box.append(mk('p', 'note', 'Noch kein Vorkommen eingetragen.'));
     S.rows.forEach((r, idx) => {
       const line = mk('div', 'gw-inrow gw-aurow');
       const resIds = ORES.concat(FIXED).filter((id) => IT.has(id));
@@ -443,8 +443,8 @@
     const ok = CUR.res.ok.filter(keep).map((e) => [sortKey(e, marks), e]).sort((a, b) => cmpKey(a[0], b[0]) || nameOf(a[1].id).localeCompare(nameOf(b[1].id)));
     const total = CUR.res.ok.length;
     if (!ok.length) {
-      ST.list.append(mk('p', 'note', total ? (S.only ? 'Mit diesen Vorkommen gibt es nichts, das in eurer Phase gerade wichtig ist. „Nur wichtige zeigen“ ausschalten, um alle ' + fmt(total) + ' Möglichkeiten zu sehen.' : 'Nichts gefunden.')
-        : 'Mit diesen Mengen lässt sich nichts bauen. Meist fehlt ein weiterer Rohstoff, siehe „Fast möglich“.'));
+      ST.list.append(mk('p', 'note', total ? (S.only ? 'Nichts Wichtiges für eure Phase. „Nur wichtige zeigen“ aus: alle ' + fmt(total) + '.' : 'Nichts gefunden.')
+        : 'Damit lässt sich nichts bauen, siehe „Fast möglich“.'));
     }
     ok.slice(0, showN).forEach(([, e]) => ST.list.append(card(e, marks, CUR.supply)));
     if (ok.length > showN) { ST.more.hidden = false; ST.more.textContent = 'Mehr zeigen (' + (ok.length - showN) + ' weitere)'; }
@@ -478,7 +478,7 @@
       const wrap = mk('div', 'tw');
       wrap.append(tb);
       ST.almost.append(wrap);
-      if (al.length > 40) ST.almost.append(mk('p', 'note', 'Gezeigt sind die ersten 40 von ' + al.length + '. Mit der Suche lässt sich eingrenzen.'));
+      if (al.length > 40) ST.almost.append(mk('p', 'note', 'Erste 40 von ' + al.length + '.'));
     }
     if (window.gwDecorate) gwDecorate(ST.body);
   }
@@ -510,7 +510,7 @@
     mount: (el) => {
       EL = el;
       el.replaceChildren();
-      const note = mk('p', 'note', 'Tragt ein, was ihr gleich anbinden wollt. Wie viel ein Miner fördert, hängt von der Reinheit des Vorkommens ab (unrein, normal oder rein). Die steht nicht im Spielstand, deshalb gebt ihr sie hier selbst ein. Danach seht ihr, was ihr nur daraus bauen könnt und was davon in eurer Phase wichtig ist.');
+      const note = gwNote('Vorkommen eintragen, die ihr anbinden wollt.', 'Die Fördermenge hängt von der Reinheit ab (unrein, normal, rein). Die steht nicht im Spielstand, deshalb tragt ihr sie hier ein. Dann seht ihr, was ihr nur daraus bauen könnt und was in eurer Phase wichtig ist.');
       const empty = mk('p', 'note gw-auempty');
       empty.hidden = true;
       const body = mk('div', 'gw-aubody');
@@ -538,7 +538,7 @@
       addX.addEventListener('click', () => { if (S.extra.length < 3) { S.extra.push({id: '', amt: 60}); drawExtra(); } });
       const dl = mk('datalist');
       dl.id = 'gw-au-items';
-      g2.append(mk('p', 'note', 'Zum Beispiel Kunststoff oder Gummi, die ihr von woanders bringt. Bis zu 3 Waren.'), extra, addX, dl);
+      g2.append(mk('p', 'note', 'z. B. Kunststoff oder Gummi, bis zu 3'), extra, addX, dl);
       const opts = mk('div', 'gw-auopts');
       const lk = mk('label', 'gw-check');
       const lkc = mk('input');
@@ -569,7 +569,7 @@
       const almostHead = mk('div', 'gw-auresh');
       almostHead.append(mk('h3', null, 'Fast möglich: es fehlt nur 1 Rohstoff'));
       almostHead.hidden = true;
-      almostHead.append(mk('span', 'note', 'Diese Waren gehen, wenn ihr den genannten Rohstoff zusätzlich bringt.'));
+      almostHead.append(gwInfo('Diese Waren gehen, wenn ihr den genannten Rohstoff zusätzlich bringt.'));
       const almost = mk('div', 'gw-aualmost');
       body.append(inputs, opts, head, list, more, almostHead, almost);
       el.append(note, empty, body);

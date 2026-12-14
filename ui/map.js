@@ -682,7 +682,7 @@
       if (h.group) {
         const g = h.group;
         hov = {sx: g.x, sy: g.y, rr: g.rr + 3, key: g};
-        showTip(mx, my, g.n + ' ' + (NAMES[g.cat] || g.cat), 'liegen hier dicht beieinander · Klick zoomt hinein');
+        showTip(mx, my, g.n + ' ' + (NAMES[g.cat] || g.cat), 'Klick zoomt hinein');
       } else if (h.obj) {
         const o = h.obj;
         hov = o;
@@ -692,7 +692,7 @@
         const i = h.isle.i;
         hov = {sx: h.isle.x, sy: h.isle.y, rr: h.isle.r + 2, key: i};
         const parts = [i.prod && i.prod + ' Fertigung', i.extract && i.extract + ' Förderung', i.power && i.power + ' Kraftwerke'].filter(Boolean).join(', ');
-        showTip(mx, my, 'Insel ' + i.id + ' · ' + i.main, parts + (st.cfg.tools ? ' · Doppelklick wählt sie aus' : ''));
+        showTip(mx, my, 'Insel ' + i.id + ' · ' + i.main, parts + (st.cfg.tools ? ' · Doppelklick wählt' : ''));
       } else hideTip();
       const same = hov && st.hover && (hov === st.hover || (hov.key && hov.key === st.hover.key));
       if (!same && (hov || st.hover)) { st.hover = hov; request(st); }
@@ -839,7 +839,20 @@
           b.classList.toggle('on', hit);
         });
       };
-      const onLayer = () => { st.on = layersOn(sec); request(st); markPreset(); };
+      // Gruppen-Häkchen: an, aus oder teilweise (Strich)
+      const groups = [...sec.querySelectorAll('.gw-lgrp')];
+      const markGroups = () => groups.forEach((g) => {
+        const cs = [...g.querySelectorAll('.gw-layer')], n = cs.filter((c) => c.checked).length, all = g.querySelector('.gw-lgall');
+        if (!all) return;
+        all.checked = n === cs.length;
+        all.indeterminate = n > 0 && n < cs.length;
+      });
+      const onLayer = () => { st.on = layersOn(sec); request(st); markPreset(); markGroups(); };
+      groups.forEach((g) => {
+        const all = g.querySelector('.gw-lgall');
+        if (all) all.addEventListener('change', () => { g.querySelectorAll('.gw-layer').forEach((c) => { c.checked = all.checked; }); onLayer(); });
+      });
+      markGroups();
       sec.querySelectorAll('.gw-layer').forEach((c) => c.addEventListener('change', onLayer));
       sec.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
         const want = PRESETS[b.dataset.preset];

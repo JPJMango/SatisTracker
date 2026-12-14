@@ -476,7 +476,7 @@
         const r = TILES[t.id]();
         if (r) root.append(section(t, r));
       });
-      if (!root.childElementCount) root.append(mk('p', 'ovempty', 'Keine Kachel sichtbar. Auf „Overlay bedienen“ umschalten und „Anpassen“ wählen, oder im Hauptfenster unter Einstellungen.'));
+      if (!root.childElementCount) root.append(mk('p', 'ovempty', 'Keine Kachel sichtbar. „Anpassen“ zeigt alle.'));
     }
     if (keep && keep.el.isConnected) {
       keep.el.focus();

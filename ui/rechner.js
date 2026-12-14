@@ -158,7 +158,7 @@
   function drawHist() {
     H.body.replaceChildren();
     H.n.textContent = S.hist.length ? String(S.hist.length) : '';
-    if (!S.hist.length) { H.body.append(mk('p', 'gw-cempty', 'Noch nichts gerechnet. Enter rechnet und schreibt hier mit.')); return; }
+    if (!S.hist.length) { H.body.append(mk('p', 'gw-cempty', 'Noch nichts gerechnet.')); return; }
     const ul = mk('ul', 'gw-hist');
     S.hist.slice(-40).reverse().forEach((h) => {
       const li = mk('li');
@@ -200,7 +200,7 @@
       P.body.append(f);
       setTimeout(() => name.focus(), 0);
     }
-    if (!S.pins.length && !pinForm) { P.body.append(mk('p', 'gw-cempty', '„Merken …“ legt das aktuelle Ergebnis mit Namen ab. Klick setzt es in die Rechnung ein.')); return; }
+    if (!S.pins.length && !pinForm) { P.body.append(mk('p', 'gw-cempty', 'Nichts gemerkt.')); return; }
     const ul = mk('ul', 'gw-pins');
     S.pins.forEach((p, i) => {
       const li = mk('li');
@@ -235,7 +235,7 @@
     const open = S.todos.filter((t) => !t.done), done = S.todos.filter((t) => t.done);
     T.n.textContent = open.length ? String(open.length) : '';
     const list = open.concat(S.showDone ? done : []);
-    if (!S.todos.length) tlist.append(mk('li', 'gw-cempty', 'Keine Aufgaben. Routen und Pläne lassen sich auch von dort aus übernehmen.'));
+    if (!S.todos.length) tlist.append(mk('li', 'gw-cempty', 'Keine Aufgaben.'));
     let lastTag = null;
     list.forEach((t) => {
       if (t.tag && t.tag !== lastTag && !t.done) tlist.append(mk('li', 'gw-ttag', t.tag));

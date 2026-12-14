@@ -114,7 +114,7 @@
       el.replaceChildren();
       // im Artefakt (https) geht kein eigenes Fenster auf
       if (!app.desktop && location.protocol === 'https:') {
-        el.append(mk('p', 'note', 'Das Overlay über dem Spiel gibt es nur in der Desktop-App (Strg+Umschalt+O).'));
+        el.append(mk('p', 'note', 'Nur in der Desktop-App.'));
         return {};
       }
       const row = mk('div', 'gw-lrow');
@@ -158,9 +158,8 @@
       ls.append(sz);
       row2.append(lo, ls);
       el.append(row, keys, mk('div', 'lbl', 'Was das Overlay zeigt'), blocks,
-        mk('p', 'note', 'Reihenfolge und Kacheln lassen sich auch direkt im Overlay mit „Anpassen“ ändern (dazu auf „Overlay bedienen“ umschalten).'), row2,
-        mk('p', 'note', 'Das Overlay liegt über dem Spiel, wenn Satisfactory im Fenster oder randlosen Vollbild läuft (nicht im exklusiven Vollbild). ' +
-          'Normal gehen Klicks durch das Overlay ans Spiel. Zum Abhaken von To-dos oder Rechnen auf „bedienen“ umschalten; ziehen lässt es sich dann an der Kopfzeile, die Größe an der Ecke unten rechts.'));
+        row2,
+        gwNote('Braucht Fenster oder randloses Vollbild.', 'Nicht im exklusiven Vollbild. Klicks gehen normal ans Spiel; zum Abhaken oder Rechnen auf „bedienen“ umschalten. Dann zieht ihr es an der Kopfzeile und ändert die Größe unten rechts. Kacheln lassen sich auch im Overlay mit „Anpassen“ ändern.'));
       return {show, inter, keys, checks};
     },
     update: (el, st) => {
@@ -170,8 +169,8 @@
       st.inter.hidden = !app.desktop;
       st.inter.textContent = ovState.interactive ? 'Klicks wieder ans Spiel' : 'Overlay bedienen';
       st.keys.className = 'gw-livestatus ' + (ovState.shortcuts === false ? 'error' : 'ok');
-      st.keys.textContent = ovState.shortcuts === false ? (ovState.shortcutError || 'Die Tastenkürzel sind von einem anderen Programm belegt.') + ' Die Knöpfe hier funktionieren trotzdem.'
-        : 'Strg+Umschalt+O blendet das Overlay ein und aus, Strg+Umschalt+M schaltet zwischen Spiel und Overlay bedienen um. Beides auch mitten im Spiel.';
+      st.keys.textContent = ovState.shortcuts === false ? (ovState.shortcutError || 'Die Tastenkürzel sind von einem anderen Programm belegt.') + ' Die Knöpfe gehen trotzdem.'
+        : 'Strg+Umschalt+O: ein/aus · Strg+Umschalt+M: bedienen. Auch im Spiel.';
     }
   });
 
@@ -228,7 +227,7 @@
       l.append(c, document.createTextNode('beim Start automatisch suchen'));
       row.append(ver, now, go, l);
       const st = mk('p', 'gw-livestatus');
-      el.append(row, st, mk('p', 'note', 'Neue Versionen kommen als GitHub-Release. Die App prüft die Signatur, bevor sie installiert, und startet danach neu. Eure Einstellungen, der Verlauf und die To-dos bleiben erhalten.'));
+      el.append(row, st, gwNote('', 'Neue Versionen kommen als GitHub-Release. Die App prüft die Signatur, installiert und startet neu. Einstellungen, Verlauf und To-dos bleiben.', 'Wie Updates laufen'));
       return {ver, now, go, st};
     },
     update: (el, st) => {

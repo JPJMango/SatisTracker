@@ -192,7 +192,7 @@
   }
   function commit(shape, how) {
     if (!shape) return;
-    if (how === 'sub' && !A.ops.length) { hint('Zum Abziehen erst etwas auswählen.', true); return; }
+    if (how === 'sub' && !A.ops.length) { hint('Erst etwas auswählen.', true); return; }
     const op = Object.assign({op: how === 'sub' ? 'sub' : 'add'}, shape);
     if (how === 'add' || how === 'sub') A.ops.push(op); else A.ops = [op];
     if (A.ops.length > 16) A.ops.splice(0, A.ops.length - 16);
@@ -208,13 +208,12 @@
   }
 
   // ---------- Werkzeugleiste auf der Karte ----------
-  const TOOLS = [['pan', 'Bewegen', 'V', 'Karte verschieben; Klick auf eine Maschine zeigt Details, Doppelklick auf eine Insel wählt sie aus'],
-    ['rect', 'Rechteck', 'R', 'Rechteck aufziehen'], ['lasso', 'Lasso', 'L', 'Umriss frei ziehen'], ['island', 'Insel', 'I', 'Insel anklicken']];
-  const HOW = [['new', 'Neu', 'Neue Auswahl ersetzt die alte'], ['add', '+', 'Zur Auswahl hinzufügen (oder Umschalt halten)'], ['sub', '−', 'Von der Auswahl abziehen (oder Alt halten)']];
+  const TOOLS = [['pan', 'Bewegen', 'V', 'Bewegen'], ['rect', 'Rechteck', 'R', 'Rechteck'], ['lasso', 'Lasso', 'L', 'Lasso'], ['island', 'Insel', 'I', 'Insel']];
+  const HOW = [['new', 'Neu', 'Neue Auswahl'], ['add', '+', 'Hinzufügen (Umschalt)'], ['sub', '−', 'Abziehen (Alt)']];
   const HINT = {
-    rect: 'Rechteck ziehen · Umschalt fügt hinzu · Alt zieht ab · Esc zurück',
-    lasso: 'Umriss frei ziehen · Umschalt fügt hinzu · Alt zieht ab · Esc zurück',
-    island: 'Insel anklicken · Umschalt fügt hinzu · Alt zieht ab · Ziehen verschiebt · Esc zurück'
+    rect: 'Ziehen · Umschalt + · Alt − · Esc',
+    lasso: 'Umriss ziehen · Umschalt + · Alt − · Esc',
+    island: 'Insel anklicken · Umschalt + · Alt − · Esc'
   };
   let UI = null;
   function attach(el, st) {
@@ -239,7 +238,7 @@
       return b;
     });
     const seg3 = mk('div', 'seg');
-    const clr = btn('', null, clear, 'Auswahl aufheben (Entf)');
+    const clr = btn('', null, clear, 'Aufheben (Entf)');
     clr.append(icon('x'), mk('span', 'tl', 'Auswahl'));
     seg3.append(clr);
     bar.append(seg1, seg2, seg3);
@@ -337,7 +336,7 @@
     const sameN = D.mach.filter((q) => sameKey(q) === sameKey(m)).length;
     if (sameN > 1) {
       const sb = btn('gw-btn', 'Alle ' + sameN + ' zeigen', () => { A.same = A.same ? null : sameKey(m); sb.setAttribute('aria-pressed', String(!!A.same)); sb.classList.toggle('on', !!A.same); mapReq(); },
-        'Alle Maschinen mit diesem Rezept auf der Karte markieren');
+        'Gleiches Rezept markieren');
       sb.setAttribute('aria-pressed', String(!!A.same));
       sb.classList.toggle('on', !!A.same);
       acts.append(sb);
@@ -385,7 +384,7 @@
     data();
     if (A.tool === 'island') {
       const id = islandFrom(h);
-      if (id) commit(islandOp(id), howOf(ev)); else hint('Hier steht keine Insel. Klickt näher an Maschinen.', true);
+      if (id) commit(islandOp(id), howOf(ev)); else hint('Keine Insel hier.', true);
       return;
     }
     if (A.tool !== 'pan') return;
@@ -415,7 +414,7 @@
     if (m.k !== 'extract') parts.push('läuft ' + Math.round(100 * m.p) + ' %');
     if (m.gen) parts.push('+' + mw(m.gen)); else if (m.mw) parts.push(mw(m.mw));
     if (m.i) parts.push('Insel ' + m.i);
-    return {title: o.label, sub: parts.join(' · ') + (A.tool === 'pan' ? ' · Klick für Details' : '')};
+    return {title: o.label, sub: parts.join(' · ')};
   }
   function hl() {
     if (A.rowHl) return A.rowHl;
@@ -493,13 +492,14 @@
     }
     if (!A.ops.length) {
       if (bar.childElementCount) el.append(bar);
-      const p = mk('div', 'gw-aempty');
-      const line = (ic, txt) => { const d = mk('div', 'ln'); d.append(icon(ic), mk('span', null, txt)); p.append(d); };
-      p.append(mk('p', 'note', 'Wählt auf der Karte etwas aus, dann steht hier, was hineingeht, was herauskommt und welche Maschinen dort arbeiten. Die Werkzeuge sind oben links in der Karte:'));
-      line('rect', 'Rechteck (R): Bereich aufziehen. Geht auch jederzeit mit Umschalt+Ziehen.');
-      line('lasso', 'Lasso (L): Umriss frei ziehen, gut für schräge oder verwinkelte Fabriken.');
-      line('island', 'Insel (I): Insel anklicken. Oder im Bewegen-Modus die Insel doppelklicken.');
-      p.append(mk('p', 'note', 'Umschalt fügt hinzu, Alt zieht ab, Strg+Z nimmt den letzten Schritt zurück.'));
+      const p = mk('p', 'note gw-aempty');
+      p.append('Auswählen mit ');
+      [['rect', 'Rechteck'], ['lasso', 'Lasso'], ['island', 'Insel']].forEach(([ic, t], i) => {
+        const k = mk('span', 'gw-aico');
+        k.append(icon(ic), document.createTextNode(t));
+        p.append(i ? (i === 2 ? ' oder ' : ', ') : '', k);
+      });
+      p.append(gwInfo('Werkzeuge oben links in der Karte. Doppelklick wählt eine Insel. Umschalt fügt hinzu, Alt zieht ab, Strg+Z nimmt zurück, Entf hebt auf. Hier steht dann, was hineingeht, was herauskommt und welche Maschinen dort arbeiten.'));
       el.append(p);
       return;
     }
@@ -523,8 +523,8 @@
       acts.append(inp, btn('gw-btn', 'Merken', ok));
       focusMe = inp;
     } else {
-      acts.append(btn('gw-btn', 'Hinzoomen', () => fitTo(extent(A.ops)), 'Karte auf die Auswahl zoomen'));
-      acts.append(btn('gw-btn', 'Merken …', () => { naming = true; dash.draw('areastats'); }, 'Mit Namen merken; rechnet bei jedem Autosave neu'));
+      acts.append(btn('gw-btn', 'Hinzoomen', () => fitTo(extent(A.ops))));
+      acts.append(btn('gw-btn', 'Merken …', () => { naming = true; dash.draw('areastats'); }, 'Mit Namen merken'));
       acts.append(btn('gw-btn', 'Aufheben', clear, 'Auswahl aufheben (Entf)'));
     }
     head.append(acts);
@@ -556,13 +556,13 @@
     el.append(chips);
     if (!S.M.length) { el.append(mk('p', 'note', 'In dieser Auswahl steht keine Maschine.')); return; }
     const cols = mk('div', 'gw-acols');
-    cols.append(itemList('Geht hinaus (Überschuss)', S.out, '+', 'out', 'Nichts bleibt übrig: alles wird in der Auswahl verbraucht.'));
-    const inCol = itemList('Muss hinein (Bedarf)', S.need, '−', 'in', S.raw.length ? 'Nur Rohstoffe, siehe darunter.' : 'Die Auswahl braucht nichts von außen.');
+    cols.append(itemList('Geht hinaus (Überschuss)', S.out, '+', 'out', 'Nichts übrig.'));
+    const inCol = itemList('Muss hinein (Bedarf)', S.need, '−', 'in', S.raw.length ? 'Nur Rohstoffe.' : 'Nichts.');
     if (S.raw.length) inCol.append(itemList('davon Rohstoffe', S.raw, '−', 'raw', ''));
     cols.append(inCol);
     cols.append(itemList('Bleibt drin (Zwischenprodukte)', S.inner, '', 'inner', 'Keine Zwischenprodukte.'));
     el.append(cols);
-    if (S.ext) el.append(mk('p', 'note', S.ext + (S.ext === 1 ? ' Miner oder Pumpe fördert' : ' Miner und Pumpen fördern') + ' in der Auswahl. Ihre Fördermenge steht nicht im Spielstand, deshalb zählen die Rohstoffe oben als Bedarf, auch wenn sie vor Ort gefördert werden.'));
+    if (S.ext) el.append(gwNote(S.ext + (S.ext === 1 ? ' Miner/Pumpe: Fördermenge unbekannt.' : ' Miner/Pumpen: Fördermenge unbekannt.'), 'Die Fördermenge steht nicht im Spielstand. Deshalb zählen Rohstoffe als Bedarf, auch wenn sie vor Ort gefördert werden.'));
     // Maschinen: Zeigen markiert sie auf der Karte, Klick zoomt hin
     const tw = mk('div', 'tw');
     const tb = mk('table', 'stack-md gw-amach');
@@ -574,7 +574,7 @@
     S.groups.forEach((g) => {
       const tr = mk('tr');
       tr.tabIndex = 0;
-      tr.title = 'Zeigen markiert sie auf der Karte, Klick zoomt hin';
+      tr.title = 'Klick zoomt hin';
       const rc = mk('td', null, g.recipe || (g.k === 'extract' ? 'Förderung' : g.k === 'power' ? 'Kraftwerk' : '–'));
       if (g.item) rc.dataset.item = g.item;
       tr.append(mk('td', null, g.b), rc, mk('td', 'r', gwFmt(g.n)), mk('td', 'r', Math.round(100 * g.c / g.n) + ' %'),
@@ -599,8 +599,9 @@
     });
     tb.append(th, body);
     tw.append(tb);
-    el.append(mk('h3', null, 'Maschinen in der Auswahl'), tw,
-      mk('p', 'note', 'Mengen sind Soll-Werte bei eingestellter Taktung und Somersloops, wie im Rest der App. „läuft Ø“ ist die Produktivität beim Speichern.'));
+    const h3 = mk('h3', null, 'Maschinen in der Auswahl ');
+    h3.append(gwInfo('Soll-Werte bei eingestelltem Takt und Somersloops. „läuft Ø“ = Produktivität beim Speichern. Zeigen auf eine Zeile markiert die Maschinen auf der Karte.'));
+    el.append(h3, tw);
   });
 
   // ---------- Tastatur, nur wenn die Karte zu sehen ist ----------

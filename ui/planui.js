@@ -416,7 +416,7 @@
       row.append(c.wrap, num, mk('span', 'lbl', liquid ? 'm³/min' : '/min'), st, del);
       return row;
     }));
-    if (!list.length) box.append(mk('span', 'lbl', 'Keine. Mit „+ Endprodukt“ plant ihr mehrere Waren in einer Fabrik; gemeinsame Zwischenprodukte werden zusammengelegt.'));
+    if (!list.length) box.append(mk('span', 'lbl', 'Keine.'));
     if (focusMore >= 0) {
       const inp = box.querySelectorAll('.gw-combo-in')[focusMore];
       focusMore = -1;
@@ -476,8 +476,8 @@
     }));
     if (!list.length) {
       box.append(mk('span', 'lbl', dash.params().planMode === 'input'
-        ? 'Legt mit „+ Eingang“ fest, was ihr anliefern könnt, zum Beispiel 1.800 m³ Crude Oil.'
-        : 'Keine. Alles wird aus Rohstoffen hergestellt. Unter „Abgleich mit eurem Spielstand“ lassen sich Überschüsse eurer Fabrik übernehmen.'));
+        ? 'Mit „+ Eingang“ festlegen, z. B. 1.800 m³ Crude Oil.'
+        : 'Keine, alles aus Rohstoffen.'));
     }
   });
 
@@ -523,10 +523,10 @@
     }
     const fixedNames = outs.slice(1).map((o) => o.item).join(', ');
     let subTxt = t.mode === 'input'
-      ? (t.limitBy ? 'Das Maximum mit euren Eingängen' + (fixedNames ? ', nachdem die festen Mengen für ' + fixedNames + ' abgezogen sind' : '') + ', begrenzt durch ' + t.limitBy + '.'
+      ? (t.limitBy ? 'Maximum, begrenzt durch ' + t.limitBy + (fixedNames ? ' (nach ' + fixedNames + ')' : '') + '.'
         : 'Keiner eurer Eingänge wird für ' + out.item + ' gebraucht.')
-      : (outs.length > 1 ? 'Eure Zielmengen, in einer Fabrik.' : 'Eure Zielmenge.');
-    if (t.unused) { const un = t.unused.split(', '); subTxt += un.length > 5 ? ' ' + un.length + ' eurer Eingänge werden dafür nicht gebraucht.' : ' Nicht gebraucht: ' + t.unused + '.'; }
+      : (outs.length > 1 ? 'In einer Fabrik.' : '');
+    if (t.unused) { const un = t.unused.split(', '); subTxt += un.length > 5 ? ' ' + un.length + ' Eingänge ungenutzt.' : ' Ungenutzt: ' + t.unused + '.'; }
     const chips = mk('div', 'gw-chips');
     const chip = (v, l, title) => {
       const c = mk('span', 'gw-chip');
@@ -546,7 +546,8 @@
     if (t.sinkPts) chip(fmt(t.sinkPts), 'Sink-Punkte/min', 'Wert der Ausgabe im AWESOME Sink');
     box.replaceChildren(main);
     if (moreLine) box.append(moreLine);
-    box.append(mk('div', 'gw-res-sub', subTxt), chips);
+    if (subTxt.trim()) box.append(mk('div', 'gw-res-sub', subTxt.trim()));
+    box.append(chips);
     if (back) {
       const b0 = mk('button', 'gw-btn gw-btn-s gw-back', '← zurück zum Plan für ' + back.label);
       b0.type = 'button';
@@ -638,7 +639,7 @@
     if (r.status === 'loading') return;
     box.classList.remove('dash-skeleton');
     if (r.status !== 'ok') { box.replaceChildren(mk('span', 'lbl', '—')); return; }
-    if (!r.data.length) { box.replaceChildren(mk('span', 'lbl', 'Tragt oben Eingänge ein, dann steht hier, was ihr sonst daraus machen könnt.')); return; }
+    if (!r.data.length) { box.replaceChildren(mk('span', 'lbl', 'Erst Eingänge eintragen.')); return; }
     const cur = dash.params().planItem;
     const card = (z) => {
       const c = mk('div', 'gw-cmpo' + (z.itemId === cur ? ' cur' : ''));
@@ -674,8 +675,8 @@
       t.addEventListener('click', () => { suggAll = !suggAll; dash.draw('plansugg'); });
       box.append(t);
     }
-    box.append(mk('p', 'note', 'Sortiert nach AWESOME-Sink-Wert pro Minute, als grobes Maß für den Wert. Gerechnet mit euren Rezepten und Einstellungen; Nebenprodukte zählen nicht mit'
-      + ((dash.params().planMore || []).length ? ', die festen weiteren Endprodukte sind schon abgezogen' : '') + '. „planen“ setzt die Ware als erstes Endprodukt, oben führt „zurück“ wieder hierher.'));
+    box.append(gwNote('Nach Sink-Wert sortiert.', 'AWESOME-Sink-Wert pro Minute als grobes Maß. Mit euren Rezepten und Einstellungen; Nebenprodukte zählen nicht'
+      + ((dash.params().planMore || []).length ? ', weitere Endprodukte sind schon abgezogen' : '') + '. „planen“ setzt die Ware als erstes Endprodukt, „zurück“ führt hierher.'));
   });
 
   // ---------- Legende ----------
@@ -796,7 +797,7 @@
       const act = mk('button', 'gw-btn gw-btn-s', 'So planen');
       act.type = 'button';
       act.setAttribute('aria-label', z.r.name + ' als neuen Plan öffnen');
-      if (!z.r.unlocked && !p.planLocked) { act.disabled = true; act.title = 'Erst freischalten oder oben „gesperrte Rezepte erlauben“ setzen'; }
+      if (!z.r.unlocked && !p.planLocked) { act.disabled = true; act.title = 'Gesperrt'; }
       act.addEventListener('click', () => {
         const pick = (p.planPick || []).filter((v) => !String(v).startsWith(z.main + '=')).concat([z.main + '=' + z.r.id]);
         openPlan({planItem: z.main, planMode: 'input', planInputs: [bp.itemId + '=' + Math.round(bp.rate * 100) / 100], planPick: pick, planMore: []});
@@ -811,8 +812,8 @@
     });
     box.append(grid);
     if (!ideas.length && !(bp.sink > 0 && !bp.liquid)) box.append(mk('p', 'note', 'Kein Rezept verarbeitet diese Ware weiter. Bleibt nur Lagern.'));
-    box.append(mk('p', 'note', (bp.liquid ? 'Flüssigkeiten dürfen nur verpackt in den Sink. ' : '') + (ideas.length > 5 ? 'Es gibt noch ' + (ideas.length - 5) + ' weitere Rezepte. ' : '')
-      + 'Mengen bei 100 % Takt. „So planen“ öffnet einen neuen Plan mit dem Nebenprodukt als Eingang; oben führt „zurück“ wieder zu diesem Plan.'));
+    box.append(gwNote((ideas.length > 5 ? (ideas.length - 5) + ' weitere Rezepte.' : ''), (bp.liquid ? 'Flüssigkeiten nur verpackt in den Sink. ' : '')
+      + 'Mengen bei 100 % Takt. „So planen“ öffnet einen Plan mit dem Nebenprodukt als Eingang, „zurück“ führt hierher.'));
   };
 
   // ---------- Seitenleiste: Details und Rezeptvergleich ----------
@@ -828,7 +829,7 @@
     box.classList.toggle('mini', !s && !bp);
     if (bp) { bypDetail(box, bp); return; }
     if (!s) {
-      box.replaceChildren(mk('span', null, steps.length ? 'Klickt auf einen Block für Details und Rezeptvergleich, auf ein Nebenprodukt für Vorschläge.' : 'Noch kein Fertigungsschritt.'));
+      box.replaceChildren(mk('span', null, steps.length ? 'Block anklicken für Details.' : 'Noch kein Fertigungsschritt.'));
       return;
     }
     const head = mk('div', 'gw-phead');
@@ -902,7 +903,7 @@
           const act = mk('button', 'gw-btn gw-btn-s', 'nutzen');
           act.type = 'button';
           act.setAttribute('aria-label', z.o.name + ' nutzen');
-          if (!z.o.unlocked && !p.planLocked) { act.disabled = true; act.title = 'Erst freischalten oder oben „gesperrte Rezepte erlauben“ setzen'; }
+          if (!z.o.unlocked && !p.planLocked) { act.disabled = true; act.title = 'Gesperrt'; }
           act.addEventListener('click', () => {
             const cur = (dash.params().planPick || []).filter((v) => !String(v).startsWith(s.itemId + '='));
             cur.push(s.itemId + '=' + z.o.id);
@@ -918,8 +919,8 @@
         card.append(top, stats);
         grid.append(card);
       });
-      box.append(grid, mk('p', 'note', (inMode ? 'Ausgabe mit euren Eingängen. ' : 'Rohstoffe als gewichtete Punkte pro Minute für den ganzen Plan; seltene Erze zählen mehr, 1 Punkt = 1 Eisenerz. ')
-        + 'Maschinen und Strom gelten ebenfalls für den ganzen Plan. Grün ist jeweils der beste Wert.'));
+      box.append(grid, gwNote('Grün = bester Wert.', (inMode ? 'Ausgabe mit euren Eingängen. ' : 'Rohstoffe als gewichtete Punkte pro Minute; seltene Erze zählen mehr, 1 Punkt = 1 Eisenerz. ')
+        + 'Alle Werte für den ganzen Plan.'));
     }
   });
 

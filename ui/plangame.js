@@ -39,7 +39,7 @@
     if (inMode) {
       const goalIds = new Set(planRows('out').map((o) => o.itemId));
       const all = surplusList().filter(([id]) => !ins.has(id) && !goalIds.has(id));
-      bar.append(mk('span', null, all.length ? 'Eure Fabrik hat ' + all.length + ' Überschüsse. Als Eingänge eingetragen zeigt „Was eure Eingänge sonst hergeben“, was ihr nur aus Resten bauen könnt.' : 'Alle Überschüsse eurer Fabrik sind schon eingetragen.'));
+      bar.append(mk('span', null, all.length ? all.length + ' Überschüsse nutzbar.' : 'Alle Überschüsse sind eingetragen.'));
       if (all.length) {
         const a = mk('button', 'gw-btn', 'Alle ' + all.length + ' Überschüsse als Eingänge');
         a.type = 'button';
@@ -59,7 +59,7 @@
     }
     box.append(bar);
     const rows = gameRows().sort((a, c) => (a.role === 'Endprodukt' ? 0 : 1) - (c.role === 'Endprodukt' ? 0 : 1) || Math.abs((c.b || {}).net || 0) - Math.abs((a.b || {}).net || 0));
-    if (!rows.length) { box.append(mk('p', 'note', 'Keine Ware aus diesem Plan kommt in eurer Fabrik oder eurem Lager vor.')); return; }
+    if (!rows.length) { box.append(mk('p', 'note', 'Nichts davon in eurer Fabrik oder im Lager.')); return; }
     const tw = mk('div', 'tw');
     const tbl = mk('table', 'gw-gametbl stack-md');
     const head = mk('tr');
@@ -87,8 +87,8 @@
     });
     tbl.append(thead, tb);
     tw.append(tbl);
-    box.append(tw, mk('p', 'note', 'Soll-Werte eurer Fabrik beim Speichern, bei eingestellter Taktung. Bilanz = hergestellt minus verbraucht. „Reicht“ heißt: so lange deckt das Lager allein den Bedarf dieses Plans. '
-      + (inMode ? 'Im Modus „Eingänge → Maximum“ begrenzen eingetragene Überschüsse die Menge.' : 'Eingetragene Überschüsse nutzt der Plan zuerst; was fehlt, stellt er selbst her.')));
+    box.append(tw, gwNote('', 'Soll-Werte eurer Fabrik beim Speichern, bei eingestelltem Takt. Bilanz = hergestellt minus verbraucht. „Reicht“ = so lange deckt das Lager allein den Bedarf des Plans. '
+      + (inMode ? 'Eingetragene Überschüsse begrenzen die Menge.' : 'Eingetragene Überschüsse nutzt der Plan zuerst, den Rest stellt er her.'), 'Wie gerechnet?'));
   });
 
   // ---------- Defizite der Fabrik: direkt planen ----------
@@ -107,10 +107,10 @@
     const idleN = (id) => (idleBy.get(id) || []).reduce((a, x) => a + x.idle, 0);
     const def = b.data.filter((r) => !r.raw && r.itemId && r.net <= -0.5).sort((a, c) => (idleN(c.itemId) - idleN(a.itemId)) || (a.net - c.net));
     const f1 = (v) => gwFmt(v, Math.abs(v - Math.round(v)) < 1e-9 ? 0 : 1);
-    if (!def.length) { box.replaceChildren(mk('p', 'note', 'Keine Ware wird mehr verbraucht als hergestellt.')); return; }
+    if (!def.length) { box.replaceChildren(mk('p', 'note', 'Keine Defizite.')); return; }
     const goal = (r) => [r.itemId, Math.ceil(-r.net * 10) / 10];
     const bar = mk('div', 'gw-gamebar');
-    bar.append(mk('span', null, def.length + ' Waren werden laut Soll mehr verbraucht als hergestellt. Ein gemeinsamer Plan legt gleiche Zwischenprodukte zusammen.'));
+    bar.append(mk('span', null, def.length + ' Defizite.'));
     const all = mk('button', 'gw-btn', 'Ein Plan für alle ' + def.length + ' Defizite');
     all.type = 'button';
     all.addEventListener('click', () => planFor(def.map(goal)));
@@ -144,7 +144,7 @@
       t.addEventListener('click', () => { defAll = !defAll; dash.draw('deficits'); });
       box.append(t);
     }
-    box.append(mk('p', 'note', 'Zuerst die Waren, wegen denen Maschinen stehen. „planen“ öffnet den Produktionsplaner mit der fehlenden Menge als Ziel. Überschüsse eurer Fabrik, die der Plan brauchen kann, werden als Eingänge eingetragen und zuerst genutzt. Oben im Planer führt „zurück“ zum vorherigen Plan.'));
+    box.append(gwNote('', 'Zuerst die Waren, wegen denen Maschinen stehen. „planen“ öffnet den Planer mit der fehlenden Menge als Ziel und trägt passende Überschüsse als Eingänge ein. „zurück“ oben im Planer führt hierher.', 'So funktioniert „planen“'));
   });
 
 })();

@@ -152,7 +152,7 @@
     mount: (el) => {
       el.replaceChildren();
       if (webOnly) {
-        el.append(mk('p', 'note', 'Live-Daten gibt es nur in der Desktop-App: Aus dem Browser heraus darf diese Seite den Mod-Server auf eurem Rechner nicht abfragen.'));
+        el.append(gwNote('Nur in der Desktop-App.', 'Aus dem Browser darf diese Seite den Mod-Server auf eurem Rechner nicht abfragen.'));
         return {};
       }
       const row = mk('div', 'gw-lrow');
@@ -282,7 +282,7 @@
       q.placeholder = 'Ware suchen';
       q.setAttribute('aria-label', 'Ware suchen');
       q.addEventListener('input', () => { prodFilter = q.value.trim().toLowerCase(); dash.draw('liveprod'); });
-      tools.append(q, mk('span', 'lbl', 'Zuerst die Waren, bei denen Verbraucher gerade zu wenig bekommen.'));
+      tools.append(q, mk('span', 'lbl', 'Unterversorgte zuerst'));
       const tw = mk('div', 'tw');
       const tb = mk('table', 'stack-md');
       const th = mk('thead');
