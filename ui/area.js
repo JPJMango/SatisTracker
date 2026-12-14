@@ -5,7 +5,7 @@
   if (!window.dash) return;
   const KEY = 'gw-area-v1';
   const MACH = new Set(['prod', 'extract', 'power']);
-  const A = {tool: 'pan', how: 'new', ops: [], saved: [], card: null, same: null, rowHl: null};
+  const A = {tool: 'pan', how: 'new', ops: [], saved: [], card: null, same: null, rowHl: null, mark: null};
   const okOp = (o) => o && (o.op === 'add' || o.op === 'sub') && (
     (o.t === 'rect' && Array.isArray(o.b) && o.b.length === 4 && o.b.every(Number.isFinite)) ||
     ((o.t === 'poly' || o.t === 'island') && Array.isArray(o.pts) && o.pts.length >= 3));
@@ -419,7 +419,20 @@
   function hl() {
     if (A.rowHl) return A.rowHl;
     if (A.same) return data().mach.filter((m) => sameKey(m) === A.same);
-    return null;
+    return A.mark;
+  }
+  // Von außen markieren (z. B. aus dem Wiki): Ringe um die Maschinen und hinzoomen; Esc hebt auf
+  function markList(list, label, tries) {
+    A.mark = list && list.length ? list : null;
+    const m = map();
+    if (A.mark && (!m || !m.W || !UI)) { if ((tries || 0) < 20) setTimeout(() => markList(list, label, (tries || 0) + 1), 100); return; }
+    if (A.mark) {
+      let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+      A.mark.forEach((q) => { a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); d = Math.max(d, q.y); });
+      fitTo([a, b, c, d], 80);
+      hint((label ? label + ': ' : '') + A.mark.length + ' markiert · Esc hebt auf', true);
+    }
+    mapReq();
   }
   function summary() {
     if (!A.ops.length || !rows('machines').length) return '';
@@ -431,7 +444,7 @@
   }
 
   window.gwArea = {
-    tool: () => A.tool, how: () => A.how, ops: () => A.ops, hl, summary, describe, click, dbl, attach,
+    tool: () => A.tool, how: () => A.how, ops: () => A.ops, hl, summary, describe, click, dbl, attach, mark: markList,
     commit, clear, undo, setTool,
     after: placeCard,
     inside: (x, y, m) => inside(x, y, m),
@@ -616,7 +629,7 @@
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const k = ev.key.toLowerCase();
     if (k === 'escape') {
-      if (A.card) closeCard(); else if (A.tool !== 'pan') setTool('pan'); else return;
+      if (A.card) closeCard(); else if (A.mark) { A.mark = null; mapReq(); syncTools(); } else if (A.tool !== 'pan') setTool('pan'); else return;
       ev.preventDefault();
     } else if (k === 'delete') {
       if (A.ops.length) { ev.preventDefault(); clear(); }

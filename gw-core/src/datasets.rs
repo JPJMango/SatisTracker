@@ -1087,6 +1087,7 @@ pub fn build(w: &World, g: &Game) -> Built {
             "sink": if liq { 0 } else { it["sinkPoints"].as_f64().unwrap_or(0.0) as i64 }}));
     }
     out.insert("items".into(), Value::Array(irows));
+    out.insert("wiki".into(), wiki(g));
     Built { datasets: out }
 }
 
@@ -1135,4 +1136,173 @@ mod tests {
         assert_eq!(g.iname("Desc_IronPlate_C"), "Iron Plate");
         assert_eq!(g.bname("Build_SmelterMk1_C"), "Smelter");
     }
+}
+
+// ---------- Wiki: Spieldaten zum Nachschlagen (fest, ohne Spielstand) ----------
+
+/// Zahl hinter einem Stichwort in einer Beschreibung, z. B. „Capacity: 300 m³“ → 300
+fn num_after(text: &str, key: &str) -> Option<f64> {
+    let i = text.find(key)? + key.len();
+    let digits: String = text[i..].chars().skip_while(|c| c.is_whitespace()).take_while(|c| c.is_ascii_digit() || *c == ',' || *c == '.').collect();
+    digits.replace(',', "").parse().ok()
+}
+
+/// Waren, Rezepte, Gebäude, Freischaltungen und Kosten für das Wiki. Einmal berechnet, dann zwischengespeichert.
+pub fn wiki(g: &Game) -> Value {
+    static W: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    W.get_or_init(|| wiki_build(g)).clone()
+}
+
+fn wiki_build(g: &Game) -> Value {
+    let items = g.items();
+    let blds = g.buildings();
+    let schem = g.schematics();
+    // Freischaltung je Rezept: die naheliegendste Quelle zuerst (HUB, Meilenstein, MAM, Festplatte, Shop)
+    let rank = |t: &str| match t { "EST_Tutorial" => 0, "EST_Milestone" => 1, "EST_MAM" => 2, "EST_Alternate" | "EST_HardDrive" => 3, "EST_ResourceSink" => 4, _ => 5 };
+    let mut unlock: HashMap<String, (i32, Value)> = HashMap::new();
+    for s_ in schem.values() {
+        let t = s(&s_["type"]);
+        let label = match t {
+            "EST_Tutorial" => s(&s_["name"]).to_string(),
+            "EST_Milestone" => format!("Tier {} · {}", s_["tier"].as_i64().unwrap_or(0), s(&s_["name"])),
+            "EST_MAM" => format!("MAM · {}", s(&s_["name"])),
+            "EST_Alternate" | "EST_HardDrive" => "Festplatte".to_string(),
+            "EST_ResourceSink" => "AWESOME Shop".to_string(),
+            _ => s(&s_["name"]).to_string(),
+        };
+        if let Some(rs) = s_["unlock"]["recipes"].as_array() {
+            for r in rs {
+                let k = s(r).to_string();
+                let rk = rank(t);
+                if unlock.get(&k).map(|(o, _)| rk < *o).unwrap_or(true) {
+                    unlock.insert(k, (rk, json!(label)));
+                }
+            }
+        }
+    }
+    let pairs = |v: &Value| -> Vec<Value> { amounts(v).into_iter().map(|(i, a)| json!([i, rn(a, 4)])).collect() };
+    // Rezepte für Waren (Maschine oder Werkbank) und Baukosten der Gebäude
+    let mut recs = vec![];
+    let mut cost: HashMap<String, Vec<Value>> = HashMap::new();
+    let mut machines: HashSet<String> = HashSet::new();
+    for (k, r) in g.recipes() {
+        if r["forBuilding"].as_bool() == Some(true) {
+            if let Some(p) = r["products"][0]["item"].as_str() {
+                cost.entry(p.to_string()).or_insert_with(|| pairs(&r["ingredients"]));
+            }
+            continue;
+        }
+        let outs = amounts(&r["products"]);
+        if outs.is_empty() || !outs.iter().all(|(i, _)| items.contains_key(i)) {
+            continue;
+        }
+        let m = r["producedIn"].as_array().and_then(|a| a.iter().filter_map(|x| x.as_str()).find(|x| blds.contains_key(*x))).map(|x| x.to_string());
+        if let Some(m) = &m {
+            machines.insert(m.clone());
+        }
+        if m.is_none() && r["inHand"].as_bool() != Some(true) {
+            continue;
+        }
+        let mut v = json!({"id": k, "name": s(&r["name"]), "alt": r["alternate"].as_bool().unwrap_or(false), "time": num(&r["time"]),
+            "ins": pairs(&r["ingredients"]), "outs": pairs(&r["products"]), "m": m, "hand": r["inHand"].as_bool().unwrap_or(false)});
+        if r["isVariablePower"].as_bool() == Some(true) {
+            v["vp"] = json!([num(&r["minPower"]), num(&r["maxPower"])]);
+        }
+        if let Some((_, u)) = unlock.get(k) {
+            v["u"] = u.clone();
+        }
+        recs.push(v);
+    }
+    // Gebäude: alles, was man in der Liste sucht; Fundamente, Wände und Deko bleiben draußen
+    let gens = g.generators();
+    let miners = g.tab("miners");
+    let kind = |k: &str, name: &str| -> &'static str {
+        let has = |xs: &[&str]| xs.iter().any(|x| k.contains(x));
+        if machines.contains(k) {
+            "machine"
+        } else if gens.contains_key(k) || name.contains("Generator") || k.contains("PowerStorage") {
+            "power"
+        } else if miners.contains_key(k) || has(&["WaterPump", "FrackingSmasher", "FrackingExtractor"]) {
+            "extract"
+        } else if has(&["Storage", "CentralStorage", "PipeStorageTank", "IndustrialTank"]) {
+            "storage"
+        } else if has(&["ConveyorBelt", "ConveyorLift", "ConveyorAttachment", "Pipeline", "PipeHyper", "Hypertube", "Train", "RailroadTrack", "Freight", "Drone", "Truck", "PowerLine", "PowerPole", "PowerSwitch", "Valve", "PipelinePump"]) {
+            "logistic"
+        } else if has(&["HubTerminal", "SpaceElevator", "Mam", "ResourceSink", "RadarTower", "Blueprint", "WorkBench", "Workshop", "PortableMiner", "LookoutTower", "JumpPad", "Ladder"]) {
+            "special"
+        } else {
+            "other"
+        }
+    };
+    let mut bl = vec![];
+    for (k, b) in blds {
+        let name = s(&b["name"]);
+        let kd = kind(k, name);
+        if kd == "other" || name.is_empty() {
+            continue;
+        }
+        let md = &b["metadata"];
+        let desc = s(&b["description"]);
+        let mut vals: Vec<Value> = vec![];
+        if let Some(n) = num_after(desc, "up to ") {
+            if k.contains("Conveyor") { vals.push(json!(["Durchsatz", format!("{} /min", gwnum(n))])); }
+        }
+        if let Some(n) = num_after(desc, "Capacity:") {
+            vals.push(json!(["Durchsatz", format!("{} m³/min", gwnum(n))]));
+        }
+        if let Some(n) = num_after(desc, "Head Lift:") {
+            vals.push(json!(["Förderhöhe", format!("{} m", gwnum(n))]));
+        }
+        let mut v = json!({"id": k, "name": name, "k": kd, "mw": num(&md["powerConsumption"]), "exp": num(&md["powerConsumptionExponent"]),
+            "cost": cost.get(k).cloned().unwrap_or_default()});
+        if !vals.is_empty() {
+            v["vals"] = Value::Array(vals);
+        }
+        let bk = k.replace("Desc_", "Recipe_");
+        if let Some((_, u)) = unlock.get(&bk) {
+            v["u"] = u.clone();
+        }
+        if let Some(gd) = gens.get(k) {
+            v["gen"] = json!({"mw": num(&gd["powerProduction"]), "fuels": gd["fuel"].clone(), "water": num(&gd["waterToPowerRatio"])});
+        }
+        if let Some(md_) = miners.get(k) {
+            let liq = md_["allowLiquids"].as_bool() == Some(true);
+            let per = num(&md_["itemsPerCycle"]) / if liq { 1000.0 } else { 1.0 } / num(&md_["extractCycleTime"]).max(1e-9) * 60.0;
+            v["ext"] = json!({"rate": rn(per, 2), "res": md_["allowedResources"].clone(), "purity": true});
+        } else if k == "Desc_WaterPump_C" {
+            v["ext"] = json!({"rate": 120.0, "res": ["Desc_Water_C"], "purity": false});
+        }
+        bl.push(v);
+    }
+    // Waren
+    let res = g.tab("resources");
+    let world: HashMap<&str, f64> = WORLD_LIMITS.iter().copied().collect();
+    let it: Vec<Value> = items.iter().map(|(k, i)| {
+        let liq = i["liquid"].as_bool().unwrap_or(false);
+        let mut v = json!({"id": k, "name": s(&i["name"]), "stack": i["stackSize"].clone(), "sink": if liq { 0 } else { i["sinkPoints"].as_i64().unwrap_or(0) },
+            "mj": num(&i["energyValue"]), "rad": num(&i["radioactiveDecay"]) > 0.0, "liquid": liq, "raw": res.contains_key(k)});
+        if let Some(w_) = world.get(k.as_str()) {
+            v["world"] = json!(w_);
+        }
+        v
+    }).collect();
+    // Kosten von HUB, Meilensteinen, MAM und Weltraumlift
+    let mut costs = vec![];
+    for s_ in schem.values() {
+        let t = s(&s_["type"]);
+        let label = match t {
+            "EST_Tutorial" => s(&s_["name"]).to_string(),
+            "EST_Milestone" => format!("Tier {} · {}", s_["tier"].as_i64().unwrap_or(0), s(&s_["name"])),
+            "EST_MAM" => format!("MAM · {}", s(&s_["name"])),
+            _ => continue,
+        };
+        let c = pairs(&s_["cost"]);
+        if !c.is_empty() {
+            costs.push(json!({"n": label, "c": c}));
+        }
+    }
+    for (p, name, need) in PHASES.iter() {
+        costs.push(json!({"n": format!("Weltraumlift Phase {p} · {name}"), "c": need.iter().map(|(i, a)| json!([i, a])).collect::<Vec<_>>()}));
+    }
+    json!([{"items": it, "recipes": recs, "buildings": bl, "costs": costs}])
 }

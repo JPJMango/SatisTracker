@@ -26,6 +26,14 @@ fn echter_spielstand() {
     let camel = |t: &str| !t.contains(' ') && t.chars().zip(t.chars().skip(1)).any(|(a, b)| a.is_lowercase() && b.is_uppercase());
     assert!(mach.iter().all(|m| !camel(m["b"].as_str().unwrap())));
     assert!(ds["mappoints"].as_array().unwrap().iter().all(|p| !camel(p["label"].as_str().unwrap_or(""))));
+    // Wiki: alle Waren, Rezepte mit Maschine, Gebäude mit Baukosten
+    let wk = &ds["wiki"][0];
+    assert_eq!(wk["items"].as_array().unwrap().len(), ds["items"].as_array().unwrap().len());
+    let rec = wk["recipes"].as_array().unwrap().iter().find(|r| r["id"] == "Recipe_IronPlate_C").unwrap();
+    assert_eq!(rec["m"], "Desc_ConstructorMk1_C");
+    let b = wk["buildings"].as_array().unwrap();
+    assert!(b.iter().any(|x| x["id"] == "Desc_MinerMk1_C" && x["ext"]["rate"].as_f64() == Some(60.0)));
+    assert!(b.iter().any(|x| x["id"] == "Desc_ConveyorBeltMk1_C" && !x["cost"].as_array().unwrap().is_empty()));
     // Sammelobjekte für die Route tragen eine Höhe
     assert!(ds["collect"].as_array().unwrap().iter().all(|c| c["z"].is_number()));
 }

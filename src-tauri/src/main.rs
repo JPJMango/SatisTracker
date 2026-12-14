@@ -270,6 +270,7 @@ fn main() {
         // Größe, Lage und Maximiert-Zustand des Hauptfensters merken (das Overlay merkt sich selbst)
         .plugin(tauri_plugin_window_state::Builder::new().with_denylist(&["overlay"]).build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState { watcher: Mutex::new(None) })
         .manage(frm::FrmState { base: Mutex::new(None) })

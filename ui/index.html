@@ -36,6 +36,7 @@
   <symbol id="gi-fortschritt" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-3 4.5 3 4.5H5"/></symbol>
   <symbol id="gi-sammeln" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l-2 6 5 12 5-12-2-6"/></symbol>
   <symbol id="gi-einstellungen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.3 3h3.4l.5 2.4 1.7.8 2.1-1.3 2.4 2.4-1.3 2.1.8 1.7 2.4.5v3.4l-2.4.5-.8 1.7 1.3 2.1-2.4 2.4-2.1-1.3-1.7.8-.5 2.4h-3.4l-.5-2.4-1.7-.8-2.1 1.3-2.4-2.4 1.3-2.1-.8-1.7L3 13.7v-3.4l2.4-.5.8-1.7-1.3-2.1 2.4-2.4 2.1 1.3 1.7-.8z"/></symbol>
+  <symbol id="gi-wiki" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5z"/><path d="M4 19.5A2 2 0 0 0 6 22h14v-3"/><path d="M9 7h7M9 11h5"/></symbol>
   <symbol id="gi-zu" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
 </svg>
 <div class="gw-shell">
@@ -58,6 +59,8 @@
   <div class="gw-navlbl">Welt</div>
   <a href="#fortschritt" data-nav="fortschritt"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-fortschritt"/></svg><span class="gw-navtxt">Fortschritt</span></a>
   <a href="#sammeln" data-nav="sammeln"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-sammeln"/></svg><span class="gw-navtxt">Sammelobjekte</span></a>
+  <div class="gw-navlbl">Nachschlagen</div>
+  <a href="#wiki" data-nav="wiki"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-wiki"/></svg><span class="gw-navtxt">Wiki</span></a>
   <div class="gw-navsp"></div>
   <a href="#einstellungen" data-nav="einstellungen"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><span class="gw-navtxt">Einstellungen</span></a>
   <button class="gw-navtoggle" type="button" aria-label="Navigation einklappen" aria-pressed="false"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-zu"/></svg><span class="gw-navtxt">Einklappen</span></button>
@@ -124,7 +127,7 @@
   <div class="gw-layers" role="group" aria-label="Ebenen">
     <fieldset class="gw-lgrp">
       <legend><label><input type="checkbox" class="gw-lgall"> Gebäude</label></legend>
-      <div class="gw-lgrid">
+      <div class="gw-lyrgrid">
         <label><input type="checkbox" class="gw-layer" value="prod" checked><span class="sw sym" data-c="prod"></span>Produktion</label>
         <label><input type="checkbox" class="gw-layer" value="extract" checked><span class="sw sym" data-c="extract"></span>Miner &amp; Pumpen</label>
         <label><input type="checkbox" class="gw-layer" value="power" checked><span class="sw sym" data-c="power"></span>Kraftwerke</label>
@@ -135,7 +138,7 @@
     </fieldset>
     <fieldset class="gw-lgrp">
       <legend><label><input type="checkbox" class="gw-lgall"> Wege</label></legend>
-      <div class="gw-lgrid">
+      <div class="gw-lyrgrid">
         <label><input type="checkbox" class="gw-layer" value="belt" checked><span class="sw ln" data-c="belt"></span>Förderbänder</label>
         <label><input type="checkbox" class="gw-layer" value="pipe" checked><span class="sw ln" data-c="pipe"></span>Rohre</label>
         <label><input type="checkbox" class="gw-layer" value="tube" checked><span class="sw ln" data-c="tube"></span>Hypertubes</label>
@@ -145,7 +148,7 @@
     </fieldset>
     <fieldset class="gw-lgrp">
       <legend><label><input type="checkbox" class="gw-lgall"> Welt</label><span data-info="Sammelobjekte: nur die, die noch in der Welt liegen."></span></legend>
-      <div class="gw-lgrid">
+      <div class="gw-lyrgrid">
         <label><input type="checkbox" class="gw-layer" value="player" checked><span class="sw sym" data-c="player"></span>Spieler</label>
         <label><input type="checkbox" class="gw-layer" value="crate" checked><span class="sw sym" data-c="crate"></span>Abbaukisten</label>
         <label><input type="checkbox" class="gw-layer" value="sloop"><span class="sw sym" data-c="sloop"></span>Somersloops</label>
@@ -376,6 +379,11 @@
 </div>
 </section>
 
+<section id="wiki" class="card gw-sec" hidden aria-labelledby="h-wiki">
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-wiki"/></svg><h2 id="h-wiki" tabindex="-1">Wiki</h2><span class="gw-sum">Waren und Gebäude mit allen Werten</span></div>
+<div class="sec gw-wiki" data-draw="wiki" data-source="wiki recipes balance storage machines"></div>
+</section>
+
 <section id="einstellungen" class="card gw-sec" hidden aria-labelledby="h-einstellungen">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Overlay, Icons, Updates, Tasten</span></div>
 <div class="sec gw-settings">
@@ -409,6 +417,7 @@
 <script src="icons.js"></script>
 <script src="logistik.js"></script>
 <script src="area.js"></script>
+<script src="wiki.js"></script>
 <script src="rechner.js"></script>
 <script src="settings.js"></script>
 <script src="komfort.js"></script>

@@ -18,5 +18,6 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
+tauri-plugin-opener = "2"
 # nur http zum lokalen Mod-Webserver, daher ohne TLS
 ureq = { version = "2", default-features = false }
