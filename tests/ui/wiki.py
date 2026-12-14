@@ -1,7 +1,8 @@
-"""Wiki: Seiten, Suche, Kategorien, Links, Zurück, Warennamen anderswo, Karte markieren. Bilder nach /tmp/w*.png"""
+"""Wiki: Seiten, Suche, Kategorien, Links, Zurück, Warennamen anderswo, Karte markieren. Bilder nach $GW_TEST_OUT bzw. Temp-Ordner (w*.png)"""
 import json, sys, time
-import os
+import os, tempfile
 BASE = os.environ.get('GW_TEST_URL', 'http://127.0.0.1:8765')
+OUT = os.environ.get('GW_TEST_OUT') or tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 
 theme = sys.argv[1] if len(sys.argv) > 1 else 'dark'
@@ -16,7 +17,7 @@ with sync_playwright() as p:
     pg.goto(BASE + '/index.html#wiki'); pg.evaluate("localStorage.clear()"); pg.reload()
     pg.wait_for_function("() => document.querySelector('#wiki .gw-wpage h3')", timeout=20000)
     time.sleep(0.5)
-    pg.screenshot(path='/tmp/w1_ore.png')
+    pg.screenshot(path=os.path.join(OUT, 'w1_ore.png'))
     out['ore'] = pg.evaluate("() => ({title: document.querySelector('.gw-wtitle').textContent, secs: [...document.querySelectorAll('.gw-wsec h3')].map(h => h.textContent), lead: document.querySelector('.gw-wlead') && document.querySelector('.gw-wlead').textContent, list: document.querySelectorAll('.gw-wli').length})")
     pg.fill('.gw-wsearch', 'steel'); time.sleep(0.2)
     out['suche'] = pg.evaluate("() => [...document.querySelectorAll('.gw-wli')].map(e => e.textContent)")
@@ -26,12 +27,12 @@ with sync_playwright() as p:
     out['link'] = pg.text_content('.gw-wtitle')
     pg.click('.gw-wback'); time.sleep(0.3)
     out['zurueck'] = pg.text_content('.gw-wtitle')
-    pg.screenshot(path='/tmp/w2_steel.png')
+    pg.screenshot(path=os.path.join(OUT, 'w2_steel.png'))
     pg.fill('.gw-wsearch', '')
     pg.click('.gw-wcats .gw-chip:has-text("Strom")'); time.sleep(0.2)
     pg.click('.gw-wli:has-text("Coal-Powered")'); time.sleep(0.3)
     out['kraftwerk'] = pg.evaluate("() => ({title: document.querySelector('.gw-wtitle').textContent, pills: [...document.querySelectorAll('.gw-wpills .pill')].map(e => e.textContent), lead: (document.querySelector('.gw-wlead') || {}).textContent})")
-    pg.screenshot(path='/tmp/w3_coal.png')
+    pg.screenshot(path=os.path.join(OUT, 'w3_coal.png'))
     pg.click('.gw-wcats .gw-chip:has-text("Förderung")'); time.sleep(0.2)
     pg.click('.gw-wli:has-text("Miner Mk.2")'); time.sleep(0.3)
     out['miner'] = pg.evaluate("() => [...document.querySelectorAll('.gw-wsec table tbody tr')].map(tr => tr.innerText.replace(/\\s+/g, ' '))")
@@ -41,7 +42,7 @@ with sync_playwright() as p:
     # Auf der Karte
     pg.click('.gw-wfab button:has-text("Auf der Karte")'); time.sleep(1.2)
     out['karte'] = pg.evaluate("() => ({tab: gwNav.current(), markiert: (gwArea.hl() || []).length, hint: document.querySelector('.gw-mhint').textContent})")
-    pg.screenshot(path='/tmp/w4_map.png')
+    pg.screenshot(path=os.path.join(OUT, 'w4_map.png'))
     pg.keyboard.press('Escape'); time.sleep(0.2)
     out['escMark'] = pg.evaluate("() => gwArea.hl()")
     # Warenname anderswo: Lager-Tab hat Waren mit data-item?

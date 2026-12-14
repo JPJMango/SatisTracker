@@ -40,13 +40,17 @@
     const iw = window.gwIcon && rows.some((r) => r.item && gwIcon(r.item)) ? 22 : 0;
     const lw = Math.min(W * 0.42, (d3.max(rows, (r) => wOf(r.label, 'bl')) || 0) + 10 + iw);
     const vw = (d3.max(rows, (r) => wOf(o.text(r), 'bv')) || 0) + 10;
+    // zu lange Namen kürzen, damit sie nicht links aus der Grafik laufen (schmale Spalten)
+    const room = lw - 8 - iw;
+    const fit = (s) => { if (wOf(s, 'bl') <= room) return s; let t = s; while (t.length > 2 && wOf(t + '…', 'bl') > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+    rows.forEach((r) => { r.short = fit(r.label.length > 34 ? r.label.slice(0, 33) + '…' : r.label); });
     meas.remove();
     const max = d3.max(rows, (r) => Math.max(r.v, r.v2 || 0)) || 1;
     const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(30, W - lw - vw)]);
     const g = svg.append('g').attr('transform', 'translate(0,3)');
     const row = g.selectAll('g').data(rows).join('g').attr('transform', (d, i) => 'translate(0,' + i * rowH + ')');
     row.append('text').attr('class', 'bl').attr('x', lw - 8 - iw).attr('y', rowH / 2).attr('text-anchor', 'end').attr('dominant-baseline', 'middle')
-      .text((d) => d.label.length > 34 ? d.label.slice(0, 33) + '…' : d.label);
+      .text((d) => d.short);
     if (iw) {
       row.filter((d) => d.item && gwIcon(d.item)).append('image').attr('class', 'gw-ico').attr('href', (d) => gwIcon(d.item))
         .attr('x', lw - iw - 2).attr('y', 2).attr('width', 18).attr('height', 18)

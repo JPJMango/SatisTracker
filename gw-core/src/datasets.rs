@@ -741,7 +741,12 @@ pub fn build(w: &World, g: &Game) -> Built {
     let total_points = sink.arr("mTotalPoints").first().and_then(|v| v.as_f()).unwrap_or(0.0);
     let sink_rate = sink.arr("mGlobalPointHistoryValues").first().and_then(|v| v.props()).map(|p| p.arr("Values").last().and_then(|v| v.as_f()).unwrap_or(0.0)).unwrap_or(0.0);
     let schem_type = |k: &str| schem.get(k).map(|x| s(&x["type"]).to_string()).unwrap_or_default();
-    let alts_n = bought.iter().filter(|k| schem_type(k) == "EST_Alternate" || k.starts_with("Schematic_Alternate")).count();
+    // wie im Tab Alternativrezepte: freigeschaltete Rezepte zählen, nicht gekaufte Freischaltungen
+    // (eine Freischaltung kann mehrere Rezepte bringen, manche kommen aus der MAM)
+    let alts_n = {
+        let avail: HashSet<String> = refs(w.sub("FGRecipeManager").arr("mAvailableRecipes")).into_iter().collect();
+        recipes.iter().filter(|(k, r)| r["alternate"].as_bool() == Some(true) && avail.contains(*k)).count()
+    };
     let mam_n = bought.iter().filter(|k| schem_type(k) == "EST_MAM").count();
     let mut hd_stored: f64 = central.arr("mStoredItems").iter().filter_map(|x| x.props())
         .filter(|p| p.s("ItemClass").map(|c| c.ends_with("Desc_HardDrive_C")).unwrap_or(false)).filter_map(|p| p.f("Amount")).sum();

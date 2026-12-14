@@ -1,7 +1,8 @@
-"""Waren- und Rezeptnamen in Rezeptvorschlägen führen ins Wiki. Bilder nach /tmp/k*.png"""
+"""Waren- und Rezeptnamen in Rezeptvorschlägen führen ins Wiki. Bilder nach $GW_TEST_OUT bzw. Temp-Ordner (k*.png)"""
 import json, time
-import os
+import os, tempfile
 BASE = os.environ.get('GW_TEST_URL', 'http://127.0.0.1:8765')
+OUT = os.environ.get('GW_TEST_OUT') or tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 
 out = {}
@@ -22,10 +23,10 @@ with sync_playwright() as p:
       rotor: [...document.querySelectorAll('#alternativrezepte .gw-wl')].filter(e => /Rotor/.test(e.textContent)).slice(0, 4).map(e => e.textContent + ' → ' + e.dataset.item + (e.dataset.rec ? ' (' + e.dataset.rec + ')' : ''))})""")
     el = pg.locator('#alternativrezepte .gw-wl', has_text='Steel Rotor').first
     el.scroll_into_view_if_needed(); time.sleep(0.2)
-    pg.screenshot(path='/tmp/k1_alt.png')
+    pg.screenshot(path=os.path.join(OUT, 'k1_alt.png'))
     el.click(); time.sleep(0.9)
     out['klickRezept'] = pg.evaluate("() => ({tab: gwNav.current(), seite: document.querySelector('.gw-wtitle').textContent, markiert: !!document.querySelector('tr.gw-wflash'), zeile: (document.querySelector('tr.gw-wflash') || {}).innerText})")
-    pg.screenshot(path='/tmp/k2_rotor.png')
+    pg.screenshot(path=os.path.join(OUT, 'k2_rotor.png'))
     # Festplatten-Berater
     pg.evaluate("gwNav.show('fortschritt')"); time.sleep(1)
     out['festplatten'] = pg.evaluate("() => [...document.querySelectorAll('[data-draw=hdtable] .gw-wl')].slice(0, 6).map(e => e.textContent)")
@@ -35,7 +36,7 @@ with sync_playwright() as p:
     time.sleep(1)
     out['planer'] = pg.evaluate("""() => ({block: %s, links: [...document.querySelectorAll('[data-draw=plandetail] .gw-wl')].map(e => e.textContent).slice(0, 12),
       schritte: document.querySelectorAll('[data-draw=plansteps] .gw-wl').length})""" % json.dumps(step))
-    pg.screenshot(path='/tmp/k3_plan.png')
+    pg.screenshot(path=os.path.join(OUT, 'k3_plan.png'))
     lk = pg.locator('[data-draw=plandetail] .gw-cmpn .gw-wl').first
     if lk.count():
         t = lk.text_content(); lk.click(); time.sleep(0.8)

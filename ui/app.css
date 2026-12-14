@@ -109,7 +109,7 @@ input, select, button { color: inherit; }
 .gw h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
 .gw h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
 .gw .sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:var(--cds-gap-xs) 0 0}
-.gw .lead{font-size:var(--cds-font-size-body);margin:var(--cds-gap-sm) 0 0;max-width:75ch;line-height:1.5}
+.gw .lead{font-size:var(--cds-font-size-body);margin:var(--cds-gap-sm) 0 0;max-width:75ch;line-height:1.5;text-wrap:balance}
 .gw .note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-sm);max-width:80ch;line-height:1.45}
 .gw .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--cds-gap-md)}
 .gw .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
@@ -182,6 +182,8 @@ input, select, button { color: inherit; }
 .gw-nav .gw-navbadge.gw-dot.warn{background:var(--color-warn)}
 .gw-nav .gw-navbadge.gw-dot.bad{background:var(--color-bad)}
 .gw-navmini .gw-navtitle,.gw-navmini .gw-navtxt{display:none}
+.gw-navmini .gw-navtitle + .gw-navlbl{display:none}
+.gw-navmini .gw-nav{padding-right:0}
 .gw-navmini .gw-navlbl{height:1px;margin:var(--cds-gap-sm) 8px;padding:0;font-size:0;background:var(--color-border-line);overflow:hidden}
 .gw-navmini .gw-nav a,.gw-navmini .gw-nav .gw-navtoggle{justify-content:center;padding:8px 0}
 .gw-navmini .gw-nav .gw-navbadge{position:absolute;top:3px;right:4px}
@@ -343,7 +345,7 @@ li:hover > .gw-del,li:hover > .gw-edit,.gw-del:focus,.gw-edit:focus{opacity:1}
 .gw-edit{border:0;background:none;color:var(--color-fg-muted);cursor:pointer;opacity:.5}
 .gw-tfoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
 .gw-tfoot .gw-cempty{margin-right:auto}
-@media (max-width:900px){body.gw-side-open{padding-right:0}.gw-side{width:min(344px,100vw)}}
+@media (max-width:900px){body.gw-side-open{padding-right:var(--cds-gap-lg)}.gw-side{width:min(344px,100vw)}}
 @media print{.gw-side{display:none !important}body.gw-side-open{padding-right:0}}
 .gw-appbar .gw-loadinfo{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.gw-side-open .gw-toast{right:calc(344px + 20px)}
@@ -385,6 +387,7 @@ body.gw-side-open .gw-toast{right:calc(344px + 20px)}
 img.gw-ico{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:6px;flex:none}
 td[data-item]{white-space:nowrap}
 .gw-icoprev{display:flex;gap:8px;margin:4px 0}
+.gw-icoprev:empty{display:none}
 img.gw-ico.big{width:36px;height:36px;margin:0}
 
 /* Einstellungen */
@@ -392,6 +395,8 @@ img.gw-ico.big{width:36px;height:36px;margin:0}
 .gw-settings > div{display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
 .gw-settings > div + div{border-top:1px solid var(--color-border-line);padding-top:var(--cds-gap-lg)}
 .gw-settings h3{margin:0}
+.gw-settings [data-draw=ovset],.gw-settings [data-draw=iconset],.gw-settings [data-draw=updset]{display:flex;flex-direction:column;align-items:flex-start;gap:var(--cds-gap-sm)}
+.gw-settings [data-draw] > .note,.gw-settings [data-draw] > p{margin:0}
 .gw-settings input[type=range]{vertical-align:middle;width:140px}
 .gw .gw-updbtn,.gw-updbtn{border-color:var(--color-ok);color:var(--color-ok);font-weight:var(--cds-font-weight-medium)}
 /* Kopfzeile bleibt einzeilig: Spielstand-Auswahl und Hinweise werden schmaler statt umzubrechen */

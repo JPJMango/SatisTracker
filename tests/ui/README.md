@@ -17,7 +17,7 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 | Skript | prüft |
 |---|---|
 | `tabs_audit.py [Breiten …]` | alle Tabs: JS-Fehler, Überlappungen, Überlauf (Standard 1600, 1280, 1024, 820 px) |
-| `mapnew.py [light\|dark] [Breite]` | Karte: Detailstufen, Detailkarte, Auswahl mit Rechteck, Lasso, Insel, Hinzufügen und Abziehen, gemerkte Bereiche; Bilder nach `/tmp/m*.png` |
+| `mapnew.py [light\|dark] [Breite]` | Karte: Detailstufen, Detailkarte, Auswahl mit Rechteck, Lasso, Insel, Hinzufügen und Abziehen, gemerkte Bereiche; Bilder nach `GW_TEST_OUT` (sonst in den Temp-Ordner) |
 | `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht, Median in ms |
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
 | `wikilinks.py` | Waren- und Rezeptnamen in Vorschlägen führen ins Wiki |

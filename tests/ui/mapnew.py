@@ -1,7 +1,8 @@
-"""Neue Karte: Detailstufen, Symbole, Detailkarte, Auswahlwerkzeuge. Druckt JSON, Bilder nach /tmp/m*.png"""
+"""Neue Karte: Detailstufen, Symbole, Detailkarte, Auswahlwerkzeuge. Druckt JSON, Bilder nach $GW_TEST_OUT bzw. Temp-Ordner (m*.png)"""
 import json, sys, time
-import os
+import os, tempfile
 BASE = os.environ.get('GW_TEST_URL', 'http://127.0.0.1:8765')
+OUT = os.environ.get('GW_TEST_OUT') or tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 
 theme = sys.argv[1] if len(sys.argv) > 1 else 'light'
@@ -24,7 +25,7 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('karte-svg').scrollIntoView({block: 'center'})")
     time.sleep(0.5)
     box = pg.locator('#karte-svg canvas').bounding_box()
-    pg.screenshot(path='/tmp/m1_fabrik.png')
+    pg.screenshot(path=os.path.join(OUT, 'm1_fabrik.png'))
     out['fabrik'] = pg.evaluate("() => ({ppm: gwMainMap.ppm(), bubbles: gwMainMap.bubbles.length, groups: gwMainMap.groups.length, ms: Math.round(gwMainMap.ms * 10) / 10, sym: document.querySelectorAll('#karte .sw.sym svg').length})")
     # Zeigen auf die größte Insel
     b0 = pg.evaluate("() => { const b = gwMainMap.bubbles.slice().sort((a, c) => c.i.machines - a.i.machines)[0]; return [b.x, b.y, b.i.id]; }")
@@ -35,16 +36,16 @@ with sync_playwright() as p:
     pg.mouse.dblclick(box['x'] + b0[0] + 3, box['y'] + b0[1] + 3)
     time.sleep(0.6)
     out['inselWahl'] = pg.evaluate("() => ({ops: gwArea.ops().map(o => o.t + ':' + o.op), sum: gwArea.summary(), head: document.querySelector('.gw-areahead .gw-lbig') && document.querySelector('.gw-areahead .gw-lbig').textContent})")
-    pg.screenshot(path='/tmp/m2_insel.png')
+    pg.screenshot(path=os.path.join(OUT, 'm2_insel.png'))
     # auf die Insel zoomen
     pg.evaluate("() => { const I = dash.data('islands').data[0]; gwMainMap.fit([I.x - I.r, I.x + I.r, I.y - I.r, I.y + I.r], 0.9, true); }")
     time.sleep(0.6)
-    pg.screenshot(path='/tmp/m3_inselnah.png')
+    pg.screenshot(path=os.path.join(OUT, 'm3_inselnah.png'))
     out['inselnah'] = pg.evaluate("() => ({ppm: gwMainMap.ppm(), ms: Math.round(gwMainMap.ms * 10) / 10})")
     # ganz nah: Namen
     pg.evaluate("() => { const m = dash.data('machines').data.filter(m => m.i === 1 && m.k === 'prod')[5]; gwMainMap.fit([m.x - 45, m.x + 45, m.y - 45, m.y + 45], 0.9, true); }")
     time.sleep(0.7)
-    pg.screenshot(path='/tmp/m4_nah.png')
+    pg.screenshot(path=os.path.join(OUT, 'm4_nah.png'))
     out['nah'] = pg.evaluate("() => ({ppm: gwMainMap.ppm(), ms: Math.round(gwMainMap.ms * 10) / 10})")
     # Klick auf eine Maschine: Detailkarte
     mpos = pg.evaluate("() => { const m = dash.data('machines').data.filter(m => m.i === 1 && m.k === 'prod')[5]; return gwMainMap.toScreen(m.x, m.y); }")
@@ -54,7 +55,7 @@ with sync_playwright() as p:
     pg.mouse.click(box['x'] + mpos[0], box['y'] + mpos[1])
     time.sleep(0.4)
     out['karte'] = pg.evaluate("() => { const c = document.querySelector('.gw-mcard'); return {sichtbar: !c.hidden, text: c.innerText.replace(/\\s+/g, ' ').slice(0, 300)}; }")
-    pg.screenshot(path='/tmp/m5_details.png')
+    pg.screenshot(path=os.path.join(OUT, 'm5_details.png'))
     pg.click('.gw-mcard .acts button:has-text("zeigen")')
     time.sleep(0.2)
     out['gleiche'] = pg.evaluate("() => (gwArea.hl() || []).length")
@@ -67,7 +68,7 @@ with sync_playwright() as p:
     pg.keyboard.press('r')
     cx, cy = box['x'] + box['width'] * 0.45, box['y'] + box['height'] * 0.45
     pg.mouse.move(cx - 80, cy - 60); pg.mouse.down(); pg.mouse.move(cx, cy, steps=4); pg.mouse.move(cx + 60, cy + 50, steps=4)
-    pg.screenshot(path='/tmp/m6_ziehen.png')
+    pg.screenshot(path=os.path.join(OUT, 'm6_ziehen.png'))
     pg.mouse.up(); time.sleep(0.4)
     out['rechteck'] = pg.evaluate("() => ({tool: gwArea.tool(), ops: gwArea.ops().map(o => o.t + ':' + o.op), sum: gwArea.summary()})")
     # Lasso dazu (Umschalt)
@@ -84,7 +85,7 @@ with sync_playwright() as p:
     pg.mouse.move(cx - 40, cy - 30); pg.mouse.down(); pg.mouse.move(cx + 10, cy + 10, steps=4); pg.mouse.up()
     pg.keyboard.up('Alt'); time.sleep(0.4)
     out['kombi'] = pg.evaluate("() => ({ops: gwArea.ops().map(o => o.t + ':' + o.op), sum: gwArea.summary(), chips: [...document.querySelectorAll('.gw-opchip')].map(e => e.textContent)})")
-    pg.screenshot(path='/tmp/m7_kombi.png')
+    pg.screenshot(path=os.path.join(OUT, 'm7_kombi.png'))
     pg.keyboard.press('Control+z'); time.sleep(0.2)
     out['undo'] = pg.evaluate("() => gwArea.ops().length")
     # Tabellenzeile zeigen: markiert auf der Karte
@@ -94,7 +95,7 @@ with sync_playwright() as p:
     if out['zeilen']:
         row.hover(); time.sleep(0.2)
         out['zeileMarkiert'] = pg.evaluate("() => (gwArea.hl() || []).length")
-    pg.screenshot(path='/tmp/m8_panel.png')
+    pg.screenshot(path=os.path.join(OUT, 'm8_panel.png'))
     # merken
     pg.click('#bereich button:has-text("Merken")'); pg.keyboard.type('Testauswahl'); pg.keyboard.press('Enter'); time.sleep(0.3)
     out['gemerkt'] = pg.eval_on_selector_all('.gw-areachip .gw-chip', 'e => e.map(x => x.textContent)')
@@ -104,7 +105,7 @@ with sync_playwright() as p:
     pg.click('[data-preset=erkunden]'); pg.click('[data-view=welt]'); time.sleep(0.9)
     pg.evaluate("document.getElementById('karte-svg').scrollIntoView({block: 'center'})"); time.sleep(0.3)
     out['erkunden'] = pg.evaluate("() => ({groups: gwMainMap.groups.length, max: Math.max(0, ...gwMainMap.groups.map(g => g.n)), pressed: document.querySelector('[data-preset=erkunden]').getAttribute('aria-pressed'), ms: Math.round(gwMainMap.ms * 10) / 10})")
-    pg.screenshot(path='/tmp/m9_erkunden.png')
+    pg.screenshot(path=os.path.join(OUT, 'm9_erkunden.png'))
     # Klick auf die größte Gruppe zoomt hinein
     g = pg.evaluate("() => { const g = gwMainMap.groups.slice().sort((a, c) => c.n - a.n)[0]; return [g.x, g.y, gwMainMap.ppm()]; }")
     pg.mouse.click(box['x'] + g[0], box['y'] + g[1]); time.sleep(0.9)
