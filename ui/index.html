@@ -118,26 +118,27 @@
 <section id="karte" class="card gw-sec" hidden aria-labelledby="h-karte">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-karte"/></svg><h2 id="h-karte" tabindex="-1">Karte der Welt</h2><span class="gw-sum">Gebäude, Bänder, Spieler, übrige Sammelobjekte und Bereiche messen</span></div>
 <div class="sec">
-  <p class="note">Draufsicht, Raster alle 500 m. Mausrad oder zwei Finger zoomen, Ziehen verschiebt, Zeigen nennt das Objekt, Umschalt+Ziehen misst einen Bereich. Sammelobjekte sind nur die, die laut Spielstand noch in der Welt liegen.</p>
-  <div class="btns"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button><button class="gw-btn" id="gw-areabtn" type="button" aria-pressed="false" title="Rechteck auf der Karte ziehen; geht auch jederzeit mit gedrückter Umschalttaste">Bereich messen</button></div>
+  <p class="note">Draufsicht, Raster alle 500 m. Mausrad zoomt, Ziehen verschiebt. Weit draußen zeigt die Karte eure Inseln und fasst Sammelobjekte zu Zahlen zusammen, nah dran stehen die Namen an den Maschinen. Klick auf eine Maschine zeigt Details, die Werkzeuge zum Auswählen sind oben links in der Karte. Sammelobjekte sind nur die, die laut Spielstand noch in der Welt liegen.</p>
+  <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button>
+    <span class="gw-presets" role="group" aria-label="Ebenen-Vorlagen"><span class="lbl">Zeigen:</span><button class="gw-btn" data-preset="fabrik" type="button" title="Gebäude, Fundamente, Bänder und Rohre">Fabrik</button><button class="gw-btn" data-preset="logistik" type="button" title="Gebäude mit allen Transportwegen, ohne Fundamente">Logistik</button><button class="gw-btn" data-preset="erkunden" type="button" title="Sammelobjekte, Knoten, Abbaukisten und Spieler">Erkunden</button><button class="gw-btn" data-preset="alles" type="button">Alles</button></span></div>
   <div class="legend">
-    <label><input type="checkbox" class="gw-layer" value="prod" checked><span class="sw" data-c="prod"></span>Produktion</label>
-    <label><input type="checkbox" class="gw-layer" value="extract" checked><span class="sw" data-c="extract"></span>Miner &amp; Pumpen</label>
-    <label><input type="checkbox" class="gw-layer" value="power" checked><span class="sw" data-c="power"></span>Kraftwerke</label>
-    <label><input type="checkbox" class="gw-layer" value="storage" checked><span class="sw" data-c="storage"></span>Lager</label>
-    <label><input type="checkbox" class="gw-layer" value="special" checked><span class="sw" data-c="special"></span>HUB, MAM, Weltraumlift, Sinks</label>
+    <label><input type="checkbox" class="gw-layer" value="prod" checked><span class="sw sym" data-c="prod"></span>Produktion</label>
+    <label><input type="checkbox" class="gw-layer" value="extract" checked><span class="sw sym" data-c="extract"></span>Miner &amp; Pumpen</label>
+    <label><input type="checkbox" class="gw-layer" value="power" checked><span class="sw sym" data-c="power"></span>Kraftwerke</label>
+    <label><input type="checkbox" class="gw-layer" value="storage" checked><span class="sw sym" data-c="storage"></span>Lager</label>
+    <label><input type="checkbox" class="gw-layer" value="special" checked><span class="sw sym" data-c="special"></span>HUB, MAM, Weltraumlift, Sinks</label>
     <label><input type="checkbox" class="gw-layer" value="found" checked><span class="sw sq" data-c="found"></span>Fundamente &amp; Wände</label>
     <label><input type="checkbox" class="gw-layer" value="belt" checked><span class="sw ln" data-c="belt"></span>Förderbänder</label>
     <label><input type="checkbox" class="gw-layer" value="pipe" checked><span class="sw ln" data-c="pipe"></span>Rohre</label>
     <label><input type="checkbox" class="gw-layer" value="tube" checked><span class="sw ln" data-c="tube"></span>Hypertubes</label>
     <label><input type="checkbox" class="gw-layer" value="rail"><span class="sw ln" data-c="rail"></span>Schienen</label>
     <label><input type="checkbox" class="gw-layer" value="wire"><span class="sw ln" data-c="wire"></span>Stromleitungen</label>
-    <label><input type="checkbox" class="gw-layer" value="player" checked><span class="sw" data-c="player"></span>Spieler</label>
-    <label><input type="checkbox" class="gw-layer" value="crate" checked><span class="sw" data-c="crate"></span>Abbaukisten</label>
-    <label><input type="checkbox" class="gw-layer" value="sloop"><span class="sw" data-c="sloop"></span>Somersloops (übrig)</label>
-    <label><input type="checkbox" class="gw-layer" value="mercer"><span class="sw" data-c="mercer"></span>Mercer-Sphären (übrig)</label>
-    <label><input type="checkbox" class="gw-layer" value="slug"><span class="sw" data-c="slug"></span>Power Slugs (übrig)</label>
-    <label><input type="checkbox" class="gw-layer" value="node"><span class="sw" data-c="node"></span>Ressourcenknoten</label>
+    <label><input type="checkbox" class="gw-layer" value="player" checked><span class="sw sym" data-c="player"></span>Spieler</label>
+    <label><input type="checkbox" class="gw-layer" value="crate" checked><span class="sw sym" data-c="crate"></span>Abbaukisten</label>
+    <label><input type="checkbox" class="gw-layer" value="sloop"><span class="sw sym" data-c="sloop"></span>Somersloops (übrig)</label>
+    <label><input type="checkbox" class="gw-layer" value="mercer"><span class="sw sym" data-c="mercer"></span>Mercer-Sphären (übrig)</label>
+    <label><input type="checkbox" class="gw-layer" value="slug"><span class="sw sym" data-c="slug"></span>Power Slugs (übrig)</label>
+    <label><input type="checkbox" class="gw-layer" value="node"><span class="sw sym" data-c="node"></span>Ressourcenknoten</label>
   </div>
   <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines"></div>
   <div id="bereich" class="gw-area dash-skeleton" data-draw="areastats" data-source="machines recipes items maplines"></div>

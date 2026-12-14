@@ -1,15 +1,120 @@
-// Karte der Welt auf Canvas: alle Ebenen gebündelt je Farbe gezeichnet, flüssig auch mit tausenden Objekten.
+// Karte der Welt auf Canvas. Alles einer Art wird in einem Rutsch gezeichnet, und nur, was im Ausschnitt liegt.
+// Detailstufen: weit draußen Inseln als Blasen und Sammelobjekte gruppiert, mittig Symbole je Gebäudeart,
+// nah dran zusätzlich Namen. Namen und Zahlen kommen erst, wenn die Karte ruht, damit Ziehen flüssig bleibt.
 (function () {
-  const R = {node: 1.4, slug: 1.6, mercer: 2.2, sloop: 2.8, prod: 2.4, extract: 2.6, power: 3, storage: 2.4, special: 3.6, crate: 3.4, player: 5};
-  const ORDER = ['node', 'prod', 'extract', 'power', 'storage', 'special', 'slug', 'mercer', 'sloop', 'crate', 'player'];
+  const R = {node: 1.7, slug: 1.6, mercer: 2.2, sloop: 2.8, prod: 2.6, extract: 3, power: 3.1, storage: 2.5, special: 3.9, crate: 3.4, player: 5};
+  const ORDER = ['node', 'storage', 'prod', 'extract', 'power', 'special', 'slug', 'mercer', 'sloop', 'crate', 'player'];
   const LINES = [['wire', 0.6], ['rail', 1.6], ['pipe', 1.2], ['belt', 1.4], ['tube', 1.2]];
   const X0 = -3400, X1 = 4400, Y0 = -3900, Y1 = 3900;
+  const MACH = new Set(['prod', 'extract', 'power']);
+  const GROUP = new Set(['slug', 'mercer', 'sloop']);
+  const PPM_FAR = 0.5;   // Pixel je Meter: darunter Inseln als Blasen und Sammelobjekte gruppiert
+  const PPM_NAMES = 2.2; // darüber Namen an den Maschinen
+  const CELL = 34;       // Kantenlänge einer Gruppe in Pixeln
+  const TAU = Math.PI * 2;
+
+  // ---------- Symbole: dieselben Formen auf der Karte und in der Legende ----------
+  const star = (n, a, b) => Array.from({length: n * 2}, (_, i) => {
+    const r = i % 2 ? b : a, w = -Math.PI / 2 + i * Math.PI / n;
+    return [r * Math.cos(w), r * Math.sin(w)];
+  });
+  const ngon = (n, a, rot) => Array.from({length: n}, (_, i) => [a * Math.cos(rot + i * TAU / n), a * Math.sin(rot + i * TAU / n)]);
+  const POLY = {
+    square: [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]],
+    tri: [[-1.05, -0.75], [1.05, -0.75], [0, 1.1]],
+    diamond: [[0, -1.2], [1.2, 0], [0, 1.2], [-1.2, 0]],
+    box: [[-1.15, -0.62], [1.15, -0.62], [1.15, 0.62], [-1.15, 0.62]],
+    star: star(5, 1.4, 0.62),
+    hex: ngon(6, 1.12, 0)
+  };
+  // Fertigung Quadrat, Förderung Dreieck (bohrt nach unten), Strom Raute, Lager Kiste, Sonderbauten Stern
+  const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', crate: 'hex', node: 'ring'};
+  const shapeOf = (cat) => SHAPE[cat] || 'circle';
+
+  function addShape(ctx, sh, x, y, r) {
+    if (sh === 'circle' || sh === 'ring' || r < 1.4) {
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, TAU);
+      return;
+    }
+    const p = POLY[sh];
+    ctx.moveTo(x + p[0][0] * r, y + p[0][1] * r);
+    for (let i = 1; i < p.length; i++) ctx.lineTo(x + p[i][0] * r, y + p[i][1] * r);
+    ctx.closePath();
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function symbolSVG(cat, color) {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '-6 -6 12 12');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const sh = shapeOf(cat);
+    let e;
+    if (sh === 'circle' || sh === 'ring') {
+      e = document.createElementNS(NS, 'circle');
+      e.setAttribute('r', sh === 'ring' ? '3.6' : '4.4');
+      if (sh === 'ring') { e.setAttribute('fill', 'none'); e.setAttribute('stroke', color); e.setAttribute('stroke-width', '1.9'); } else e.setAttribute('fill', color);
+    } else {
+      e = document.createElementNS(NS, 'polygon');
+      e.setAttribute('points', POLY[sh].map(([x, y]) => (x * 4.3).toFixed(2) + ',' + (y * 4.3).toFixed(2)).join(' '));
+      e.setAttribute('fill', color);
+    }
+    svg.append(e);
+    return svg;
+  }
+
+  // ---------- Farben: einmal je Thema auslesen, nicht in jedem Bild ----------
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const ALL = new Set();
+  let PAL = null;
+  function lum(c) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(c) || null;
+    let r, g, b;
+    if (m) { const n = parseInt(m[1], 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; } else {
+      const q = /rgba?\(([^)]+)\)/.exec(c);
+      if (!q) return 0.5;
+      [r, g, b] = q[1].split(',').map(Number);
+    }
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function pal() {
+    if (PAL) return PAL;
+    const o = {on: {}};
+    ORDER.concat(['found'], LINES.map((l) => l[0])).forEach((c) => { o[c] = gwColor(c); o.on[c] = lum(o[c]) > 0.4 ? '#111' : '#fff'; });
+    o.panel = css('--color-panel'); o.grid = css('--cds-chart-grid'); o.bg = css('--color-bg'); o.fg = css('--color-fg');
+    o.muted = css('--color-fg-muted');
+    const host = document.querySelector('.gw') || document.body;
+    o.accent = getComputedStyle(host).getPropertyValue('--gw-accent').trim() || '#2a78b5';
+    o.font = getComputedStyle(document.body).fontFamily;
+    PAL = o;
+    return o;
+  }
+  function paintSymbols() {
+    document.querySelectorAll('.gw .sw.sym[data-c]').forEach((s) => { s.replaceChildren(symbolSVG(s.dataset.c, gwColor(s.dataset.c))); });
+  }
+  function themeChanged() {
+    PAL = null;
+    paintSymbols();
+    ALL.forEach((st) => request(st));
+  }
+  window.addEventListener('gw-theme', themeChanged);
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
 
   function layersOn(sec) {
     const on = new Set();
     sec.querySelectorAll('.gw-layer').forEach((c) => { if (c.checked) on.add(c.value); });
     return on;
+  }
+
+  // Kurzname für die Beschriftung: Produkt statt „Smelter – Iron Ingot“
+  function shortName(d) {
+    if (d._s != null) return d._s;
+    const l = String(d.label || '');
+    const i = l.indexOf(' – ');
+    d._s = (i >= 0 ? l.slice(i + 3) : l).replace(/^Alternate: /, '');
+    return d._s;
   }
 
   function prepare(st) {
@@ -18,13 +123,26 @@
     st.L = L;
     st.byCat = new Map();
     P.forEach((d) => { if (!st.byCat.has(d.cat)) st.byCat.set(d.cat, []); st.byCat.get(d.cat).push(d); });
+    // Linienstücke, die aneinander anschließen, zu Zügen verbinden: weniger Teilpfade, weniger Arbeit beim Zeichnen
     st.lines = new Map();
-    L.forEach((d) => { if (!st.lines.has(d.cat)) st.lines.set(d.cat, []); st.lines.get(d.cat).push(d); });
+    L.forEach((d) => {
+      let arr = st.lines.get(d.cat);
+      if (!arr) st.lines.set(d.cat, arr = []);
+      const c = arr[arr.length - 1];
+      if (c && c.p[c.p.length - 2] === d.x1 && c.p[c.p.length - 1] === d.y1) {
+        c.p.push(d.x2, d.y2);
+        c.b[0] = Math.min(c.b[0], d.x2); c.b[1] = Math.max(c.b[1], d.x2); c.b[2] = Math.min(c.b[2], d.y2); c.b[3] = Math.max(c.b[3], d.y2);
+      } else {
+        arr.push({p: [d.x1, d.y1, d.x2, d.y2], b: [Math.min(d.x1, d.x2), Math.max(d.x1, d.x2), Math.min(d.y1, d.y2), Math.max(d.y1, d.y2)]});
+      }
+    });
     // Fundamente nach Deckkraft gruppieren
     st.found = d3.groups(st.byCat.get('found') || [], (d) => Math.round(Math.min(0.9, 0.35 + d.n / 30) * 10) / 10);
     retree(st);
     const box = P.filter((d) => ['found', 'prod', 'extract', 'power', 'storage', 'special'].includes(d.cat));
     st.fab = box.length ? [d3.min(box, (d) => d.x), d3.max(box, (d) => d.x), d3.min(box, (d) => d.y), d3.max(box, (d) => d.y)] : null;
+    const isl = dash.data('islands');
+    st.isles = st.cfg.islands && isl.status === 'ok' && Array.isArray(isl.data) ? isl.data : [];
   }
 
   // Zeigbare Punkte: Kartenobjekte plus die Zusatzpunkte einer Ansicht (Routenstopps, Inseln)
@@ -44,6 +162,7 @@
       st.canvas.height = Math.round(H * dpr);
       st.canvas.style.width = W + 'px';
       st.canvas.style.height = H + 'px';
+      if (st.veil) { st.veil.width = st.canvas.width; st.veil.height = st.canvas.height; }
       // Grundmaßstab: ganze Welt passt hinein
       st.s = Math.min(W / (X1 - X0), H / (Y1 - Y0));
       st.ox = (W - (X1 - X0) * st.s) / 2;
@@ -53,104 +172,379 @@
     return false;
   }
 
-  function draw(st) {
-    const {ctx, W, H, dpr, s, ox, oy} = st;
+  // Bildschirm-Abbildung des aktuellen Ausschnitts: x_px = ax + ppm * x_m
+  function view(st) {
     const t = st.t || d3.zoomIdentity;
-    const k = t.k;
-    const sx = (x) => t.x + k * (ox + (x - X0) * s);
-    const sy = (y) => t.y + k * (oy + (y - Y0) * s);
+    const ppm = st.s * t.k;
+    return {k: t.k, ppm, ax: t.x + t.k * (st.ox - X0 * st.s), ay: t.y + t.k * (st.oy - Y0 * st.s)};
+  }
+
+  // Beschriftung mit Rand in Hintergrundfarbe; false, wenn kein Platz mehr war
+  function label(ctx, C, taken, txt, x, y, font, color, align) {
+    ctx.font = font;
+    const w = ctx.measureText(txt).width;
+    const x0 = align === 'left' ? x : x - w / 2;
+    const box = [x0 - 3, y - 7, x0 + w + 3, y + 7];
+    for (const b of taken) if (box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]) return false;
+    taken.push(box);
+    ctx.textAlign = align || 'center';
+    ctx.strokeStyle = C.bg;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(txt, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(txt, x, y);
+    return true;
+  }
+
+  // Auswahlform als Pfad (Rechteck, Freihand, Insel-Umriss)
+  function shapePath(ctx, o, sx, sy) {
+    if (o.t === 'rect') {
+      const [x0, x1, y0, y1] = o.b;
+      ctx.rect(sx(x0), sy(y0), sx(x1) - sx(x0), sy(y1) - sy(y0));
+      return;
+    }
+    const p = o.pts;
+    if (!p || p.length < 2) return;
+    ctx.moveTo(sx(p[0][0]), sy(p[0][1]));
+    for (let i = 1; i < p.length; i++) ctx.lineTo(sx(p[i][0]), sy(p[i][1]));
+    ctx.closePath();
+  }
+  function pip(p, x, y) {
+    let c = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [xi, yi] = p[i], [xj, yj] = p[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  function bbox(o) {
+    if (o.t === 'rect') return o.b.slice();
+    if (!o.bb) {
+      let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+      o.pts.forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); });
+      Object.defineProperty(o, 'bb', {value: [a, b, c, d], enumerable: false, writable: true});
+    }
+    return o.bb.slice();
+  }
+  function inShape(o, x, y) {
+    if (o.t === 'rect') return x >= o.b[0] && x <= o.b[1] && y >= o.b[2] && y <= o.b[3];
+    const bb = o.bb || bbox(o);
+    if (x < bb[0] || x > bb[1] || y < bb[2] || y > bb[3]) return false;
+    return pip(o.pts, x, y);
+  }
+
+  function drawSelection(st, ctx, C, sx, sy) {
+    const sel = st.cfg.selection;
+    const ops = sel.ops();
+    const draft = st.draft;
+    const {W, H, dpr} = st;
+    if (ops.length) {
+      // Schleier über allem außerhalb der Auswahl, Schritt für Schritt wie die Auswahl selbst
+      if (!st.veil) { st.veil = document.createElement('canvas'); st.veil.width = st.canvas.width; st.veil.height = st.canvas.height; }
+      const v = st.veil.getContext('2d');
+      v.setTransform(dpr, 0, 0, dpr, 0, 0);
+      v.globalCompositeOperation = 'source-over';
+      v.clearRect(0, 0, W, H);
+      v.globalAlpha = 0.6;
+      v.fillStyle = C.bg;
+      v.fillRect(0, 0, W, H);
+      ops.forEach((o) => {
+        v.beginPath();
+        shapePath(v, o, sx, sy);
+        v.globalCompositeOperation = 'destination-out';
+        v.globalAlpha = 1;
+        v.fill();
+        if (o.op === 'sub') {
+          v.globalCompositeOperation = 'source-over';
+          v.globalAlpha = 0.6;
+          v.fill();
+        }
+      });
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(st.veil, 0, 0);
+      ctx.restore();
+      // Umrisse
+      ctx.lineJoin = 'round';
+      ops.forEach((o) => {
+        ctx.beginPath();
+        shapePath(ctx, o, sx, sy);
+        ctx.strokeStyle = o.op === 'sub' ? C.muted : C.accent;
+        ctx.lineWidth = o.op === 'sub' ? 1.5 : 2;
+        ctx.setLineDash(o.op === 'sub' ? [5, 4] : []);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      // Kennzahlen an der Auswahl
+      const sum = sel.summary && sel.summary();
+      const adds = ops.filter((o) => o.op === 'add');
+      if (sum && adds.length) {
+        const bb = adds.map(bbox).reduce((a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])]);
+        ctx.font = '600 11px ' + C.font;
+        const w = ctx.measureText(sum).width + 12;
+        const x = Math.max(4, Math.min(sx(bb[0]), W - w - 4));
+        const y = Math.max(st.cfg.tools ? 64 : 22, Math.min(sy(bb[2]) - 6, H - 4));
+        ctx.fillStyle = C.accent;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y - 18, w, 18, 4); else ctx.rect(x, y - 18, w, 18);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sum, x + 6, y - 9);
+      }
+    }
+    if (draft) {
+      ctx.beginPath();
+      shapePath(ctx, draft, sx, sy);
+      ctx.fillStyle = C.accent;
+      ctx.globalAlpha = 0.1;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = draft.op === 'sub' ? C.muted : C.accent;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (draft.t === 'rect') {
+        const b = draft.b;
+        const txt = (draft.op === 'sub' ? '− ' : draft.op === 'add' ? '+ ' : '') + Math.round(b[1] - b[0]) + ' × ' + Math.round(b[3] - b[2]) + ' m';
+        label(ctx, C, [], txt, sx(b[0]), sy(b[2]) - 10, '600 11px ' + C.font, C.fg, 'left');
+      }
+    }
+  }
+
+  function ring(ctx, x, y, r, color, w) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.stroke();
+  }
+
+  function draw(st) {
+    const t0 = performance.now();
+    const {ctx, W, H, dpr} = st;
+    const {k, ppm, ax, ay} = view(st);
+    const sx = (x) => ax + ppm * x, sy = (y) => ay + ppm * y;
+    const mg = 24 / ppm;
+    const vx0 = -ax / ppm - mg, vx1 = (W - ax) / ppm + mg, vy0 = -ay / ppm - mg, vy1 = (H - ay) / ppm + mg;
+    const C = pal();
+    const on = st.on;
+    const far = ppm < PPM_FAR;
+    const calmNow = !st.busy;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const on = st.on;
-    // Weltfläche und Raster
-    ctx.fillStyle = css('--color-panel');
-    ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * s * k, (Y1 - Y0) * s * k);
-    ctx.strokeStyle = css('--cds-chart-grid');
+    ctx.textBaseline = 'middle';
+    // Weltfläche und Raster, nur sichtbare Linien
+    ctx.fillStyle = C.panel;
+    ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * ppm, (Y1 - Y0) * ppm);
+    ctx.strokeStyle = C.grid;
     ctx.lineWidth = 0.5;
     ctx.beginPath();
-    for (let gx = -3000; gx <= 4000; gx += 500) { ctx.moveTo(sx(gx), sy(Y0)); ctx.lineTo(sx(gx), sy(Y1)); }
-    for (let gy = -3500; gy <= 3500; gy += 500) { ctx.moveTo(sx(X0), sy(gy)); ctx.lineTo(sx(X1), sy(gy)); }
+    for (let gx = -3000; gx <= 4000; gx += 500) if (gx >= vx0 && gx <= vx1) { ctx.moveTo(sx(gx), sy(Math.max(Y0, vy0))); ctx.lineTo(sx(gx), sy(Math.min(Y1, vy1))); }
+    for (let gy = -3500; gy <= 3500; gy += 500) if (gy >= vy0 && gy <= vy1) { ctx.moveTo(sx(Math.max(X0, vx0)), sy(gy)); ctx.lineTo(sx(Math.min(X1, vx1)), sy(gy)); }
     ctx.stroke();
     // Fundamente
     if (on.has('found')) {
-      const sz = Math.max(1, 16 * s * k);
-      ctx.fillStyle = gwColor('found');
+      const sz = Math.max(1, 16 * ppm), h = sz / 2;
+      ctx.fillStyle = C.found;
       st.found.forEach(([a, arr]) => {
         ctx.globalAlpha = a;
         ctx.beginPath();
-        arr.forEach((d) => ctx.rect(sx(d.x) - sz / 2, sy(d.y) - sz / 2, sz, sz));
+        for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1) ctx.rect(sx(d.x) - h, sy(d.y) - h, sz, sz);
         ctx.fill();
       });
       ctx.globalAlpha = 1;
     }
-    // Linien, je Ebene ein Pfad
-    ctx.lineCap = 'round';
+    // Linien, je Ebene ein Pfad; Züge ganz außerhalb fallen weg, Punkte enger als ein Pixel auch
+    const roundCaps = ppm >= 1;
+    ctx.lineCap = roundCaps ? 'round' : 'butt';
+    ctx.lineJoin = roundCaps ? 'round' : 'miter';
     LINES.forEach(([cat, w]) => {
       if (!on.has(cat)) return;
       const arr = st.lines.get(cat);
       if (!arr) return;
-      ctx.strokeStyle = gwColor(cat);
+      ctx.strokeStyle = C[cat];
       ctx.lineWidth = w;
       ctx.beginPath();
-      arr.forEach((d) => { ctx.moveTo(sx(d.x1), sy(d.y1)); ctx.lineTo(sx(d.x2), sy(d.y2)); });
+      for (const c of arr) {
+        const b = c.b;
+        if (b[1] < vx0 || b[0] > vx1 || b[3] < vy0 || b[2] > vy1) continue;
+        const p = c.p, n = p.length;
+        let lx = sx(p[0]), ly = sy(p[1]);
+        ctx.moveTo(lx, ly);
+        for (let i = 2; i < n; i += 2) {
+          const x = sx(p[i]), y = sy(p[i + 1]);
+          if (i < n - 2 && Math.abs(x - lx) + Math.abs(y - ly) < 0.9) continue;
+          ctx.lineTo(x, y);
+          lx = x; ly = y;
+        }
+      }
       ctx.stroke();
     });
-    // Punkte
+    ctx.lineJoin = 'miter';
+    // Inseln als Blasen (weit draußen)
+    st.bubbles = [];
+    const isleOn = far && st.isles && st.isles.length && (on.has('prod') || on.has('extract') || on.has('power'));
+    if (isleOn) {
+      ctx.fillStyle = C.accent;
+      ctx.strokeStyle = C.accent;
+      ctx.lineWidth = 1;
+      st.isles.forEach((i) => {
+        const r = Math.max(10, (i.r + 30) * ppm), x = sx(i.x), y = sy(i.y);
+        if (x + r < 0 || y + r < 0 || x - r > W || y - r > H) return;
+        st.bubbles.push({i, x, y, r});
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.globalAlpha = 0.07;
+        ctx.fill();
+        ctx.globalAlpha = 0.5;
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+    // Punkte und Symbole
     const rk = Math.sqrt(k);
+    st.groups = [];
+    const grouping = far && st.cfg.group !== false;
     ORDER.forEach((cat) => {
       if (!on.has(cat)) return;
       const arr = st.byCat.get(cat);
       if (!arr) return;
       const r = R[cat] * rk;
-      ctx.fillStyle = gwColor(cat);
+      const sh = shapeOf(cat);
+      if (grouping && GROUP.has(cat)) { drawGroups(st, ctx, C, cat, arr, sx, sy, r, [vx0, vx1, vy0, vy1], calmNow); return; }
       ctx.beginPath();
-      arr.forEach((d) => {
-        const x = sx(d.x), y = sy(d.y);
-        if (x < -10 || y < -10 || x > W + 10 || y > H + 10) return;
-        ctx.moveTo(x + r, y);
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-      });
-      ctx.fill();
-      if (cat === 'player' || cat === 'crate') {
-        ctx.strokeStyle = css('--color-bg');
-        ctx.lineWidth = 1;
+      for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1) addShape(ctx, sh, sx(d.x), sy(d.y), r);
+      if (sh === 'ring') {
+        ctx.strokeStyle = C[cat];
+        ctx.lineWidth = Math.max(1, r * 0.5);
         ctx.stroke();
+      } else {
+        ctx.fillStyle = C[cat];
+        ctx.fill();
+        if (r >= 4.5 || cat === 'player' || cat === 'crate') {
+          ctx.strokeStyle = C.bg;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
       }
     });
-    if (st.cfg && st.cfg.overlay) {
+    if (st.cfg.selection) drawSelection(st, ctx, C, sx, sy);
+    if (st.cfg.overlay) {
       ctx.save();
       st.cfg.overlay(ctx, sx, sy, k, st);
       ctx.restore();
     }
-    // hervorgehoben
-    if (st.hover) {
-      const d = st.hover;
-      ctx.strokeStyle = css('--color-fg');
+    // Hervorhebungen: Tabellenzeile oder gleiche Maschinen
+    const hl = st.cfg.selection && st.cfg.selection.hl ? st.cfg.selection.hl() : null;
+    if (hl && hl.length) {
+      ctx.strokeStyle = C.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(sx(d.x), sy(d.y), Math.max(5, (d.r || R[d.cat] || 2) * rk + 3), 0, Math.PI * 2);
+      const rr = Math.max(6, 3.2 * rk + 4);
+      hl.forEach((d) => {
+        const x = sx(d.x), y = sy(d.y);
+        if (x < -10 || y < -10 || x > W + 10 || y > H + 10) return;
+        ctx.moveTo(x + rr, y);
+        ctx.arc(x, y, rr, 0, TAU);
+      });
       ctx.stroke();
     }
+    const taken = [];
+    // Inselnamen
+    if (st.bubbles.length) {
+      const rank = (i) => (i.prod ? 1e6 : 0) + i.machines;
+      st.bubbles.slice().sort((a, b) => rank(b.i) - rank(a.i)).forEach((b) => {
+        const i = b.i;
+        if (!i.prod && i.machines < 6) return;
+        const big = i.machines >= 5;
+        const y = b.y - b.r - (big ? 21 : 8);
+        if (label(ctx, C, taken, i.main, b.x, y, (i.prod ? '600 11.5px ' : '10.5px ') + C.font, i.prod ? C.fg : C.muted) && big) {
+          label(ctx, C, taken, i.machines + ' Maschinen', b.x, y + 14, '10.5px ' + C.font, C.muted);
+        }
+      });
+    }
+    // Spielernamen immer, Maschinennamen nah dran, sobald die Karte ruht
+    if (on.has('player')) (st.byCat.get('player') || []).forEach((d) => {
+      label(ctx, C, taken, String(d.label || '').replace(/^Spieler: /, ''), sx(d.x) + 9, sy(d.y) - 10, '600 11px ' + C.font, C.fg, 'left');
+    });
+    if (st.cfg.names && ppm >= PPM_NAMES && calmNow) {
+      const vis = [];
+      for (const cat of ['power', 'extract', 'prod', 'storage', 'special']) {
+        if (!on.has(cat)) continue;
+        for (const d of st.byCat.get(cat) || []) {
+          const x = sx(d.x), y = sy(d.y);
+          if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+          const r = R[cat] * rk * 1.15;
+          taken.push([x - r, y - r, x + r, y + r]);
+          if (MACH.has(cat) && vis.length < 260) vis.push([d, x, y + R[cat] * rk * 1.25 + 8]);
+        }
+      }
+      vis.forEach(([d, x, y]) => label(ctx, C, taken, shortName(d), x, y, '10.5px ' + C.font, C.muted));
+    }
+    if (st.pin) ring(ctx, sx(st.pin.x), sy(st.pin.y), Math.max(8, 3.2 * rk + 6), C.fg, 2.5);
+    if (st.hover) {
+      const d = st.hover;
+      ring(ctx, d.sx != null ? d.sx : sx(d.x), d.sy != null ? d.sy : sy(d.y), d.rr || Math.max(5, (d.r || R[d.cat] || 2) * rk + 3), C.fg, 2);
+    }
+    if (st.cfg.after) st.cfg.after(st);
+    st.ms = performance.now() - t0;
+  }
+
+  // Sammelobjekte weit draußen: je Rasterzelle eine Blase mit Anzahl
+  function drawGroups(st, ctx, C, cat, arr, sx, sy, r, v, calmNow) {
+    const cells = new Map();
+    for (const d of arr) {
+      if (d.x < v[0] || d.x > v[1] || d.y < v[2] || d.y > v[3]) continue;
+      const x = sx(d.x), y = sy(d.y);
+      const key = (Math.floor(x / CELL) + 500) * 10000 + Math.floor(y / CELL) + 500;
+      let e = cells.get(key);
+      if (!e) cells.set(key, e = {cat, n: 0, x: 0, y: 0, b: [Infinity, -Infinity, Infinity, -Infinity]});
+      e.n++; e.x += x; e.y += y;
+      e.b[0] = Math.min(e.b[0], d.x); e.b[1] = Math.max(e.b[1], d.x); e.b[2] = Math.min(e.b[2], d.y); e.b[3] = Math.max(e.b[3], d.y);
+    }
+    const sh = shapeOf(cat);
+    const big = [];
+    ctx.beginPath();
+    cells.forEach((e) => {
+      e.x /= e.n; e.y /= e.n;
+      e.rr = e.n > 2 ? Math.max(r + 2, 5.5 + 1.8 * Math.log2(e.n)) : e.n === 2 ? r + 1.2 : r;
+      if (e.n > 1) big.push(e);
+      if (sh === 'ring' && e.n === 1) return;
+      ctx.moveTo(e.x + e.rr, e.y);
+      ctx.arc(e.x, e.y, e.rr, 0, TAU);
+    });
+    ctx.fillStyle = C[cat];
+    ctx.fill();
+    if (sh === 'ring') {
+      ctx.beginPath();
+      cells.forEach((e) => { if (e.n === 1) { ctx.moveTo(e.x + r, e.y); ctx.arc(e.x, e.y, r, 0, TAU); } });
+      ctx.strokeStyle = C[cat];
+      ctx.lineWidth = Math.max(1, r * 0.5);
+      ctx.stroke();
+    }
+    if (big.length) {
+      ctx.beginPath();
+      big.forEach((e) => { ctx.moveTo(e.x + e.rr, e.y); ctx.arc(e.x, e.y, e.rr, 0, TAU); });
+      ctx.strokeStyle = C.bg;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (calmNow) {
+        ctx.font = '600 9.5px ' + C.font;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = C.on[cat];
+        big.forEach((e) => { if (e.n >= 3) ctx.fillText(e.n > 999 ? '999+' : String(e.n), e.x, e.y + 0.5); });
+      }
+    }
+    big.forEach((e) => st.groups.push(e));
   }
 
   function request(st) {
     if (st.raf) return;
-    st.raf = requestAnimationFrame(() => { st.raf = 0; draw(st); });
-  }
-
-  function fabT(st) {
-    if (!st.fab) return d3.zoomIdentity;
-    const [x0, x1, y0, y1] = st.fab;
-    const px = (x) => st.ox + (x - X0) * st.s, py = (y) => st.oy + (y - Y0) * st.s;
-    const bx0 = px(x0), bx1 = px(x1), by0 = py(y0), by1 = py(y1);
-    const k = Math.max(1, Math.min(80, 0.88 * Math.min(st.W / Math.max(10, bx1 - bx0), st.H / Math.max(10, by1 - by0))));
-    return d3.zoomIdentity.translate(st.W / 2 - k * (bx0 + bx1) / 2, st.H / 2 - k * (by0 + by1) / 2).scale(k);
-  }
-
-  // Bildschirm ↔ Welt (Meter)
-  function toWorld(st, mx, my) {
-    const t = st.t || d3.zoomIdentity;
-    return [X0 + ((mx - t.x) / t.k - st.ox) / st.s, Y0 + ((my - t.y) / t.k - st.oy) / st.s];
+    st.raf = requestAnimationFrame(() => { st.raf = 0; if (st.W) draw(st); });
   }
 
   function boxT(st, box, pad) {
@@ -160,8 +554,41 @@
     const k = Math.max(1, Math.min(80, (pad || 0.88) * Math.min(st.W / Math.max(10, bx1 - bx0), st.H / Math.max(10, by1 - by0))));
     return d3.zoomIdentity.translate(st.W / 2 - k * (bx0 + bx1) / 2, st.H / 2 - k * (by0 + by1) / 2).scale(k);
   }
+  function fabT(st) {
+    return st.fab ? boxT(st, st.fab, 0.88) : d3.zoomIdentity;
+  }
 
-  // Eine Kartenansicht. cfg: layers() → Set, overlay(ctx, sx, sy, k), onPick(x, y, nächstes Objekt), height(W), label, tipXY
+  // Bildschirm ↔ Welt (Meter)
+  function toWorld(st, mx, my) {
+    const v = view(st);
+    return [(mx - v.ax) / v.ppm, (my - v.ay) / v.ppm];
+  }
+
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Freihandlinie ausdünnen (Douglas-Peucker), damit gemerkte Bereiche klein bleiben
+  function simplify(p, eps) {
+    if (p.length < 4) return p;
+    const keep = new Uint8Array(p.length);
+    keep[0] = keep[p.length - 1] = 1;
+    const stack = [[0, p.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      const [ax, ay] = p[a], [bx, by] = p[b];
+      const L = Math.hypot(bx - ax, by - ay) || 1;
+      let md = -1, mi = -1;
+      for (let i = a + 1; i < b; i++) {
+        const d = Math.abs((bx - ax) * (ay - p[i][1]) - (ax - p[i][0]) * (by - ay)) / L;
+        if (d > md) { md = d; mi = i; }
+      }
+      if (md > eps) { keep[mi] = 1; stack.push([a, mi], [mi, b]); }
+    }
+    return p.filter((_, i) => keep[i]);
+  }
+
+  // Eine Kartenansicht. cfg: layers() → Set, overlay(ctx, sx, sy, k), onPick(x, y, nächstes Objekt), height(W), label,
+  // islands/names/group (Detailstufen), selection {ops, summary, hl}, tools {tool, how, onShape, onClick, onDbl},
+  // describe(obj) → {title, sub}, after(st)
   function mount(el, cfg) {
     el.replaceChildren();
     const st = {cfg: cfg || {}, extra: []};
@@ -173,21 +600,33 @@
     st.tip.className = 'tip';
     st.tip.style.display = 'none';
     el.append(st.canvas, st.tip);
-    st.zoom = d3.zoom().scaleExtent([0.8, 120]).on('zoom', (ev) => { st.t = ev.transform; if (ev.sourceEvent) st.moved = true; request(st); });
+    ALL.add(st);
+    const settle = () => {
+      st.busy = true;
+      clearTimeout(st.idle);
+      st.idle = setTimeout(() => { st.busy = false; request(st); }, 160);
+    };
+    st.zoom = d3.zoom().scaleExtent([0.8, 120]).on('zoom', (ev) => { st.t = ev.transform; if (ev.sourceEvent) st.moved = true; st.tip.style.display = 'none'; st.hover = null; settle(); request(st); });
     d3.select(st.canvas).call(st.zoom);
     st.request = () => request(st);
+    st.drawNow = () => draw(st);
+    st.toScreen = (x, y) => { const v = view(st); return [v.ax + v.ppm * x, v.ay + v.ppm * y]; };
+    st.toWorld = (mx, my) => toWorld(st, mx, my);
+    st.ppm = () => view(st).ppm;
     st.setExtra = (arr) => { st.extra = arr || []; retree(st); request(st); };
-    st.fit = (box, pad, still) => {
+    // user: vom Nutzer gewählt, dann bleibt der Ausschnitt auch beim nächsten Autosave
+    st.fit = (box, pad, still, user) => {
       if (!st.W) return;
-      st.moved = false;
+      st.moved = !!user;
       const target = box ? boxT(st, box, pad) : fabT(st);
       const sel = d3.select(st.canvas);
       (still || calm() ? sel : sel.transition().duration(500)).call(st.zoom.transform, target);
     };
     const near = (wx, wy, px) => {
       if (!st.tree) return null;
-      const t = st.t || d3.zoomIdentity;
-      const radius = px / (t.k * st.s);
+      const ppm = view(st).ppm;
+      const radius = px / ppm;
+      const grouped = (st.groups && st.groups.length) ? new Set(st.groups.map((g) => g.cat)) : null;
       let best = null;
       let bd = radius;
       st.tree.visit((node, x0, y0, x1, y1) => {
@@ -195,8 +634,8 @@
           let d = node;
           do {
             const p = d.data;
-            if (p.always || st.on.has(p.cat)) {
-              const dist = Math.hypot(p.x - wx, p.y - wy) - (p.always ? 4 / (t.k * st.s) : 0);
+            if ((p.always || st.on.has(p.cat)) && !(grouped && grouped.has(p.cat))) {
+              const dist = Math.hypot(p.x - wx, p.y - wy) - (p.always ? 4 / ppm : 0);
               if (dist < bd) { bd = dist; best = p; }
             }
           } while ((d = d.next));
@@ -205,61 +644,131 @@
       });
       return best;
     };
-    st.canvas.addEventListener('pointermove', (ev) => {
-      if (!st.tree || ev.buttons) return;
-      const rect = st.canvas.getBoundingClientRect();
-      const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+    st.near = near;
+    // Was liegt unter dem Zeiger? Gruppen zuerst, dann Objekte, dann Inselblasen
+    const hit = (mx, my, px) => {
+      for (const g of st.groups || []) if (Math.hypot(g.x - mx, g.y - my) <= g.rr + 3) return {group: g};
       const [wx, wy] = toWorld(st, mx, my);
-      const best = near(wx, wy, 10);
-      if (best !== st.hover) { st.hover = best; request(st); }
-      st.canvas.style.cursor = st.cfg.onPick ? (best && best.always ? 'pointer' : 'crosshair') : '';
-      if (!best) { st.tip.style.display = 'none'; return; }
+      const obj = near(wx, wy, px);
+      let bi = null;
+      for (const b of st.bubbles || []) { const d = Math.hypot(b.x - mx, b.y - my); if (d <= b.r && (!bi || d < bi.d)) bi = {b, d}; }
+      // weit draußen ist ein Gebäude nur ein Pixel: in einer Inselblase zählt dann die Insel
+      if (obj && !(bi && (MACH.has(obj.cat) || obj.cat === 'found' || obj.cat === 'storage'))) return {obj, wx, wy};
+      if (bi) return {isle: bi.b, wx, wy};
+      return {wx, wy};
+    };
+    st.hit = hit;
+    const at = (ev) => { const r = st.canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    const NAMES = {slug: 'Power Slugs', mercer: 'Mercer-Sphären', sloop: 'Somersloops', node: 'Ressourcenknoten'};
+    const showTip = (mx, my, title, sub) => {
       st.tip.style.display = '';
       st.tip.style.left = Math.max(0, Math.min(mx + 12, st.W - 270)) + 'px';
       st.tip.style.top = Math.min(my + 12, st.H - 60) + 'px';
       st.tip.replaceChildren();
       const a = document.createElement('div');
-      a.textContent = best.label;
+      a.textContent = title;
       const b = document.createElement('div');
       b.className = 't2';
-      b.textContent = best.sub || ('X ' + gwFmt(best.x) + ' m · Y ' + gwFmt(best.y) + ' m' + (best.z != null ? ' · Höhe ' + gwFmt(best.z) + ' m' : ''));
+      b.textContent = sub;
       st.tip.append(a, b);
+    };
+    const hideTip = () => { st.tip.style.display = 'none'; };
+    st.hideTip = hideTip;
+    st.canvas.addEventListener('pointermove', (ev) => {
+      if (!st.tree || ev.buttons || st.drag) return;
+      const [mx, my] = at(ev);
+      const h = hit(mx, my, 10);
+      let hov = null;
+      if (h.group) {
+        const g = h.group;
+        hov = {sx: g.x, sy: g.y, rr: g.rr + 3, key: g};
+        showTip(mx, my, g.n + ' ' + (NAMES[g.cat] || g.cat), 'liegen hier dicht beieinander · Klick zoomt hinein');
+      } else if (h.obj) {
+        const o = h.obj;
+        hov = o;
+        const d = st.cfg.describe && st.cfg.describe(o);
+        showTip(mx, my, (d && d.title) || o.label, (d && d.sub) || o.sub || ('X ' + gwFmt(o.x) + ' m · Y ' + gwFmt(o.y) + ' m' + (o.z != null ? ' · Höhe ' + gwFmt(o.z) + ' m' : '')));
+      } else if (h.isle) {
+        const i = h.isle.i;
+        hov = {sx: h.isle.x, sy: h.isle.y, rr: h.isle.r + 2, key: i};
+        const parts = [i.prod && i.prod + ' Fertigung', i.extract && i.extract + ' Förderung', i.power && i.power + ' Kraftwerke'].filter(Boolean).join(', ');
+        showTip(mx, my, 'Insel ' + i.id + ' · ' + i.main, parts + (st.cfg.tools ? ' · Doppelklick wählt sie aus' : ''));
+      } else hideTip();
+      const same = hov && st.hover && (hov === st.hover || (hov.key && hov.key === st.hover.key));
+      if (!same && (hov || st.hover)) { st.hover = hov; request(st); }
+      const tool = st.cfg.tools ? st.cfg.tools.tool() : 'pan';
+      st.canvas.style.cursor = st.cfg.onPick ? (hov && hov.always ? 'pointer' : 'crosshair')
+        : (tool === 'pan' || tool === 'island') && (h.group || h.isle || (h.obj && MACH.has(h.obj.cat))) ? 'pointer' : '';
     });
-    st.canvas.addEventListener('pointerleave', () => { st.tip.style.display = 'none'; if (st.hover) { st.hover = null; request(st); } });
+    st.canvas.addEventListener('pointerleave', () => { hideTip(); if (st.hover) { st.hover = null; request(st); } });
     // Klick ohne Ziehen: d3-zoom unterdrückt den Klick nach dem Verschieben
-    if (st.cfg.onPick) {
-      st.canvas.addEventListener('click', (ev) => {
-        const rect = st.canvas.getBoundingClientRect();
-        const [wx, wy] = toWorld(st, ev.clientX - rect.left, ev.clientY - rect.top);
+    st.canvas.addEventListener('click', (ev) => {
+      if (st.justDrew) { st.justDrew = false; return; }
+      const [mx, my] = at(ev);
+      if (st.cfg.onPick) {
+        const [wx, wy] = toWorld(st, mx, my);
         st.cfg.onPick(Math.round(wx), Math.round(wy), near(wx, wy, 12));
-      });
-    }
-    // Bereich wählen: im Auswahlmodus oder mit gedrückter Umschalttaste ein Rechteck ziehen
-    if (st.cfg.select) {
-      const sel = st.cfg.select;
-      st.zoom.filter((ev) => (ev.type === 'wheel' || !(sel.active() || ev.shiftKey)) && (!ev.ctrlKey || ev.type === 'wheel') && !ev.button);
-      let drag = null;
-      const at = (ev) => { const r = st.canvas.getBoundingClientRect(); return toWorld(st, ev.clientX - r.left, ev.clientY - r.top); };
+        return;
+      }
+      const h = hit(mx, my, 12);
+      if (h.group && (!st.cfg.tools || st.cfg.tools.tool() === 'pan')) {
+        const b = h.group.b, pad = 40;
+        st.fit([b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad], 0.8, false, true);
+        return;
+      }
+      if (st.cfg.tools) st.cfg.tools.onClick(h, ev);
+    });
+    if (st.cfg.tools) {
+      const T = st.cfg.tools;
+      const how = (ev) => (ev.altKey ? 'sub' : ev.shiftKey ? 'add' : T.how());
+      // Ziehen verschiebt mit Hand und Insel-Werkzeug; Rechteck und Lasso zeichnen stattdessen
+      st.zoom.filter((ev) => (ev.type === 'wheel' || ((T.tool() === 'pan' || T.tool() === 'island') && !ev.shiftKey && !ev.altKey))
+        && (!ev.ctrlKey || ev.type === 'wheel') && !ev.button);
+      // Doppelklick auf eine Insel wählt sie aus, sonst zoomt d3 wie gewohnt hinein
+      el.addEventListener('dblclick', (ev) => {
+        if (ev.target !== st.canvas || T.tool() !== 'pan') return;
+        const [mx, my] = at(ev);
+        if (T.onDbl(hit(mx, my, 40), ev)) { ev.stopPropagation(); ev.preventDefault(); }
+      }, true);
       st.canvas.addEventListener('pointerdown', (ev) => {
-        if (ev.button !== 0 || !(sel.active() || ev.shiftKey) || !st.P) return;
-        drag = {a: at(ev), sx: ev.clientX, sy: ev.clientY};
+        if (ev.button !== 0 || !st.P) return;
+        const tool = T.tool();
+        const shape = tool === 'rect' || tool === 'lasso' ? tool : (ev.shiftKey || ev.altKey) ? 'rect' : null;
+        if (!shape) return;
+        const [mx, my] = at(ev);
+        const a = toWorld(st, mx, my);
+        st.drag = {shape, how: how(ev), a, sx: mx, sy: my, last: [mx, my], pts: [a]};
         st.canvas.setPointerCapture(ev.pointerId);
-        st.tip.style.display = 'none';
+        hideTip();
         ev.preventDefault();
       });
       st.canvas.addEventListener('pointermove', (ev) => {
-        if (!drag) return;
-        const b = at(ev);
-        st.draft = [Math.min(drag.a[0], b[0]), Math.max(drag.a[0], b[0]), Math.min(drag.a[1], b[1]), Math.max(drag.a[1], b[1])];
+        const d = st.drag;
+        if (!d) return;
+        const [mx, my] = at(ev);
+        const b = toWorld(st, mx, my);
+        if (d.shape === 'rect') {
+          st.draft = {t: 'rect', op: d.how, b: [Math.min(d.a[0], b[0]), Math.max(d.a[0], b[0]), Math.min(d.a[1], b[1]), Math.max(d.a[1], b[1])]};
+        } else if (Math.hypot(mx - d.last[0], my - d.last[1]) >= 4) {
+          d.last = [mx, my];
+          d.pts.push(b);
+          st.draft = {t: 'poly', op: d.how, pts: d.pts};
+        }
         request(st);
       });
       const end = (ev) => {
-        if (!drag) return;
-        const far = Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) > 6;
-        const box = st.draft;
-        drag = null;
+        const d = st.drag;
+        if (!d) return;
+        st.drag = null;
+        const draft = st.draft;
         st.draft = null;
-        if (far && box) sel.onSelect(box.map(Math.round));
+        const [mx, my] = at(ev);
+        if (Math.hypot(mx - d.sx, my - d.sy) > 6 && draft) {
+          st.justDrew = true;
+          setTimeout(() => { st.justDrew = false; }, 0);
+          if (draft.t === 'rect') T.onShape({t: 'rect', b: draft.b.map(Math.round)}, d.how);
+          else if (draft.pts.length >= 3) T.onShape({t: 'poly', pts: simplify(draft.pts, 2.5 / view(st).ppm).map(([x, y]) => [Math.round(x), Math.round(y)])}, d.how);
+        }
         request(st);
       };
       st.canvas.addEventListener('pointerup', end);
@@ -276,7 +785,7 @@
   function update(el, st) {
     if (!gwReady(el, 'mappoints', 'maplines')) { st.P = null; return false; }
     const fresh = st.P !== dash.data('mappoints').data || st.L !== dash.data('maplines').data;
-    const resized = size(el, st);
+    size(el, st);
     st.on = st.cfg.layers();
     let kept = false;
     if (fresh) {
@@ -286,47 +795,58 @@
       kept = had && !!st.moved && !!st.t;
       if (!kept) st.t = st.cfg.start ? st.cfg.start(st) || fabT(st) : fabT(st);
       d3.select(st.canvas).call(st.zoom.transform, st.t);
+    } else if (st.cfg.islands) {
+      const isl = dash.data('islands');
+      st.isles = isl.status === 'ok' && Array.isArray(isl.data) ? isl.data : [];
     }
     request(st);
     // true heißt für die Ansichten: neu einpassen
     return fresh && !kept;
   }
 
+  window.gwMap = {mount, update, fabT, X0, X1, Y0, Y1, symbolSVG, shapePath, inShape, bbox, pip, simplify};
 
-  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.gwMap = {mount, update, fabT, X0, X1, Y0, Y1};
+  // Ebenen-Vorlagen über der Legende
+  const PRESETS = {
+    fabrik: ['prod', 'extract', 'power', 'storage', 'special', 'found', 'belt', 'pipe', 'player'],
+    logistik: ['prod', 'extract', 'power', 'storage', 'special', 'belt', 'pipe', 'tube', 'rail', 'wire', 'player'],
+    erkunden: ['special', 'player', 'crate', 'sloop', 'mercer', 'slug', 'node', 'found']
+  };
 
   dash.draw('map', {
     mount: (el) => {
       const sec = el.closest('section') || document;
+      paintSymbols();
+      const A = () => window.gwArea || null;
       const st = mount(el, {layers: () => layersOn(sec), label: 'Karte der Welt mit Fabrikgebäuden, Förderbändern, Spielern und Sammelobjekten',
-        select: {active: () => !!(window.gwArea && gwArea.active()), onSelect: (b) => window.gwArea && gwArea.select(b)},
-        overlay: (ctx, sx, sy) => {
-          const draw = (b, draft) => {
-            const x = sx(b[0]), y = sy(b[2]), w = sx(b[1]) - x, h = sy(b[3]) - y;
-            ctx.fillStyle = 'rgba(208,120,47,' + (draft ? 0.10 : 0.07) + ')';
-            ctx.fillRect(x, y, w, h);
-            ctx.strokeStyle = '#d0782f';
-            ctx.lineWidth = 2;
-            ctx.setLineDash(draft ? [6, 4] : []);
-            ctx.strokeRect(x, y, w, h);
-            ctx.setLineDash([]);
-            const txt = Math.round(b[1] - b[0]) + ' × ' + Math.round(b[3] - b[2]) + ' m';
-            ctx.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
-            const tw = ctx.measureText(txt).width + 10;
-            ctx.fillStyle = '#d0782f';
-            ctx.fillRect(x, y - 18, tw, 18);
-            ctx.fillStyle = '#fff';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(txt, x + 5, y - 9);
-          };
-          const b = window.gwArea && gwArea.box();
-          if (b && !st.draft) draw(b, false);
-          if (st.draft) draw(st.draft, true);
-        }});
+        islands: true, names: true,
+        selection: {ops: () => (A() ? A().ops() : []), summary: () => (A() ? A().summary() : ''), hl: () => (A() ? A().hl() : null)},
+        tools: {tool: () => (A() ? A().tool() : 'pan'), how: () => (A() ? A().how() : 'new'),
+          onShape: (s, how) => A() && A().commit(s, how),
+          onClick: (h, ev) => A() && A().click(h, ev),
+          onDbl: (h, ev) => !!(A() && A().dbl(h, ev))},
+        describe: (o) => (A() ? A().describe(o) : null),
+        after: (s) => A() && A().after(s)});
       window.gwMainMap = st;
-      const onLayer = () => { st.on = layersOn(sec); request(st); };
+      if (A()) A().attach(el, st);
+      const markPreset = () => {
+        const on = layersOn(sec);
+        sec.querySelectorAll('[data-preset]').forEach((b) => {
+          const all = b.dataset.preset === 'alles';
+          const want = PRESETS[b.dataset.preset];
+          const hit = all ? [...sec.querySelectorAll('.gw-layer')].every((c) => c.checked) : !!want && want.length === on.size && want.every((c) => on.has(c));
+          b.setAttribute('aria-pressed', String(hit));
+          b.classList.toggle('on', hit);
+        });
+      };
+      const onLayer = () => { st.on = layersOn(sec); request(st); markPreset(); };
       sec.querySelectorAll('.gw-layer').forEach((c) => c.addEventListener('change', onLayer));
+      sec.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+        const want = PRESETS[b.dataset.preset];
+        sec.querySelectorAll('.gw-layer').forEach((c) => { c.checked = b.dataset.preset === 'alles' || want.includes(c.value); });
+        onLayer();
+      }));
+      markPreset();
       sec.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.view === 'welt') {
           st.moved = false;
@@ -337,6 +857,6 @@
       return st;
     },
     update: (el, st) => { update(el, st); },
-    unmount: (el, st) => { if (st.ro) st.ro.disconnect(); }
+    unmount: (el, st) => { if (st.ro) st.ro.disconnect(); ALL.delete(st); }
   });
 })();

@@ -46,12 +46,39 @@ impl Game {
     }
     pub fn bname(&self, c: &str) -> String {
         let k = c.replace("Build_", "Desc_").replace("BUILD_", "Desc_");
-        self.buildings().get(&k).and_then(|b| b["name"].as_str()).map(|s| s.to_string())
-            .unwrap_or_else(|| c.replace("Build_", "").replace("_C", ""))
+        if let Some(n) = self.buildings().get(&k).and_then(|b| b["name"].as_str()) {
+            return n.to_string();
+        }
+        let bare = c.replace("Build_", "").replace("BUILD_", "").replace("_C", "");
+        // Teile ohne eigenen Namen in den Spieldaten (fest im HUB verbaut usw.)
+        match bare.as_str() {
+            "GeneratorIntegratedBiomass" => "Biomassebrenner im HUB".into(),
+            "StorageIntegrated" => "Lager im HUB".into(),
+            "HubTerminal" => "HUB-Terminal".into(),
+            _ => split_camel(&bare),
+        }
     }
     fn liquid(&self, it: &str) -> bool {
         self.items().get(it).and_then(|i| i["liquid"].as_bool()).unwrap_or(false)
     }
+}
+
+/// „StorageBlueprint“ → „Storage Blueprint“, für Klassennamen ohne Anzeigenamen
+fn split_camel(s: &str) -> String {
+    let mut out = String::new();
+    let mut prev: Option<char> = None;
+    for ch in s.chars() {
+        if ch == '_' {
+            out.push(' ');
+        } else {
+            if ch.is_uppercase() && prev.map(|p| p.is_lowercase() || p.is_ascii_digit()).unwrap_or(false) {
+                out.push(' ');
+            }
+            out.push(ch);
+        }
+        prev = Some(ch);
+    }
+    out
 }
 
 fn num(v: &Value) -> f64 {
@@ -584,7 +611,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         groups_i.entry(r).or_default().push(i);
     }
     let raw_res = g.tab("resources");
-    let mut isl: Vec<(f64, Value)> = vec![];
+    let mut isl: Vec<(f64, Value, Vec<usize>)> = vec![];
     for (_, mem) in groups_i {
         let bs: Vec<&Building> = mem.iter().map(|&i| seeds[i]).collect();
         let n = bs.len() as f64;
@@ -623,11 +650,15 @@ pub fn build(w: &World, g: &Game) -> Built {
         let main = gives.first().and_then(|v| v["name"].as_str()).map(|s| s.to_string())
             .unwrap_or_else(|| if ne > ng { "Förderung".into() } else { "Kraftwerke".into() });
         isl.push((n, json!({"x": m(cx), "y": m(cy), "z": m(cz), "r": m(rad), "machines": mem.len(), "prod": np, "extract": ne, "power": ng,
-            "main": main, "gives": gives, "needs": needs, "raw": raw, "mined": mined})));
+            "main": main, "gives": gives, "needs": needs, "raw": raw, "mined": mined}), mem));
     }
     isl.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    let islands: Vec<Value> = isl.into_iter().enumerate().map(|(i, (_, mut v))| {
+    let mut seed_island = vec![0usize; seeds.len()];
+    let islands: Vec<Value> = isl.into_iter().enumerate().map(|(i, (_, mut v, mem))| {
         v["id"] = json!(i + 1);
+        for j in mem {
+            seed_island[j] = i + 1;
+        }
         v
     }).collect();
     out.insert("islands".into(), Value::Array(islands));
@@ -635,8 +666,9 @@ pub fn build(w: &World, g: &Game) -> Built {
     // ---------- Maschinen einzeln (für „Bereich messen“ auf der Karte) ----------
     // Position, Rezept, Takt, Somersloop-Faktor, Produktivität, Strom; Kraftwerke mit Leistung und Brennstoff
     let mut machines = vec![];
-    for b in bl.iter().filter(|b| matches!(mcat(&b.c), Some("prod" | "extract" | "power"))) {
-        let mut v = json!({"x": m(b.x), "y": m(b.y), "k": mcat(&b.c), "b": g.bname(&b.c), "c": rn(b.clock, 3), "p": rn(b.prod, 2)});
+    // gleiche Reihenfolge wie `seeds`, deshalb passt der Index für die Insel-Nummer
+    for (idx, b) in bl.iter().filter(|b| matches!(mcat(&b.c), Some("prod" | "extract" | "power"))).enumerate() {
+        let mut v = json!({"x": m(b.x), "y": m(b.y), "k": mcat(&b.c), "b": g.bname(&b.c), "c": rn(b.clock, 3), "p": rn(b.prod, 2), "i": seed_island[idx]});
         if let Some(r) = &b.recipe {
             v["r"] = json!(r);
         }

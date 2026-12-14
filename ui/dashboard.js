@@ -11,7 +11,7 @@
     if (k in C) { const n = dash.colors.length; return dash.colors[C[k] % n]; }
     return T[k] ? css(T[k]) : css('--color-fg-muted');
   };
-  const paintSwatches = () => document.querySelectorAll('.gw .sw[data-c]').forEach((s) => { s.style.background = gwColor(s.dataset.c); });
+  const paintSwatches = () => document.querySelectorAll('.gw .sw[data-c]:not(.sym)').forEach((s) => { s.style.background = gwColor(s.dataset.c); });
   paintSwatches();
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintSwatches);
   window.addEventListener('gw-theme', paintSwatches);

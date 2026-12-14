@@ -84,7 +84,9 @@
       ['Strg+Plus / Strg+Minus / Strg+0', 'Schrift und Oberfläche größer, kleiner, normal (auch Strg+Mausrad)'],
       ['Strg+Umschalt+O', 'Overlay ein- und ausblenden, auch im Spiel'], ['Strg+Umschalt+M', 'Overlay bedienen oder Klicks ans Spiel'],
       ['Enter im Rechner', 'rechnen und in den Verlauf schreiben'], ['Esc im Rechner', 'Eingabe leeren, nochmal: Seitenleiste zu'],
-      ['Mausrad, Ziehen', 'Karte und Planer zoomen und verschieben']
+      ['Mausrad, Ziehen', 'Karte und Planer zoomen und verschieben'],
+      ['V / R / L / I', 'Karte: Bewegen, Rechteck, Lasso, Insel'], ['Umschalt / Alt beim Auswählen', 'zur Auswahl hinzufügen, davon abziehen'],
+      ['Strg+Z / Entf', 'Karte: letzten Auswahlschritt zurück, Auswahl aufheben'], ['Esc auf der Karte', 'Details schließen, dann zurück zu Bewegen']
     ];
     const dl = document.createElement('dl');
     dl.className = 'gw-keys';
