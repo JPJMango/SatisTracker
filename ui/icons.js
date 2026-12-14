@@ -58,6 +58,10 @@
   if (window.dash) dash.draw('iconset', {
     mount: (el) => {
       el.replaceChildren();
+      if (!app.desktop && location.protocol === 'https:') {
+        el.append(mk('p', 'note', 'Spiel-Icons zeigt nur die Desktop-App: Sie liest sie aus eurer eigenen Spielinstallation.'));
+        return {};
+      }
       const row = mk('div', 'gw-lrow');
       const l = mk('label', 'gw-check');
       const on = mk('input');
@@ -86,6 +90,7 @@
       return {on, st, prev, pick};
     },
     update: (el, st) => {
+      if (!st.on) return;
       st.on.checked = S.on;
       st.pick.disabled = !app.desktop;
       const s = status || {};

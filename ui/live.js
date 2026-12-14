@@ -145,9 +145,16 @@
   }
 
   // ---------- Verbindung ----------
+  // Im Artefakt (https) darf der Browser den Mod-Server auf http://localhost nicht abfragen
+  const webOnly = !app.desktop && location.protocol === 'https:';
+  if (webOnly) S.on = false;
   dash.draw('liveconn', {
     mount: (el) => {
       el.replaceChildren();
+      if (webOnly) {
+        el.append(mk('p', 'note', 'Live-Daten gibt es nur in der Desktop-App: Aus dem Browser heraus darf diese Seite den Mod-Server auf eurem Rechner nicht abfragen.'));
+        return {};
+      }
       const row = mk('div', 'gw-lrow');
       const lon = mk('label', 'gw-check');
       const on = mk('input');
@@ -189,6 +196,7 @@
       return {on, status};
     },
     update: (el, st) => {
+      if (!st.on) return;
       st.on.checked = S.on;
       const t = st.status;
       t.className = 'gw-livestatus ' + L.status;

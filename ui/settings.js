@@ -112,6 +112,11 @@
   dash.draw('ovset', {
     mount: (el) => {
       el.replaceChildren();
+      // im Artefakt (https) geht kein eigenes Fenster auf
+      if (!app.desktop && location.protocol === 'https:') {
+        el.append(mk('p', 'note', 'Das Overlay über dem Spiel gibt es nur in der Desktop-App (Strg+Umschalt+O).'));
+        return {};
+      }
       const row = mk('div', 'gw-lrow');
       const show = btn('gw-btn', 'Overlay einblenden', async () => {
         if (app.desktop) { ovState = await app.invoke('overlay_show', {visible: !ovState.visible}); dash.draw('ovset'); }
@@ -159,6 +164,7 @@
       return {show, inter, keys, checks};
     },
     update: (el, st) => {
+      if (!st.checks) return;
       st.checks.forEach((c, k) => { c.checked = !!(O.tiles.find((t) => t.id === k) || {}).on; });
       st.show.textContent = app.desktop ? (ovState.visible ? 'Overlay ausblenden' : 'Overlay einblenden') : 'Overlay in neuem Fenster öffnen (Test)';
       st.inter.hidden = !app.desktop;

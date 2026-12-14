@@ -18,7 +18,12 @@
   let calcCache = new Map();
   const mades = new WeakMap();
 
-  const dark = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  // Thema: data-theme am Wurzelelement (claude.ai) geht vor der Systemeinstellung
+  const dark = () => {
+    const t = document.documentElement.dataset.theme;
+    if (t === 'dark' || t === 'light') return t === 'dark';
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  };
   const LIGHT = ['#2a78b5', '#d0782f', '#3e9a62', '#b5465c', '#7d5fb2', '#9a7b2f', '#2f9aa0', '#c65f9a'];
   const DARK = ['#5aa6e0', '#e8984e', '#5cbf83', '#dc6f86', '#a68ade', '#c9a74e', '#4fc2c8', '#e384bd'];
 
@@ -165,7 +170,9 @@
     d.querySelectorAll('[data-gw-stale]').forEach((el) => runOne(el.dataset.draw, el));
   }, true);
   // Hell/Dunkel gewechselt: Farben neu
-  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { dash.gen++; runAll(); });
+  const themeChanged = () => { dash.gen++; runAll(); window.dispatchEvent(new Event('gw-theme')); };
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
+  new MutationObserver(themeChanged).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
   // ---------- Spielstände ----------
   const $ = (id) => document.getElementById(id);
@@ -199,7 +206,11 @@
       list.forEach((s) => og.append(new Option(s.name + ' · ' + fmtDate(s.modifiedMs) + ' · ' + hours(s.playSeconds) + ' h', s.path)));
       sel.append(og);
     });
-    if (current && !saves.some((s) => s.path === current)) sel.append(new Option(current, current));
+    if (current && !saves.some((s) => s.path === current)) {
+      // Browser-Version: statt des Dateinamens Welt, Zeitpunkt und Spielzeit
+      const sv = datasets && datasets.__save && datasets.__save[0];
+      sel.append(new Option(!invoke && sv ? sv.name + ' · ' + fmtDate(sv.savedMs) + ' · ' + hours(sv.playSeconds) + ' h' : current, current));
+    }
     if (current) sel.value = current;
     sel.disabled = !saves.length && !current;
   }
@@ -273,7 +284,12 @@
       fol.addEventListener('change', () => { try { localStorage.setItem('gw-follow', fol.checked ? '1' : '0'); } catch (e) { /* egal */ } });
     }
     runAll(); // Skelette
-    if (!invoke) { load(window.GW_DEV_DATA || 'dev-data.json'); return; }
+    if (!invoke) {
+      document.documentElement.classList.add('gw-web');
+      const dm = document.querySelector('meta[name="gw-data"]');
+      load(window.GW_DEV_DATA || (dm && dm.content) || 'dev-data.json');
+      return;
+    }
     TAURI.event.listen('save-changed', async (ev) => {
       await refreshList();
       if (fol && !fol.checked) { toast('Neuer Autosave liegt bereit. Oben auswählen, um ihn zu laden.'); return; }

@@ -14,6 +14,7 @@
   const paintSwatches = () => document.querySelectorAll('.gw .sw[data-c]').forEach((s) => { s.style.background = gwColor(s.dataset.c); });
   paintSwatches();
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintSwatches);
+  window.addEventListener('gw-theme', paintSwatches);
 
   // Status-Hilfe für Zeichnungen: true, wenn die Daten da sind.
   window.gwReady = (el, ...ids) => {

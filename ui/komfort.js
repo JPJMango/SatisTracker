@@ -23,19 +23,20 @@
     const at = i < 0 ? STEPS.length - 1 : i;
     applyZoom(STEPS[Math.max(0, Math.min(STEPS.length - 1, at + dir))], true);
   };
-  document.addEventListener('keydown', (ev) => {
+  // nur in der Desktop-App; im Browser bleibt dessen eigener Zoom
+  if (desktop) document.addEventListener('keydown', (ev) => {
     if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
     if (ev.key === '+' || ev.key === '=' || ev.code === 'NumpadAdd') { ev.preventDefault(); step(1); }
     else if (ev.key === '-' || ev.code === 'NumpadSubtract') { ev.preventDefault(); step(-1); }
     else if (ev.key === '0' || ev.code === 'Numpad0') { ev.preventDefault(); applyZoom(1, true); }
   });
   // Strg+Mausrad außerhalb von Karten und Planer (die zoomen selbst)
-  document.addEventListener('wheel', (ev) => {
+  if (desktop) document.addEventListener('wheel', (ev) => {
     if (!ev.ctrlKey || ev.target.closest('.map, .plan, canvas, svg')) return;
     ev.preventDefault();
     step(ev.deltaY < 0 ? 1 : -1);
   }, {passive: false});
-  if (Math.abs(S.zoom - 1) > 0.001) applyZoom(S.zoom, false);
+  if (desktop && Math.abs(S.zoom - 1) > 0.001) applyZoom(S.zoom, false);
 
   // ---------- Nach oben (die Scrollposition je Tab merkt nav.js) ----------
   let topT = null;

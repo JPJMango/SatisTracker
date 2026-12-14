@@ -3,3 +3,4 @@
 /src-tauri/gen
 *.sav
 dev-data.json
+/dist-web

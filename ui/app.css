@@ -37,7 +37,7 @@
   --cds-ease-out: cubic-bezier(.2, .8, .2, 1);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme=light]) {
     --color-fg: #ece9e3;
     --color-bg: #1c1b19;
     --color-panel: #252421;
@@ -57,6 +57,26 @@
     --cds-shadow-popover: 0 6px 20px rgba(0, 0, 0, .5);
   }
 }
+/* claude.ai setzt das Thema über data-theme am Wurzelelement */
+:root[data-theme=dark] {
+    --color-fg: #ece9e3;
+    --color-bg: #1c1b19;
+    --color-panel: #252421;
+    --color-page: #151413;
+    --color-border-line: #3a3833;
+    --color-fg-muted: #a9a49a;
+    --cds-text-secondary: #a9a49a;
+    --color-ok: #5cbf83;
+    --color-bad: #ef7a63;
+    --color-warn: #e0a640;
+    --cds-chart-grid: #34322e;
+    --cds-chart-muted: #5b5850;
+    --cds-chart-reference: #7d786e;
+    --cds-chart-status-critical: #ef7a63;
+    --cds-surface-popover: #2b2a26;
+    --cds-border: #44413b;
+    --cds-shadow-popover: 0 6px 20px rgba(0, 0, 0, .5);
+  }
 
 html, body { margin: 0; background: var(--color-page); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: 14px; }
 body { padding: 0 var(--cds-gap-lg) var(--cds-gap-xl); }
@@ -135,7 +155,8 @@ input, select, button { color: inherit; }
 .gw .pill.s3,.gw .pill.s4{color:var(--color-fg-muted)}
 .gw .gw-check{display:inline-flex;align-items:center;gap:6px;font-size:var(--cds-font-size-caption)}
 .gw{--gw-accent:#2a78b5}
-@media (prefers-color-scheme: dark){.gw{--gw-accent:#5aa6e0}}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .gw{--gw-accent:#5aa6e0}}
+:root[data-theme=dark] .gw{--gw-accent:#5aa6e0}
 .gw-sprite{position:absolute;width:0;height:0;overflow:hidden}
 .gw-tabico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .gw-shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--cds-gap-xl);align-items:start}
@@ -462,3 +483,6 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw-alist .v{font-variant-numeric:tabular-nums;white-space:nowrap}
 .gw-acol.out .v{color:var(--color-ok)}
 .gw-acol.in .v{color:var(--color-bad)}
+
+/* Browser-Version (Artefakt): Bedienelemente, die nur die Desktop-App kann, ausblenden */
+.gw-web .gw-desk{display:none !important}

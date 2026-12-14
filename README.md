@@ -23,6 +23,12 @@ Live-Daten und Spiel-Icons dazu, und ein Overlay zeigt das Wichtigste direkt üb
 - Diagramme zeichnen sich bei jeder Breitenänderung neu (Fenster, Seitenleiste); breite Tabellen werden bei wenig Platz zu Karten.
 - Ein zweiter Start holt das offene Fenster nach vorn. Alt+1 … Alt+9 springt zu den Abschnitten; alle Kürzel stehen unter Einstellungen.
 
+## Browser-Version
+
+`python3 scripts/web_build.py <spielstand.sav>` baut nach `dist-web/` eine statische Seite aus derselben Oberfläche
+plus `spielstand.json` (braucht `cargo build --release -p gw-core`). Sie läuft ohne App, etwa als Claude-Artefakt;
+Live-Daten, Overlay, Icons und Updates gibt es dort nicht, die Oberfläche sagt das an den jeweiligen Stellen.
+
 ## Live-Daten, Icons und Overlay
 
 - **Live:** Den Mod [Ficsit Remote Monitoring](https://docs.ficsit.app/ficsitremotemonitoring/latest/index.html)
