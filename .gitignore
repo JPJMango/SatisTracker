@@ -4,3 +4,5 @@
 *.sav
 dev-data.json
 /dist-web
+__pycache__/
+*.pyc
