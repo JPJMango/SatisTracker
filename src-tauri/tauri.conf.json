@@ -68,7 +68,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYzMDVDQkFCRjUwNzc5NDgKUldSSWVRZjFxOHNGWTE2ZzhFdGlRL3hoNkNJcm5WaVhoMWo1R0FuM2l5UmZCQk9NemlJbVQzdmQK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgyMjI5MkNGRjA2NjRBRjEKUldUeFNtYnd6NUlpZ3Vsb0RDdWRaYm9PMXd0ajJrR00remJsQzl0NmtuUGx4S3BDMFlLV2lKelIK",
       "endpoints": [
         "https://github.com/JPJMango/SatisTracker/releases/latest/download/latest.json"
       ],
