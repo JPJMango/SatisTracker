@@ -26,7 +26,7 @@ Live-Daten und Spiel-Icons dazu, und ein Overlay zeigt das Wichtigste direkt üb
 ## Browser-Version
 
 `python3 scripts/web_build.py <spielstand.sav>` baut nach `dist-web/` eine statische Seite aus derselben Oberfläche
-plus `spielstand.json` (braucht `cargo build --release -p gw-core`). Sie läuft ohne App, etwa als Claude-Artefakt;
+plus `spielstand.json` (braucht `cargo build --release -p gw-core`). Sie läuft ohne App im Browser;
 Live-Daten, Overlay, Icons und Updates gibt es dort nicht, die Oberfläche sagt das an den jeweiligen Stellen.
 
 ## Live-Daten, Icons und Overlay
@@ -44,16 +44,9 @@ Live-Daten, Overlay, Icons und Updates gibt es dort nicht, die Oberfläche sagt 
 
 ## Updates
 
-Die App prüft beim Start das neueste GitHub-Release (`latest.json`) und installiert signierte neue Versionen
-auf Knopfdruck. Damit das klappt:
-
-1. Das Secret **`TAURI_SIGNING_PRIVATE_KEY`** (Inhalt der privaten Schlüsseldatei) unter
-   Settings → Secrets and variables → Actions anlegen. Ohne Secret baut die Action weiter,
-   nur ohne Update-Dateien.
-2. Neue Version: `version` in `src-tauri/tauri.conf.json` erhöhen, committen, Tag `vX.Y.Z` pushen.
-   Die Action legt das Release mit Installer, `.sig` und `latest.json` an.
-3. Die App lädt `latest.json` ohne Anmeldung. Bei einem privaten Repo sind Release-Dateien nicht öffentlich;
-   dann das Repo öffentlich machen oder den Endpunkt in `tauri.conf.json` auf ein öffentliches Release-Repo zeigen lassen.
+Die App prüft beim Start das neueste GitHub-Release (`latest.json`) und installiert neue Versionen,
+wenn ihre Signatur stimmt. Einstellungen, Verlauf und To-dos bleiben dabei erhalten.
+Wie eine neue Version veröffentlicht wird: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Wie es aufgebaut ist
 
@@ -96,7 +89,7 @@ GW_TEST_SAVE=/pfad/zu/WELT_autosave_0.sav cargo test -p gw-core --release
 cargo run -p gw-core --release --bin gwdump -- /pfad/zu/WELT.sav ausgabe.json
 ```
 
-Oberflächentests (Playwright) und wie man sie startet: `tests/ui/README.md`. Hinweise für Claude: `CLAUDE.md`.
+Oberflächentests (Playwright) und wie man sie startet: `tests/ui/README.md`.
 
 Die Oberfläche lässt sich auch ohne Tauri im Browser ansehen: `ausgabe.json` als `ui/dev-data.json`
 ablegen und `ui/` über einen kleinen Webserver öffnen (z. B. `python -m http.server` im Ordner `ui`).
@@ -106,3 +99,15 @@ ablegen und `ui/` über einen kleinen Webserver öffnen (z. B. `python -m http.s
 - Spieldaten (Waren, Rezepte, Gebäude) aus `data1.0.json` von [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT); Bilder werden keine verwendet.
 - Das Speicherformat folgt dem Parser [@etothepii/satisfactory-file-parser](https://github.com/etothepii4/satisfactory-file-parser) (MIT).
 - Grafiken mit [d3](https://d3js.org) (ISC).
+
+Lizenztexte der verwendeten Fremdteile: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Rechtliches
+
+SatisTracker ist ein Fan-Projekt und kein offizielles Produkt von Coffee Stain Studios.
+Satisfactory ist eine Marke von Coffee Stain Studios. Spiel-Icons sind nicht enthalten; die App zeigt sie nur,
+wenn sie auf dem eigenen Rechner (Mod Ficsit Remote Monitoring) vorhanden sind.
+
+## Lizenz
+
+[MIT](LICENSE)

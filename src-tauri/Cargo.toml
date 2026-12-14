@@ -3,6 +3,7 @@ name = "satistracker"
 version = "0.1.1"
 edition = "2021"
 description = "SatisTracker: Satisfactory-Spielstand als Dashboard mit Produktionsplaner, Live-Daten und Overlay"
+license = "MIT"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

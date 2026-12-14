@@ -58,7 +58,7 @@ Repo → **Settings → Actions → General**:
 
 ## Jede neue Version
 
-1. **Version erhöhen**: Claude sagen „neue Version“. Claude erhöht `version` in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`, `package-lock.json` und `Cargo.lock` und pusht.
+1. **Version erhöhen**: `version` in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`, `package-lock.json` und `Cargo.lock` erhöhen, committen und pushen.
 2. **Warten**, bis der normale Build auf `main` grün ist. Den Test-Installer aus dem Artefakt kurz ausprobieren.
 3. **Release anlegen**: **Releases → Draft a new release**
    - **Choose a tag**: `v` + Version, z. B. `v0.1.1` → **Create new tag**, Target `main`

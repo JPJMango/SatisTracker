@@ -41,6 +41,8 @@
     }
   },
   "bundle": {
+    "publisher": "JPJMango",
+    "copyright": "© 2026 JPJMango · MIT-Lizenz",
     "active": true,
     "targets": [
       "nsis"

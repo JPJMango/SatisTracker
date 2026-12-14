@@ -45,7 +45,7 @@
 .gw .gw-x{border:0;background:none;color:var(--color-fg-muted);cursor:pointer;font:inherit;font-size:16px;line-height:1;padding:3px 7px;border-radius:var(--cds-radius)}
 .gw .gw-x:hover{background:var(--color-panel);color:var(--color-fg)}
 .gw .gw-result{display:flex;flex-direction:column;gap:6px;padding:var(--cds-pad-md) 0;border-top:1px solid var(--color-border-line);border-bottom:1px solid var(--color-border-line);min-height:60px}
-.gw .gw-res-main{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-title);line-height:1.2}
+.gw .gw-res-main{font-family:var(--font-ui-serif);font-size:var(--cds-font-size-title);line-height:1.2}
 .gw .gw-res-num{font-variant-numeric:tabular-nums}
 .gw .gw-res-unit{font-size:var(--cds-font-size-heading)}
 .gw .gw-res-sub,.gw .gw-res-mix{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);line-height:1.45}
@@ -65,7 +65,7 @@
 .gw .plan{position:relative;min-height:340px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden;background:var(--color-bg);touch-action:none;cursor:grab}
 .gw .plan:active{cursor:grabbing}
 .gw .plan .gw-pempty{margin:0;padding:var(--cds-pad-lg);color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
-.gw .plan text{font-family:var(--font-anthropic-sans)}
+.gw .plan text{font-family:var(--font-ui-sans)}
 .gw .plan .dot{fill:var(--cds-chart-grid)}
 .gw .plan .blk{fill:var(--color-panel);stroke:var(--color-border-line);stroke-width:1px}
 .gw .plan .blk.locked{stroke:var(--color-warn);stroke-width:1.5px}
@@ -76,7 +76,7 @@
 .gw .plan .t1{fill:var(--color-fg);font-size:12.5px;font-weight:600}
 .gw .plan .t2{fill:var(--cds-text-secondary);font-size:10.5px}
 .gw .plan .t3{fill:var(--cds-text-secondary);font-size:10px}
-.gw .plan .tbig{fill:var(--color-fg);font-size:18px;font-family:var(--font-anthropic-serif);font-variant-numeric:tabular-nums}
+.gw .plan .tbig{fill:var(--color-fg);font-size:18px;font-family:var(--font-ui-serif);font-variant-numeric:tabular-nums}
 .gw .plan text.bad{fill:var(--color-bad)}
 .gw .plan .tl{fill:var(--cds-text-secondary);font-size:10px;paint-order:stroke;stroke:var(--color-panel);stroke-width:3px;stroke-linejoin:round}
 .gw .plan .fl{fill:var(--color-fg);font-weight:600;paint-order:stroke;stroke:var(--color-panel);stroke-linejoin:round;pointer-events:none}

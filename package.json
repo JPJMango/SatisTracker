@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.1",
   "description": "SatisTracker: Satisfactory-Tracker als Desktop-App",
+  "license": "MIT",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

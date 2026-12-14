@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: error
 
   # Release bei einem Versions-Tag v*: nur dieser Job darf den Signaturschlüssel benutzen.
-  # Der Schlüssel liegt in der Environment „release“ (Settings → Environments), dort auch die Freigabe durch Julian.
+  # Der Schlüssel liegt in der Environment „release“ (Settings → Environments), dort auch die Freigabe durch den Repo-Inhaber.
   release:
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     runs-on: windows-latest

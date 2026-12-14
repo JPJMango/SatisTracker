@@ -18,7 +18,7 @@
   let calcCache = new Map();
   const mades = new WeakMap();
 
-  // Thema: data-theme am Wurzelelement (claude.ai) geht vor der Systemeinstellung
+  // Thema: data-theme am Wurzelelement geht vor der Systemeinstellung
   const dark = () => {
     const t = document.documentElement.dataset.theme;
     if (t === 'dark' || t === 'light') return t === 'dark';

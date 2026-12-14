@@ -43,7 +43,7 @@ def factory():
                         'ingredients': [], 'InputInventory': [], 'OutputInventory': [{'ClassName': r['outputId'], 'Amount': 100 if k % 2 else 3, 'MaxAmount': 100}] if stopped else [],
                         'IsConfigured': True, 'IsProducing': not stopped, 'IsPaused': False})
     return out
-ROUTES = {'/getPower': power, '/getProdStats': prod, '/getSessionInfo': lambda: {'SessionName': 'GOATEDWORLD', 'IsPaused': False},
+ROUTES = {'/getPower': power, '/getProdStats': prod, '/getSessionInfo': lambda: {'SessionName': 'Testwelt', 'IsPaused': False},
           '/getPlayer': players, '/getSpaceElevator': elev, '/getFactory': factory}
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
