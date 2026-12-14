@@ -96,6 +96,8 @@ GW_TEST_SAVE=/pfad/zu/WELT_autosave_0.sav cargo test -p gw-core --release
 cargo run -p gw-core --release --bin gwdump -- /pfad/zu/WELT.sav ausgabe.json
 ```
 
+Oberflächentests (Playwright) und wie man sie startet: `tests/ui/README.md`. Hinweise für Claude: `CLAUDE.md`.
+
 Die Oberfläche lässt sich auch ohne Tauri im Browser ansehen: `ausgabe.json` als `ui/dev-data.json`
 ablegen und `ui/` über einen kleinen Webserver öffnen (z. B. `python -m http.server` im Ordner `ui`).
 
