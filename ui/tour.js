@@ -21,6 +21,7 @@
     {t: 'Karte', el: () => navLink('karte'), x: () => 'Auf der Karte misst du einen Bereich. Ein Klick auf ein Gebäude zeigt seine Daten.'},
     {t: 'Planen', el: () => [navLink('planer'), navLink('ausbau')], x: () => 'Der Produktionsplaner rechnet, was du für eine Ware brauchst. „Ausbau“ zeigt, was neue Vorkommen bringen.'},
     {t: 'Rechner & To-dos', el: () => q('#gw-calcbtn'), x: () => 'Rechner und Aufgabenliste in der Seitenleiste. Alt+R blendet sie ein und aus.'},
+    {t: 'Suche', el: () => q('#gw-sxbtn'), x: () => 'Mit Strg+K findest du Tabs, Waren, Gebäude und Rezepte sofort.'},
     {t: 'Einstellungen', desk: true, el: () => navLink('einstellungen'),
       x: () => 'Das Overlay über dem Spiel schaltest du mit Strg+Umschalt+O. Live-Daten kommen über den Mod FRM. Diese Tour: F1.'}
   ];

@@ -446,6 +446,16 @@
   window.gwArea = {
     tool: () => A.tool, how: () => A.how, ops: () => A.ops, hl, summary, describe, click, dbl, attach, mark: markList,
     commit, clear, undo, setTool,
+    // gemerkte Bereiche (für die Suche)
+    saved: () => A.saved.map((s) => s.name),
+    showSaved: (name) => {
+      const s = A.saved.find((x) => x.name === name);
+      if (!s) return false;
+      A.ops = JSON.parse(JSON.stringify(s.ops));
+      changed();
+      fitTo(extent(A.ops));
+      return true;
+    },
     after: placeCard,
     inside: (x, y, m) => inside(x, y, m),
     active: () => A.tool !== 'pan',

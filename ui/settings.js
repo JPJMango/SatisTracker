@@ -179,19 +179,41 @@
   const U = {auto: true};
   try { Object.assign(U, JSON.parse(localStorage.getItem(UKEY) || '{}')); } catch (e) { /* Standard */ }
   let upd = {state: 'idle', info: null, err: '', version: ''};
+  // Hinweis auf ein bereitliegendes Update: Punkt an „Einstellungen“ und einmal pro Version ein Toast mit Klick dorthin
+  let announced = '';
+  function announce(r) {
+    const dot = document.querySelector('.gw-navbadge[data-badge="update"]');
+    if (dot) { dot.hidden = false; dot.title = 'Version ' + r.version + ' ist da'; }
+    if (announced === r.version) return;
+    announced = r.version;
+    const txt = 'Version ' + r.version + ' ist da – in den Einstellungen installieren';
+    if (app.toast) app.toast(txt);
+    const t = document.getElementById('gw-toast');
+    if (t) { t.style.cursor = 'pointer'; t.dataset.upd = txt; }
+  }
+  window.gwUpdateNotice = announce;
+  const toastEl = document.getElementById('gw-toast');
+  if (toastEl) toastEl.addEventListener('click', () => {
+    if (toastEl.dataset.upd && toastEl.textContent === toastEl.dataset.upd) {
+      toastEl.hidden = true;
+      if (window.gwNav) gwNav.show('einstellungen', {scrollTo: 'updates'});
+    }
+  });
   async function check(quiet) {
     if (!app.desktop) return;
+    const prev = Object.assign({}, upd);
     upd.state = 'checking';
     dash.draw('updset');
     try {
       const r = await app.invoke('update_check');
       upd = {state: r.available ? 'available' : 'current', info: r, err: '', version: r.current};
-      if (r.available) banner(r);
+      if (r.available) { banner(r); announce(r); }
     } catch (e) {
-      upd = {state: 'error', info: null, err: String(e), version: upd.version};
+      // stille Prüfung: einen schon gefundenen Hinweis nicht durch einen Netzfehler überschreiben
+      if (quiet && prev.state === 'available') upd = prev;
+      else upd = {state: 'error', info: null, err: String(e), version: upd.version};
     }
     dash.draw('updset');
-    void quiet;
   }
   async function install() {
     upd.state = 'installing';
@@ -218,6 +240,7 @@
       const row = mk('div', 'gw-lrow');
       const ver = mk('span', null);
       const now = btn('gw-btn', 'Nach Updates suchen', () => check(false));
+      const neu = btn('gw-btn', 'Was ist neu', () => { if (window.gwNeu) gwNeu.open(); });
       const go = btn('gw-btn gw-updbtn', 'Jetzt installieren', install);
       const l = mk('label', 'gw-check');
       const c = mk('input');
@@ -225,7 +248,7 @@
       c.checked = U.auto;
       c.addEventListener('change', () => { U.auto = c.checked; try { localStorage.setItem(UKEY, JSON.stringify(U)); } catch (e) { /* egal */ } });
       l.append(c, document.createTextNode('beim Start automatisch suchen'));
-      row.append(ver, now, go, l);
+      row.append(ver, now, go, neu, l);
       const st = mk('p', 'gw-livestatus');
       el.append(row, st, gwNote('', 'Neue Versionen kommen als GitHub-Release. Die App prüft die Signatur, installiert und startet neu. Einstellungen, Verlauf und To-dos bleiben.', 'Wie Updates laufen'));
       return {ver, now, go, st};
@@ -245,5 +268,7 @@
   if (app.desktop) {
     app.invoke('app_info').then((i) => { window.gwAppVersion = i.version; upd.version = i.version; dash.draw('updset'); }).catch(() => {});
     if (U.auto) setTimeout(() => check(true), 5000);
+    // während die App läuft: alle 6 Stunden still nachsehen (nur bei automatischer Suche)
+    setInterval(() => { if (U.auto && upd.state !== 'installing' && upd.state !== 'checking') check(true); }, 6 * 3600 * 1000);
   }
 })();

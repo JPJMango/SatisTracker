@@ -78,6 +78,7 @@
   if (window.dash) dash.draw('keyhelp', (el) => {
     if (el.childElementCount) return;
     const rows = [
+      ['Strg+K', 'Suchen: Tabs, Waren, Gebäude, Rezepte, Einstellungen'],
       ['Alt+R', 'Rechner und To-dos ein- und ausblenden'], ['Alt+T', 'neue Aufgabe eintippen'],
       ['Alt+1 … Alt+9', 'Tab der Navigation öffnen (von oben nach unten gezählt)'],
       ['Strg+Tab / Strg+Umschalt+Tab', 'nächster und vorheriger Tab'],

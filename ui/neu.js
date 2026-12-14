@@ -1,0 +1,118 @@
+// „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
+// zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
+window.GW_NEU = [
+  {v: '0.1.2', items: [
+    'Suche mit Strg+K: Tabs, Waren, Gebäude, Rezepte, Einstellungen und gemerkte Bereiche finden.',
+    'Ein Hinweis zeigt, wenn ein Update bereitliegt: Punkt bei „Einstellungen“ und eine kurze Meldung.',
+    '„Was ist neu“ zeigt nach einem Update, was sich geändert hat.'
+  ]},
+  {v: '0.1.1', items: [
+    'Tabs mit Navigation links.',
+    'Ausbau-Berater: zeigt, was neue Vorkommen bringen.',
+    'Wiki mit Waren und Gebäuden.',
+    'Karte mit Auswahlwerkzeugen: Rechteck, Lasso, Insel.',
+    'Overlay-Kacheln anpassbar, dazu ein Rezeptrechner.',
+    'Einführung beim ersten Start (noch einmal mit F1).',
+    'Automatische Updates.'
+  ]}
+];
+
+(function () {
+  const KEY = 'gw-neu-v1';
+  const T = window.__TAURI__;
+  const L = window.GW_NEU || [];
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const parse = (v) => String(v || '0').split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+  const cmp = (a, b) => {
+    const x = parse(a), y = parse(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
+    return 0;
+  };
+  const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const store = (v) => { try { localStorage.setItem(KEY, v); } catch (e) { /* egal */ } };
+
+  async function appVersion() {
+    try { if (T && T.app && T.app.getVersion) return String(await T.app.getVersion()); } catch (e) { /* weiter */ }
+    try { if (window.gwApp && gwApp.desktop) return String((await gwApp.invoke('app_info')).version); } catch (e) { /* weiter */ }
+    return L[0] ? L[0].v : '0';
+  }
+
+  let root = null, prevFocus = null;
+  function close() {
+    if (!root) return;
+    document.removeEventListener('keydown', onKey, true);
+    root.remove();
+    root = null;
+    if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({preventScroll: true});
+  }
+  function onKey(ev) {
+    if (!root) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); }
+    else if (ev.key === 'Tab') { ev.preventDefault(); root.querySelector('button').focus(); }
+  }
+
+  // list: Versionen, die gezeigt werden; title: Überschrift
+  function open(list, title) {
+    if (root) close();
+    list = list && list.length ? list : L;
+    if (!list.length) return;
+    prevFocus = document.activeElement;
+    root = mk('div', 'gw-nw');
+    const shade = mk('div', 'gw-nw-shade');
+    shade.addEventListener('click', close);
+    const card = mk('div', 'gw-nw-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'gw-nw-title');
+    const h = mk('h3', 'gw-nw-title', title || 'Was ist neu');
+    h.id = 'gw-nw-title';
+    const body = mk('div', 'gw-nw-body');
+    list.forEach((e) => {
+      body.append(mk('h4', 'gw-nw-ver', 'Version ' + e.v));
+      const ul = mk('ul', 'gw-nw-list');
+      e.items.forEach((t) => ul.append(mk('li', null, t)));
+      body.append(ul);
+    });
+    const bar = mk('div', 'gw-nw-bar');
+    const ok = mk('button', 'gw-btn gw-nw-ok', 'Alles klar');
+    ok.type = 'button';
+    ok.addEventListener('click', close);
+    bar.append(ok);
+    card.append(h, body, bar);
+    root.append(shade, card);
+    document.body.append(root);
+    document.addEventListener('keydown', onKey, true);
+    ok.focus({preventScroll: true});
+  }
+
+  // Alle Versionen, oder nur die neuen (von > gesehen, bis <= aktuell)
+  const since = (seen, cur) => L.filter((e) => cmp(e.v, seen) > 0 && cmp(e.v, cur) <= 0);
+  window.gwNeu = {open: (all) => open(all === false ? null : L, 'Was ist neu'), since, versions: () => L.map((e) => e.v)};
+
+  // ---------- Beim Start ----------
+  (async function boot() {
+    const cur = await appVersion();
+    let seen = stored();
+    if (!seen) {
+      // Einführung schon gesehen: die App lief vorher in einer Version ohne „Was ist neu“ (0.1.1)
+      if (window.gwTour && gwTour.seen()) seen = '0.1.1';
+      else { store(cur); return; }   // Erstinstallation: die Einführung läuft, nichts zu zeigen
+    }
+    if (cmp(cur, seen) <= 0) return;
+    const list = since(seen, cur);
+    const t0 = Date.now();
+    (function wait() {
+      // erst wenn die Seite geladen ist und keine Einführung offen ist (oder noch kommt)
+      const tour = document.querySelector('.gw-tour');
+      const tourPending = window.gwTour && !gwTour.seen();
+      const ready = document.readyState === 'complete' && !document.body.classList.contains('gw-loading');
+      if (ready && !tour && !tourPending && Date.now() - t0 > 600) {
+        if (list.length) open(list, 'Neu in Version ' + cur);
+        store(cur);
+        return;
+      }
+      if (Date.now() - t0 > 180000) { store(cur); return; }
+      setTimeout(wait, 400);
+    })();
+  })();
+})();

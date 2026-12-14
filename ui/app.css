@@ -623,3 +623,40 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw-tour .gw-btn{font:inherit;font-size:var(--cds-font-size-caption);padding:4px 10px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:var(--cds-radius);cursor:pointer}
 .gw-tour .gw-btn:hover:not(:disabled){border-color:var(--color-fg-muted)}
 .gw-tour .gw-btn.gw-tour-next{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+
+/* Suche (Strg+K) */
+.gw-appbar .gw-sxbtn{display:inline-flex;align-items:center;justify-content:center;padding:4px 7px}
+.gw-sxico{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gw-sx{position:fixed;inset:0;z-index:70}
+.gw-sx-shade{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.gw-sx-box{position:absolute;top:10vh;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;width:min(640px,calc(100vw - 24px));max-height:min(70vh,640px);box-sizing:border-box;background:var(--cds-surface-popover);color:var(--color-fg);border:1px solid var(--cds-border);border-radius:var(--cds-radius);box-shadow:var(--cds-shadow-popover);font-family:var(--font-ui-sans);font-size:var(--cds-font-size-body);overflow:hidden}
+.gw-sx-in{flex:none;box-sizing:border-box;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--color-border-line);background:transparent;color:inherit;font:inherit;font-size:15px}
+.gw-sx-in:focus{outline:none}
+.gw-sx-in:focus-visible{outline:2px solid var(--color-fg-muted);outline-offset:-2px}
+.gw-sx-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px}
+.gw-sx-gh{padding:8px 10px 3px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--color-fg-muted)}
+.gw-sx-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--cds-radius);cursor:pointer;min-width:0}
+.gw-sx-row.on{background:var(--color-panel)}
+.gw-sx-row img.gw-ico{margin-right:0}
+.gw-sx-t{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gw-sx-s{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gw-sx-acts{flex:none;display:flex;gap:4px;margin-left:auto}
+.gw-sx .gw-btn{font:inherit;font-size:var(--cds-font-size-caption);padding:2px 8px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:var(--cds-radius);cursor:pointer}
+.gw-sx .gw-btn:hover{border-color:var(--color-fg-muted)}
+.gw-sx-empty{margin:0;padding:14px 12px;color:var(--color-fg-muted)}
+.gw-sx-foot{flex:none;padding:6px 12px;border-top:1px solid var(--color-border-line);font-size:11.5px;color:var(--color-fg-muted)}
+@media (max-width:640px){.gw-sx-s{display:none}.gw-sx-box{top:6vh}}
+
+/* Was ist neu */
+.gw-nw{position:fixed;inset:0;z-index:75}
+.gw-nw-shade{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.gw-nw-card{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;width:min(420px,calc(100vw - 24px));max-height:min(80vh,560px);box-sizing:border-box;padding:var(--cds-pad-lg);background:var(--cds-surface-popover);color:var(--color-fg);border:1px solid var(--cds-border);border-radius:var(--cds-radius);box-shadow:var(--cds-shadow-popover);font-family:var(--font-ui-sans);font-size:var(--cds-font-size-body);line-height:1.5}
+.gw-nw-title{margin:0 0 8px;font-size:var(--cds-font-size-heading)}
+.gw-nw-body{flex:1 1 auto;min-height:0;overflow-y:auto}
+.gw-nw-ver{margin:10px 0 4px;font-size:var(--cds-font-size-body);color:var(--color-fg-muted)}
+.gw-nw-ver:first-child{margin-top:0}
+.gw-nw-list{margin:0;padding-left:20px}
+.gw-nw-list li{margin:2px 0}
+.gw-nw-bar{flex:none;display:flex;justify-content:flex-end;margin-top:14px}
+.gw-nw .gw-btn{font:inherit;font-size:var(--cds-font-size-caption);padding:4px 12px;border:1px solid var(--color-fg);background:var(--color-fg);color:var(--color-bg);border-radius:var(--cds-radius);cursor:pointer}
+.gw-nw .gw-btn:focus-visible{outline:2px solid var(--color-fg-muted);outline-offset:2px}

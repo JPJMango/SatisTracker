@@ -61,7 +61,7 @@ with sync_playwright() as p:
         errs = []
         pg.on('pageerror', lambda e: errs.append('uncaught ' + str(e)))
         pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-        pg.goto(url); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}')"); pg.reload()
+        pg.goto(url); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '0.1.2')"); pg.reload()
         pg.wait_for_function("() => window.gwNav && dash.data('mappoints').status === 'ok'", timeout=20000)
         tabs = pg.evaluate("gwNav.list()")
         for t in tabs:

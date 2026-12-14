@@ -11,6 +11,7 @@
 <body>
 <header class="gw-appbar">
   <span class="gw-brand"><img src="icon.png" alt="">SatisTracker</span>
+  <button class="gw-btn gw-sxbtn" id="gw-sxbtn" type="button" title="Suchen (Strg+K)" aria-label="Suchen"><svg class="gw-sxico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></button>
   <label>Spielstand <select id="gw-save" aria-label="Spielstand wählen"></select></label>
   <button class="gw-btn gw-desk" id="gw-open" type="button">Datei öffnen …</button>
   <button class="gw-btn gw-desk" id="gw-reload" type="button" title="Liste und Spielstand neu einlesen" aria-label="Neu einlesen">↻</button>
@@ -62,7 +63,7 @@
   <div class="gw-navlbl">Nachschlagen</div>
   <a href="#wiki" data-nav="wiki"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-wiki"/></svg><span class="gw-navtxt">Wiki</span></a>
   <div class="gw-navsp"></div>
-  <a href="#einstellungen" data-nav="einstellungen"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><span class="gw-navtxt">Einstellungen</span></a>
+  <a href="#einstellungen" data-nav="einstellungen"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><span class="gw-navtxt">Einstellungen</span><span class="gw-navbadge gw-dot warn" data-badge="update" hidden></span></a>
   <button class="gw-navtoggle" type="button" aria-label="Navigation einklappen" aria-pressed="false"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-zu"/></svg><span class="gw-navtxt">Einklappen</span></button>
 </nav>
 <main class="gw-main">
@@ -422,8 +423,10 @@
 <script src="rechner.js"></script>
 <script src="settings.js"></script>
 <script src="komfort.js"></script>
+<script src="suche.js"></script>
 <script src="ausbau.js"></script>
 <script src="tour.js"></script>
+<script src="neu.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>
