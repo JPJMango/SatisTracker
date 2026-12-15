@@ -6,6 +6,14 @@ Playwright-Skripte, die die Oberfläche im Browser prüfen. Sie brauchen einen e
 
 ```bash
 cargo run -p gw-core --release --bin gwdump -- /pfad/zu/WELT_autosave_0.sav ui/dev-data.json
+# für Verlauf und Vergleich: Kennzahlen eines zweiten Stands als Datensatz „history“ dazulegen
+python3 - <<'PY'
+import json, subprocess
+d = json.load(open('ui/dev-data.json'))
+d['datasets']['history'] = [json.loads(subprocess.run(['target/release/gwdump', '--snapshot', f], capture_output=True, check=True).stdout)
+                            for f in ['/pfad/zu/WELT_autosave_1.sav', '/pfad/zu/WELT_autosave_0.sav']]
+json.dump(d, open('ui/dev-data.json', 'w'))
+PY
 cd ui && python3 -m http.server 8765 --bind 127.0.0.1     # in einem eigenen Fenster laufen lassen
 pip install playwright && python3 -m playwright install chromium
 ```
@@ -21,6 +29,7 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 | `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht, Median in ms |
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
 | `wikilinks.py` | Waren- und Rezeptnamen in Vorschlägen führen ins Wiki |
+| `statistik.py [light\|dark]` | Verlauf und Vergleich (rechnet den Verlauf im Test auf 14 Stände hoch), Etagen-Filter und Inselnamen auf der Karte |
 | `fakefrm/server.py ui/dev-data.json 8080` | nachgebauter FRM-Server für Live-Daten ohne laufendes Spiel (Icons sind einfarbige Platzhalter) |
 
 Ein Befund ist gewollt: `tabs_audit.py` meldet im Planer, dass Eingabefeld und Knopf der Auswahlliste (`gw-combo`) überlappen.

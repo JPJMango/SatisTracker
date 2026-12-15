@@ -44,7 +44,7 @@ with sync_playwright() as p:
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE + '/index.html#karte')
-        pg.evaluate("localStorage.clear()")
+        pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '9.9.9')")
         pg.goto(BASE + '/index.html#karte')
         pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W", timeout=20000)
         time.sleep(0.5)

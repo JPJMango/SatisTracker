@@ -183,44 +183,19 @@
   });
 
   // ---------- Seit dem letzten Spielstand, Verlauf ----------
-  const app = window.gwApp || {};
-  let hist = {key: null, data: null, busy: false, err: null};
   const KEYS = [['sinkPoints', 'Sink-Punkte'], ['machines', 'Produktionsmaschinen'], ['idle', 'Maschinen unter 50 %', true], ['capGW', 'GW Kraftwerkskapazität'],
     ['buildings', 'Bauteile'], ['beltKm', 'km Förderband'], ['alts', 'Alternativrezepte'], ['mam', 'MAM-Forschungen'], ['unclaimed', 'offene Festplatten', true], ['phase', 'Weltraumlift-Phasen']];
 
-  function spark(label, pts, unit) {
-    const W = 260, H = 54, P = 4;
-    const wrap = mk('div', 'gw-spark');
-    wrap.append(mk('div', 'lbl', label));
-    if (pts.length < 2) return wrap;
-    const x = d3.scaleLinear().domain(d3.extent(pts, (p) => p[0])).range([P, W - P]);
-    const y = d3.scaleLinear().domain(d3.extent(pts, (p) => p[1])).nice().range([H - P, P]);
-    const svg = d3.select(wrap).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-      .attr('aria-label', label + ': von ' + fmt(pts[0][1]) + ' auf ' + fmt(pts[pts.length - 1][1]));
-    svg.append('path').attr('d', d3.line().x((p) => x(p[0])).y((p) => y(p[1]))(pts)).attr('fill', 'none').attr('stroke', dash.colors[0]).attr('stroke-width', 1.8);
-    svg.append('circle').attr('cx', x(pts[pts.length - 1][0])).attr('cy', y(pts[pts.length - 1][1])).attr('r', 3).attr('fill', dash.colors[0]);
-    wrap.append(mk('div', 'gw-spark-v', fmt(pts[0][1]) + ' → ' + fmt(pts[pts.length - 1][1]) + (unit || '')));
-    return wrap;
-  }
-
   dash.draw('changes', (box) => {
     const sec = box.closest('#seit');
-    if (!app.desktop) { if (sec) sec.hidden = true; return; }
-    const s = dash.data('__save');
-    if (s.status !== 'ok') return;
-    const cur = s.data[0];
-    const key = app.current() + '|' + cur.savedMs;
-    if (hist.key !== key) {
-      hist = {key, data: null, busy: true, err: null};
-      box.replaceChildren(mk('span', 'lbl', 'Verlauf wird zusammengestellt …'));
-      app.invoke('history', {path: app.current()}).then((d) => { if (hist.key === key) { hist.data = d; hist.busy = false; dash.draw('changes'); } })
-        .catch((e) => { if (hist.key === key) { hist.err = String(e); hist.busy = false; dash.draw('changes'); } });
-      return;
-    }
-    if (hist.busy) return;
+    const h = window.gwHistory ? window.gwHistory('changes') : {state: 'error', err: 'fehlt'};
+    if (h.state === 'busy') { box.replaceChildren(mk('span', 'lbl', 'Verlauf wird zusammengestellt …')); return; }
     box.replaceChildren();
-    if (hist.err) { box.append(mk('span', 'lbl', 'Verlauf nicht verfügbar: ' + hist.err)); return; }
-    const list = (hist.data || []).slice().sort((a, b) => a.savedMs - b.savedMs);
+    if (h.state === 'error') { box.append(mk('span', 'lbl', 'Verlauf nicht verfügbar: ' + h.err)); return; }
+    // Browser-Version mit nur einem Stand: Abschnitt ganz weglassen
+    if (sec) sec.hidden = !(window.gwApp || {}).desktop && h.list.length < 2;
+    const cur = h.cur;
+    const list = h.list;
     const meIdx = list.findIndex((h) => h.savedMs === cur.savedMs);
     const me = meIdx >= 0 ? list[meIdx] : null;
     const prev = meIdx > 0 ? list[meIdx - 1] : null;
@@ -246,11 +221,13 @@
     box.append(chips);
     const sp = me.metrics.sinkPoints - prev.metrics.sinkPoints;
     if (dh > 0.05 && sp > 0) box.append(mk('p', 'note', '≈ ' + fmt(Math.round(sp / dh)) + ' Sink-Punkte pro Spielstunde.'));
-    if (list.length >= 3) {
-      const g = mk('div', 'gw-sparks');
-      const pts = (k) => list.filter((h) => h.metrics[k] != null).map((h) => [h.playSeconds / 3600, h.metrics[k]]);
-      g.append(spark('Sink-Punkte', pts('sinkPoints')), spark('Produktionsmaschinen', pts('machines')), spark('Kraftwerkskapazität', pts('capGW'), ' GW'), spark('Bauteile', pts('buildings')));
-      box.append(mk('div', 'lbl', 'Verlauf über ' + list.length + ' Spielstände (waagerecht: Spielzeit)'), g);
-    }
+    const go = mk('div', 'gw-chips');
+    [['verlauf', 'Verlauf als Diagramme'], ['vergleich', 'Genauer vergleichen']].forEach(([id, t]) => {
+      const bt = mk('button', 'gw-btn', t + ' →');
+      bt.type = 'button';
+      bt.addEventListener('click', () => window.gwNav && gwNav.show(id));
+      go.append(bt);
+    });
+    box.append(go);
   });
 })();

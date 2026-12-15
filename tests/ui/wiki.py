@@ -14,7 +14,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    pg.goto(BASE + '/index.html#wiki'); pg.evaluate("localStorage.clear()"); pg.reload()
+    pg.goto(BASE + '/index.html#wiki'); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '9.9.9')"); pg.reload()
     pg.wait_for_function("() => document.querySelector('#wiki .gw-wpage h3')", timeout=20000)
     time.sleep(0.5)
     pg.screenshot(path=os.path.join(OUT, 'w1_ore.png'))

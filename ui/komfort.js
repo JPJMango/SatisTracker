@@ -88,7 +88,7 @@
       ['F1', 'Einführung noch einmal zeigen'],
       ['Mausrad, Ziehen', 'Karte und Planer zoomen und verschieben'],
       ['V / R / L / I', 'Karte: Bewegen, Rechteck, Lasso, Insel'], ['Umschalt / Alt beim Auswählen', 'zur Auswahl hinzufügen, davon abziehen'],
-      ['Strg+Z / Entf', 'Karte: letzten Auswahlschritt zurück, Auswahl aufheben'], ['Esc auf der Karte', 'Details schließen, dann zurück zu Bewegen']
+      ['Strg+Z / Entf', 'Karte: letzten Auswahlschritt zurück, Auswahl aufheben'], ['Esc auf der Karte', 'Details schließen, dann zurück zu Bewegen'], ['Bild↑ / Bild↓', 'Karte: eine Etage höher oder tiefer']
     ];
     const dl = document.createElement('dl');
     dl.className = 'gw-keys';

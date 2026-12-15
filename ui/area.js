@@ -103,7 +103,8 @@
     const pad = 22, P = [];
     ms.forEach((m) => { for (let a = 0; a < 8; a++) P.push([m.x + pad * Math.cos(a * Math.PI / 4), m.y + pad * Math.sin(a * Math.PI / 4)]); });
     const isl = D.isles.find((i) => i.id === id);
-    return {t: 'island', id, name: 'Insel ' + id + (isl ? ' · ' + isl.main : ''), pts: hull(P).map(([x, y]) => [Math.round(x), Math.round(y)])};
+    const nm = isl && window.gwIsles ? gwIsles.label(isl) : 'Insel ' + id + (isl ? ' · ' + isl.main : '');
+    return {t: 'island', id, name: nm, pts: hull(P).map(([x, y]) => [Math.round(x), Math.round(y)])};
   }
   // Insel-Nummern ändern sich, wenn Inseln wachsen: die gemerkte Insel ist die, deren Maschinen im Umriss liegen
   const curIsle = new WeakMap();
@@ -117,6 +118,7 @@
     curIsle.set(o, {ver: D.ver, id});
     return id;
   }
+  const islandOf = (o) => (o.t === 'island' ? data().isles.find((i) => i.id === isleNow(o)) || null : null);
   const hitOp = (o, x, y, m) => (o.t === 'island' && m ? m.i === isleNow(o) : gwMap.inShape(o, x, y));
   function inside(x, y, m) {
     let r = false;
@@ -332,7 +334,7 @@
     if (m.k === 'extract' && !m.out) c.append(mk('p', 'note', 'Die Fördermenge steht nicht im Spielstand.'));
     const isl = D.isles.find((i) => i.id === m.i);
     const acts = mk('div', 'acts');
-    if (isl) acts.append(btn('gw-btn', 'Insel ' + isl.id + ' auswählen', () => { commit(islandOp(isl.id), A.how === 'new' ? 'new' : A.how); }, isl.main + ', ' + isl.machines + ' Maschinen'));
+    if (isl) acts.append(btn('gw-btn', (window.gwIsles ? gwIsles.short(isl) : 'Insel ' + isl.id) + ' auswählen', () => { commit(islandOp(isl.id), A.how === 'new' ? 'new' : A.how); }, isl.main + ', ' + isl.machines + ' Maschinen'));
     const sameN = D.mach.filter((q) => sameKey(q) === sameKey(m)).length;
     if (sameN > 1) {
       const sb = btn('gw-btn', 'Alle ' + sameN + ' zeigen', () => { A.same = A.same ? null : sameKey(m); sb.setAttribute('aria-pressed', String(!!A.same)); sb.classList.toggle('on', !!A.same); mapReq(); },
@@ -413,7 +415,7 @@
     const parts = [Math.round(100 * m.c) + ' % Takt'];
     if (m.k !== 'extract') parts.push('läuft ' + Math.round(100 * m.p) + ' %');
     if (m.gen) parts.push('+' + mw(m.gen)); else if (m.mw) parts.push(mw(m.mw));
-    if (m.i) parts.push('Insel ' + m.i);
+    if (m.i) { const isl = data().isles.find((x) => x.id === m.i); parts.push(isl && window.gwIsles ? gwIsles.short(isl) : 'Insel ' + m.i); }
     return {title: o.label, sub: parts.join(' · ')};
   }
   function hl() {
@@ -486,7 +488,8 @@
     const size = Math.round(bb[1] - bb[0]) + ' × ' + Math.round(bb[3] - bb[2]) + ' m';
     if (o.t === 'rect') return 'Rechteck ' + size;
     if (o.t === 'poly') return 'Lasso ' + size;
-    return o.name || 'Insel';
+    const isl = islandOf(o);
+    return isl && window.gwIsles ? gwIsles.label(isl) : o.name || 'Insel';
   }
 
   let naming = false, focusMe = null;
@@ -559,6 +562,24 @@
     A.ops.forEach((o, i) => {
       const c = mk('span', 'gw-opchip' + (o.op === 'sub' ? ' sub' : ''));
       c.append(icon(o.t === 'rect' ? 'rect' : o.t === 'poly' ? 'lasso' : 'island'), mk('span', null, (o.op === 'sub' ? '− ' : i ? '+ ' : '') + opText(o)));
+      const isl = islandOf(o);
+      if (isl && window.gwIsles) {
+        const ed = btn('gw-mini', '✎', () => {
+          const inp = mk('input', 'dash-select gw-isle-in');
+          inp.value = gwIsles.name(isl);
+          inp.placeholder = isl.main;
+          inp.setAttribute('aria-label', 'Name für Insel ' + isl.id);
+          let done = false;
+          const fin = (ok) => { if (done) return; done = true; if (ok) gwIsles.set(isl, inp.value); dash.draw('areastats'); mapReq(); };
+          inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') fin(true); if (ev.key === 'Escape') fin(false); });
+          inp.addEventListener('blur', () => fin(true));
+          c.replaceChildren(icon('island'), inp);
+          inp.focus();
+          inp.select();
+        }, 'Insel umbenennen');
+        ed.setAttribute('aria-label', 'Insel ' + isl.id + ' umbenennen');
+        c.append(ed);
+      }
       const x = btn('gw-mini', '×', () => { A.ops.splice(i, 1); changed(); }, 'Diesen Teil entfernen');
       x.setAttribute('aria-label', opText(o) + ' entfernen');
       c.append(x);
@@ -626,6 +647,8 @@
     h3.append(gwInfo('Soll-Werte bei eingestelltem Takt und Somersloops. „läuft Ø“ = Produktivität beim Speichern. Zeigen auf eine Zeile markiert die Maschinen auf der Karte.'));
     el.append(h3, tw);
   });
+
+  window.addEventListener('gw-isles', () => { if (A.ops.length) dash.draw('areastats'); if (A.card) openCard(A.card); mapReq(); });
 
   // ---------- Tastatur, nur wenn die Karte zu sehen ist ----------
   document.addEventListener('keydown', (ev) => {

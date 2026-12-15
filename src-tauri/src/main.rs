@@ -193,15 +193,13 @@ fn watch_save(app: AppHandle, state: State<WatchState>, path: String) -> Result<
     Ok(())
 }
 
-/// Kennzahlen je Spielstand: Spielzeit, Speicherzeit und alle Zahlen aus der Übersicht
+/// Kennzahlen je Spielstand: Spielzeit, Speicherzeit, Übersicht, Produktion je Ware, Maschinen je Typ
 fn snapshot(info: &SaveInfo, v: &serde_json::Value) -> serde_json::Value {
-    let mut m = serde_json::Map::new();
-    for r in v["datasets"]["overview"].as_array().into_iter().flatten() {
-        if let (Some(k), Some(x)) = (r["key"].as_str(), r["value"].as_f64()) {
-            m.insert(k.to_string(), serde_json::json!(x));
-        }
-    }
-    serde_json::json!({ "savedMs": info.saved_ms, "playSeconds": info.play_seconds, "name": info.name, "metrics": m })
+    let mut s = gw_core::snapshot(v);
+    s["savedMs"] = serde_json::json!(info.saved_ms);
+    s["playSeconds"] = serde_json::json!(info.play_seconds);
+    s["name"] = serde_json::json!(info.name);
+    s
 }
 
 /// Verlauf einer Welt: Kennzahlen aller bisher gesehenen Spielstände, auch wenn die Autosaves längst überschrieben sind.
@@ -225,12 +223,17 @@ async fn history(app: AppHandle, path: String) -> Result<Vec<serde_json::Value>,
         let arr = list.as_array_mut().ok_or("Verlauf beschädigt")?;
         let mut changed = false;
         for c in cands.iter().filter(|c| c.session == me.session) {
-            if arr.iter().any(|s| s["savedMs"].as_i64() == Some(c.saved_ms)) {
+            // ältere Einträge ohne Warenzahlen neu lesen, solange die Datei noch da ist
+            let old = arr.iter().position(|s| s["savedMs"].as_i64() == Some(c.saved_ms));
+            if old.map(|i| arr[i].get("items").is_some()).unwrap_or(false) {
                 continue;
             }
             if let Ok(bytes) = std::fs::read(&c.path) {
                 if let Ok(v) = gw_core::analyze(&bytes, game()) {
-                    arr.push(snapshot(c, &v));
+                    match old {
+                        Some(i) => arr[i] = snapshot(c, &v),
+                        None => arr.push(snapshot(c, &v)),
+                    }
                     changed = true;
                 }
             }

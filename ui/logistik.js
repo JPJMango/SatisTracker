@@ -47,6 +47,21 @@
   };
   const isleName = (i) => customName(i) || i.main;
   const isleLabel = (i) => 'Insel ' + i.id + ' · ' + isleName(i);
+  function setIsleName(i, v) {
+    Object.keys(S.names).forEach((k) => { if (S.names[k] === customName(i)) delete S.names[k]; });
+    v = String(v || '').trim().slice(0, 40);
+    if (v) S.names[nameKey(i)] = v;
+    save();
+    refreshTrans(); dash.draw('routectl');
+    window.dispatchEvent(new Event('gw-isles'));
+  }
+  // Inselnamen gelten in der ganzen App: Karte, Auswahl, Detailkarte, Logistik
+  window.gwIsles = {
+    name: (i) => (i ? customName(i) || '' : ''),
+    short: (i) => (i ? customName(i) || 'Insel ' + i.id : ''),
+    label: (i) => (i ? (customName(i) ? customName(i) + ' (Insel ' + i.id + ')' : 'Insel ' + i.id + ' · ' + i.main) : ''),
+    set: setIsleName
+  };
   const islands = () => rows('islands');
   const bigIslands = () => islands().filter((i) => S.small || i.machines >= 5);
   function place(key, pt) {
@@ -697,13 +712,8 @@
         const done = (ok) => {
           if (closed) return;
           closed = true;
-          if (ok) {
-            const v = inp.value.trim();
-            Object.keys(S.names).forEach((k) => { if (S.names[k] === customName(i)) delete S.names[k]; });
-            if (v) S.names[nameKey(i)] = v;
-            save();
-          }
-          refreshTrans(); dash.draw('routectl');
+          if (ok) setIsleName(i, inp.value);
+          else { refreshTrans(); dash.draw('routectl'); }
         };
         inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); });
         inp.addEventListener('blur', () => done(true));
