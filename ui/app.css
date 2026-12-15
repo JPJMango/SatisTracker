@@ -753,3 +753,27 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw td.gw-vg-d.bad{color:var(--color-bad)}
 .gw td.gw-vg-d.zero{color:var(--color-fg-muted)}
 .gw-vg-items .gw-btn{margin-top:var(--cds-gap-sm)}
+
+/* ---------- Planer: Rezepte und Alternativen ---------- */
+.gw-pa-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.gw-pa-list{display:flex;flex-direction:column;border-top:1px solid var(--color-border-line)}
+.gw-pa-row{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:6px 14px;align-items:start;padding:8px 0;border-bottom:1px solid var(--color-border-line)}
+.gw-pa-item{display:flex;flex-direction:column;gap:2px;min-width:0;padding-top:4px}
+.gw-pa-name{font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-body)}
+.gw-pa-sub{color:var(--color-fg-muted)}
+.gw-pa-opts{display:flex;flex-wrap:wrap;gap:6px}
+.gw-pa-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:260px;padding:6px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);font:inherit;text-align:left;cursor:pointer}
+.gw-pa-opt:hover:not(:disabled){border-color:var(--color-fg-muted)}
+.gw-pa-opt[aria-pressed=true]{border-color:var(--gw-accent);box-shadow:inset 0 0 0 1px var(--gw-accent);cursor:default}
+.gw-pa-opt:disabled{cursor:not-allowed;opacity:.62}
+.gw-pa-opt:focus-visible{outline:2px solid var(--gw-accent);outline-offset:1px}
+.gw-pa-on{font-weight:var(--cds-font-weight-medium)}
+.gw-pa-on .gw-tag{margin-left:5px}
+.gw-pa-d{font-size:11px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums;min-height:1.3em}
+.gw-pa-d .ok{color:var(--color-ok)}
+.gw-pa-d .bad{color:var(--color-bad)}
+.gw-pa-opt[aria-pressed=true] .gw-pa-d{color:var(--gw-accent)}
+.gw-pa-lockedlist{margin-top:6px}
+#plan-rezepte .gw-linkbtn{align-self:flex-start;text-align:left}
+.gw-altname .gw-linkbtn{font-size:11px;white-space:nowrap}
+@media (max-width:640px){.gw-pa-row{grid-template-columns:minmax(0,1fr)}.gw-pa-opt{min-width:0;flex:1 1 140px}}
