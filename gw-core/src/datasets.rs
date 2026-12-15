@@ -443,7 +443,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         cnt.add(n, 1.0);
     }
     let mut lw = Ctr::default();
-    for (c, _, _) in &w.lightweight {
+    for (c, _, _, _) in &w.lightweight {
         let n = if c.contains("Foundation") || c.contains("Ramp") || c.contains("QuarterPipe") {
             "Fundamente"
         } else if c.contains("Wall") || c.contains("Fence") || c.contains("Vent") {
@@ -502,21 +502,22 @@ pub fn build(w: &World, g: &Game) -> Built {
     for b in bl {
         if let Some(mc) = mcat(&b.c) {
             let label = g.bname(&b.c) + &b.recipe.as_ref().and_then(|r| recipes.get(r)).map(|r| format!(" – {}", s(&r["name"]))).unwrap_or_default();
-            pts.push(json!({"cat": mc, "x": m(b.x), "y": m(b.y), "n": 1, "label": label}));
+            pts.push(json!({"cat": mc, "x": m(b.x), "y": m(b.y), "z": m(b.z), "n": 1, "label": label}));
         }
     }
-    let mut fb: Vec<((i64, i64), i64)> = vec![];
-    let mut fbx: HashMap<(i64, i64), usize> = HashMap::new();
-    for (_, x, y) in &w.lightweight {
-        let k = (r0(x.round() / 1600.0), r0(y.round() / 1600.0));
+    // Fundamente je 16-m-Zelle und 4-m-Höhenband, damit der Stockwerk-Filter Etagen trennen kann
+    let mut fb: Vec<((i64, i64, i64), i64)> = vec![];
+    let mut fbx: HashMap<(i64, i64, i64), usize> = HashMap::new();
+    for (_, x, y, z) in &w.lightweight {
+        let k = (r0(x.round() / 1600.0), r0(y.round() / 1600.0), (z / 400.0).floor() as i64);
         let i = *fbx.entry(k).or_insert_with(|| {
             fb.push((k, 0));
             fb.len() - 1
         });
         fb[i].1 += 1;
     }
-    for ((x, y), n) in fb {
-        pts.push(json!({"cat": "found", "x": x * 16, "y": y * 16, "n": n, "label": if n == 1 { "1 Bauteil".to_string() } else { format!("{n} Bauteile") }}));
+    for ((x, y, zb), n) in fb {
+        pts.push(json!({"cat": "found", "x": x * 16, "y": y * 16, "z": zb * 4 + 2, "n": n, "label": if n == 1 { "1 Bauteil".to_string() } else { format!("{n} Bauteile") }}));
     }
     let names: HashMap<&str, (&str, &str)> = [("BP_WAT1_C", ("sloop", "Somersloop")), ("BP_WAT2_C", ("mercer", "Mercer-Sphäre")), ("BP_Crystal_C", ("slug", "Blauer Power Slug")),
         ("BP_Crystal_mk2_C", ("slug", "Gelber Power Slug")), ("BP_Crystal_mk3_C", ("slug", "Lila Power Slug")), ("BP_ResourceNode_C", ("node", "Ressourcenknoten")),
@@ -551,11 +552,11 @@ pub fn build(w: &World, g: &Game) -> Built {
         };
         if let (Some(k), false) = (k, b.spline.is_empty()) {
             let (cs, sn) = (b.yaw.to_radians().cos(), b.yaw.to_radians().sin());
-            let p: Vec<(f64, f64)> = b.spline.iter().map(|s_| (b.x + cs * s_[0] - sn * s_[1], b.y + sn * s_[0] + cs * s_[1])).collect();
+            let p: Vec<(f64, f64, f64)> = b.spline.iter().map(|s_| (b.x + cs * s_[0] - sn * s_[1], b.y + sn * s_[0] + cs * s_[1], b.z + s_[2])).collect();
             for w2 in p.windows(2) {
                 let (a, bb) = (w2[0], w2[1]);
                 if ((a.0 - bb.0).powi(2) + (a.1 - bb.1).powi(2)).sqrt() > 50.0 {
-                    lines.push(json!({"cat": k, "x1": m(a.0), "y1": m(a.1), "x2": m(bb.0), "y2": m(bb.1)}));
+                    lines.push(json!({"cat": k, "x1": m(a.0), "y1": m(a.1), "x2": m(bb.0), "y2": m(bb.1), "z1": m(a.2), "z2": m(bb.2)}));
                 }
             }
         }

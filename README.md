@@ -1,7 +1,8 @@
 # SatisTracker
 
 Desktop-App für Satisfactory. Liest eure Spielstände direkt aus dem Speicherordner und zeigt Übersicht, Karte,
-Logistik, Fortschritt, Produktionsplaner, Alternativrezepte, Engpässe, Strom, Warenbilanz, Lager und Sammelobjekte.
+Logistik, Fortschritt, Produktionsplaner, Alternativrezepte, Engpässe, Strom, Warenbilanz, Lager und Sammelobjekte,
+dazu Verlauf und Vergleich über alle bisherigen Spielstände.
 Bei jedem neuen Autosave aktualisiert sich alles von selbst. Mit dem Mod Ficsit Remote Monitoring kommen
 Live-Daten und Spiel-Icons dazu, und ein Overlay zeigt das Wichtigste direkt über dem Spiel.
 
@@ -25,8 +26,9 @@ Live-Daten und Spiel-Icons dazu, und ein Overlay zeigt das Wichtigste direkt üb
 
 ## Browser-Version
 
-`python3 scripts/web_build.py <spielstand.sav>` baut nach `dist-web/` eine statische Seite aus derselben Oberfläche
-plus `spielstand.json` (braucht `cargo build --release -p gw-core`). Sie läuft ohne App im Browser;
+`python3 scripts/web_build.py <spielstand.sav> [weitere.sav …]` baut nach `dist-web/` eine statische Seite aus derselben Oberfläche
+plus `spielstand.json` (braucht `cargo build --release -p gw-core`). Angezeigt wird der neueste Stand, alle zusammen
+ergeben Verlauf und Vergleich. Sie läuft ohne App im Browser;
 Live-Daten, Overlay, Icons und Updates gibt es dort nicht, die Oberfläche sagt das an den jeweiligen Stellen.
 
 ## Live-Daten, Icons und Overlay
@@ -54,7 +56,7 @@ Wie eine neue Version veröffentlicht wird: [docs/RELEASE.md](docs/RELEASE.md).
 |---|---|
 | `gw-core/` (Rust) | liest `.sav`-Dateien (ab Satisfactory 1.0), entpackt sie und bereitet alle Datensätze auf. Ein Spielstand mit 37.000 Objekten braucht etwa 0,15 s. |
 | `src-tauri/` (Rust, Tauri 2) | Fenster, Liste der Spielstände, Ordner-Überwachung (neuer Autosave → Ereignis an die Oberfläche), `frm.rs` (Live-Abfragen an den Mod), `icons.rs` (Schema `gwicon://` für Icons), `overlay.rs` (Overlay-Fenster, globale Tastenkürzel), `update.rs` (Updater) |
-| `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `area.js` (Auswahl und Details auf der Karte), `info.js` (Erklärungen hinter ⓘ), `wiki.js` (Nachschlagen), `planner.js` (Rechenkern des Planers), `planui.js`, `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite), `logistik.js`, `rechner.js` + `calc.js`, `live.js`, `icons.js`, `settings.js`, `bus.js` (Nachrichten zwischen den Fenstern), `overlay.html/js/css` |
+| `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `area.js` (Auswahl und Details auf der Karte), `statistik.js` (Verlauf und Vergleich), `info.js` (Erklärungen hinter ⓘ), `wiki.js` (Nachschlagen), `planner.js` (Rechenkern des Planers), `planui.js`, `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite), `logistik.js`, `rechner.js` + `calc.js`, `live.js`, `icons.js`, `settings.js`, `bus.js` (Nachrichten zwischen den Fenstern), `overlay.html/js/css` |
 
 Neu in der Desktop-App:
 
@@ -65,6 +67,9 @@ Neu in der Desktop-App:
 - **Wiki**: alle Waren und Gebäude zum Nachschlagen (Suche, Kategorien): Kurzbeschreibung, Werte, Gewinnung je Reinheit, Herstellung, Verwendung, Brennstoff, Baukosten, Meilensteine; dazu was eure Fabrik damit macht, „Auf der Karte“ und „Planen“. Warennamen in der ganzen App führen dorthin, „satisfactory.wiki.gg“ öffnet die Seite im Browser.
 - **Klick auf eine Maschine**: Rezept, Takt, Produktivität, Strom, Ein- und Ausgang pro Minute, Insel; „Alle zeigen“ markiert alle mit demselben Rezept.
 - **Auswahl auf der Karte**: Werkzeuge Bewegen (V), Rechteck (R), Lasso (L), Insel (I) oben links in der Karte, Doppelklick wählt eine Insel. Umschalt fügt hinzu, Alt zieht ab, Strg+Z nimmt zurück, Entf hebt auf. Außerhalb wird abgedunkelt, an der Auswahl stehen Maschinen und Strom. Darunter: was hineingeht, was herauskommt, Zwischenprodukte, Maschinen (Zeile zeigen markiert sie auf der Karte), Bänder über den Rand. Auswahlen lassen sich mit Namen merken.
+- **Etagen auf der Karte**: oben rechts stehen die Höhen der Gebäude im Ausschnitt. Ein Klick zeigt nur diese Etage, der Rest wird blass; Umschalt nimmt weitere dazu, Bild↑/Bild↓ wechselt die Etage.
+- **Inseln benennen**: unter Logistik oder direkt an der Auswahl (✎). Der Name steht dann auf der Karte, im Tooltip und überall, wo die Insel vorkommt.
+- **Statistik**: „Verlauf“ zeigt Strom, Sink-Punkte, Maschinen, Bauteile, Wege, Treibstoff, Forschung und frei wählbare Waren über die Spielzeit (Zeitraum wählbar, Hover und Pfeiltasten zeigen die Werte je Stand). „Vergleich“ stellt zwei beliebige Stände gegenüber: Kennzahlen, Maschinen nach Typ, Warenproduktion. Die App merkt sich jeden Stand einer Welt in `history.json` im App-Datenordner, auch wenn der Autosave überschrieben wird.
 - **Sammel-Route** unter Logistik: kürzeste Runde vom Spieler, von einer Insel oder einem Kartenpunkt zu den nächsten übrigen Somersloops, Mercer-Sphären oder Power Slugs, mit Richtung, Abstand und Höhe je Stopp; lässt sich als To-dos übernehmen.
 - **Transport zwischen Fabrik-Inseln**: Maschinen im Abstand bis 150 m bilden eine Insel mit Überschüssen und Fehlmengen. Für Von, Nach und eine Ware vergleicht die App Band, Zug (Güterwagen 32 Stapel, 27,08 s Umladen) und Drohne (9 Stapel, Tempo je Treibstoff).
 - **Rechner & To-dos** (Alt+R): Seitenleiste mit Taschenrechner (Verlauf, M+/M−/MR/MC, Werte mit Namen merken, 200 + 10 % = 220) und To-do-Liste; Bauliste eines Plans oder eine Route lassen sich übernehmen. Gespeichert wird lokal in der App.

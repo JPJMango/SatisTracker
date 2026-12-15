@@ -24,3 +24,32 @@ pub fn analyze(bytes: &[u8], game: &datasets::Game) -> Result<Value, reader::Rea
         "datasets": built.datasets
     }))
 }
+
+/// Kennzahlen eines Spielstands für den Verlauf: alle Zahlen der Übersicht, Produktion und Verbrauch je Ware
+/// und die Anzahl je Maschinentyp. Speicherzeit, Spielzeit und Name trägt der Aufrufer dazu.
+pub fn snapshot(v: &Value) -> Value {
+    let mut metrics = serde_json::Map::new();
+    for r in v["datasets"]["overview"].as_array().into_iter().flatten() {
+        if let (Some(k), Some(x)) = (r["key"].as_str(), r["value"].as_f64()) {
+            metrics.insert(k.to_string(), serde_json::json!(x));
+        }
+    }
+    let r1 = |x: f64| (x * 10.0).round() / 10.0;
+    let mut items = serde_json::Map::new();
+    for b in v["datasets"]["balance"].as_array().into_iter().flatten() {
+        let (p, c) = (b["produced"].as_f64().unwrap_or(0.0), b["consumed"].as_f64().unwrap_or(0.0));
+        if let Some(id) = b["itemId"].as_str() {
+            if p > 0.0 || c > 0.0 {
+                items.insert(id.to_string(), serde_json::json!([r1(p), r1(c)]));
+            }
+        }
+    }
+    let mut builds = serde_json::Map::new();
+    for m in v["datasets"]["machines"].as_array().into_iter().flatten() {
+        if let Some(n) = m["b"].as_str() {
+            let e = builds.entry(n.to_string()).or_insert(serde_json::json!(0));
+            *e = serde_json::json!(e.as_i64().unwrap_or(0) + 1);
+        }
+    }
+    serde_json::json!({"metrics": metrics, "items": items, "builds": builds})
+}

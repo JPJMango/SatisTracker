@@ -8,6 +8,8 @@
   const X0 = -3400, X1 = 4400, Y0 = -3900, Y1 = 3900;
   const MACH = new Set(['prod', 'extract', 'power']);
   const GROUP = new Set(['slug', 'mercer', 'sloop']);
+  const FLOOR = new Set(['prod', 'extract', 'power', 'storage', 'special']);   // Gebäude mit Höhe für den Stockwerk-Filter
+  const GHOST = 0.1;   // Deckkraft für alles außerhalb der gewählten Etage
   const PPM_FAR = 0.5;   // Pixel je Meter: darunter Inseln als Blasen und Sammelobjekte gruppiert
   const PPM_NAMES = 2.2; // darüber Namen an den Maschinen
   const CELL = 34;       // Kantenlänge einer Gruppe in Pixeln
@@ -100,6 +102,7 @@
     ALL.forEach((st) => request(st));
   }
   window.addEventListener('gw-theme', themeChanged);
+  window.addEventListener('gw-isles', () => ALL.forEach((st) => request(st)));
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
 
   function layersOn(sec) {
@@ -131,19 +134,27 @@
       const c = arr[arr.length - 1];
       if (c && c.p[c.p.length - 2] === d.x1 && c.p[c.p.length - 1] === d.y1) {
         c.p.push(d.x2, d.y2);
+        c.z.push(d.z2 == null ? null : d.z2);
         c.b[0] = Math.min(c.b[0], d.x2); c.b[1] = Math.max(c.b[1], d.x2); c.b[2] = Math.min(c.b[2], d.y2); c.b[3] = Math.max(c.b[3], d.y2);
       } else {
-        arr.push({p: [d.x1, d.y1, d.x2, d.y2], b: [Math.min(d.x1, d.x2), Math.max(d.x1, d.x2), Math.min(d.y1, d.y2), Math.max(d.y1, d.y2)]});
+        arr.push({p: [d.x1, d.y1, d.x2, d.y2], z: [d.z1 == null ? null : d.z1, d.z2 == null ? null : d.z2],
+          b: [Math.min(d.x1, d.x2), Math.max(d.x1, d.x2), Math.min(d.y1, d.y2), Math.max(d.y1, d.y2)]});
       }
     });
-    // Fundamente nach Deckkraft gruppieren
-    st.found = d3.groups(st.byCat.get('found') || [], (d) => Math.round(Math.min(0.9, 0.35 + d.n / 30) * 10) / 10);
+    // Fundamente nach Deckkraft gruppieren; ohne Stockwerk-Filter je Zelle zusammengelegt (gleich viele Punkte wie früher)
+    const F = st.byCat.get('found') || [];
+    const flat = new Map();
+    F.forEach((d) => { const k = d.x + '|' + d.y, e = flat.get(k); if (e) e.n += d.n; else flat.set(k, {x: d.x, y: d.y, n: d.n}); });
+    st.found = d3.groups([...flat.values()], (d) => foundAlpha(d.n));
+    st.found3 = F;
     retree(st);
     const box = P.filter((d) => ['found', 'prod', 'extract', 'power', 'storage', 'special'].includes(d.cat));
     st.fab = box.length ? [d3.min(box, (d) => d.x), d3.max(box, (d) => d.x), d3.min(box, (d) => d.y), d3.max(box, (d) => d.y)] : null;
     const isl = dash.data('islands');
     st.isles = st.cfg.islands && isl.status === 'ok' && Array.isArray(isl.data) ? isl.data : [];
   }
+
+  const foundAlpha = (n) => Math.round(Math.min(0.9, 0.35 + n / 30) * 10) / 10;
 
   // Zeigbare Punkte: Kartenobjekte plus die Zusatzpunkte einer Ansicht (Routenstopps, Inseln)
   function retree(st) {
@@ -315,6 +326,33 @@
     }
   }
 
+  const inFloor = (st, d) => d.z == null || (d.z >= st.zf[0] && d.z <= st.zf[1]);
+
+  // Etagen im Ausschnitt: Höhen der Gebäude sortieren, Lücken über 3,9 m trennen Etagen
+  function findFloors(st, v, far) {
+    const sig = v.map((n) => Math.round(n)).join(',') + '|' + [...st.on].join('');
+    if (st.floorSig === sig && !st.floorDirty) return;
+    st.floorSig = sig;
+    st.floorDirty = false;
+    let list = [];
+    if (!far) {
+      const zs = [];
+      FLOOR.forEach((cat) => {
+        if (!st.on.has(cat)) return;
+        for (const d of st.byCat.get(cat) || []) if (d.z != null && d.x >= v[0] && d.x <= v[1] && d.y >= v[2] && d.y <= v[3]) zs.push(d.z);
+      });
+      zs.sort((a, b) => a - b);
+      let cur = null;
+      zs.forEach((z) => {
+        if (cur && z - cur.hi <= 3.9) { cur.hi = z; cur.n++; } else { cur = {lo: z, hi: z, n: 1}; list.push(cur); }
+      });
+      list = list.filter((f) => f.n >= 2);
+      if (list.length > 9) list = list.slice().sort((a, b) => b.n - a.n).slice(0, 9).sort((a, b) => a.lo - b.lo);
+    }
+    st.floors = list;
+    st.cfg.floors(list, st);
+  }
+
   function ring(ctx, x, y, r, color, w) {
     ctx.strokeStyle = color;
     ctx.lineWidth = w;
@@ -347,15 +385,30 @@
     for (let gy = -3500; gy <= 3500; gy += 500) if (gy >= vy0 && gy <= vy1) { ctx.moveTo(sx(Math.max(X0, vx0)), sy(gy)); ctx.lineTo(sx(Math.min(X1, vx1)), sy(gy)); }
     ctx.stroke();
     // Fundamente
+    const zf = st.zf;
     if (on.has('found')) {
       const sz = Math.max(1, 16 * ppm), h = sz / 2;
       ctx.fillStyle = C.found;
-      st.found.forEach(([a, arr]) => {
-        ctx.globalAlpha = a;
+      if (!zf) {
+        st.found.forEach(([a, arr]) => {
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1) ctx.rect(sx(d.x) - h, sy(d.y) - h, sz, sz);
+          ctx.fill();
+        });
+      } else {
+        // Etage gewählt: Fundamente knapp darunter gehören dazu, alles andere nur blass
+        const by = new Map(), ghost = [];
+        for (const d of st.found3) {
+          if (d.x < vx0 || d.x > vx1 || d.y < vy0 || d.y > vy1) continue;
+          if (d.z >= zf[0] - 5 && d.z <= zf[1] + 1) { const a = foundAlpha(d.n); if (!by.has(a)) by.set(a, []); by.get(a).push(d); } else ghost.push(d);
+        }
+        ctx.globalAlpha = GHOST * 0.6;
         ctx.beginPath();
-        for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1) ctx.rect(sx(d.x) - h, sy(d.y) - h, sz, sz);
+        ghost.forEach((d) => ctx.rect(sx(d.x) - h, sy(d.y) - h, sz, sz));
         ctx.fill();
-      });
+        by.forEach((arr, a) => { ctx.globalAlpha = a; ctx.beginPath(); arr.forEach((d) => ctx.rect(sx(d.x) - h, sy(d.y) - h, sz, sz)); ctx.fill(); });
+      }
       ctx.globalAlpha = 1;
     }
     // Linien, je Ebene ein Pfad; Züge ganz außerhalb fallen weg, Punkte enger als ein Pixel auch
@@ -368,6 +421,27 @@
       if (!arr) return;
       ctx.strokeStyle = C[cat];
       ctx.lineWidth = w;
+      if (zf && cat !== 'wire') {
+        // Etage gewählt: jedes Stück einzeln zuordnen, außerhalb blass
+        const inP = new Path2D(), outP = new Path2D();
+        for (const c of arr) {
+          const b = c.b;
+          if (b[1] < vx0 || b[0] > vx1 || b[3] < vy0 || b[2] > vy1) continue;
+          const p = c.p;
+          for (let i = 2, j = 1; i < p.length; i += 2, j++) {
+            const za = c.z[j - 1], zb = c.z[j];
+            const zm = za == null || zb == null ? null : (za + zb) / 2;
+            const t = zm == null || (zm >= zf[0] - 2 && zm <= zf[1] + 3) ? inP : outP;
+            t.moveTo(sx(p[i - 2]), sy(p[i - 1]));
+            t.lineTo(sx(p[i]), sy(p[i + 1]));
+          }
+        }
+        ctx.globalAlpha = GHOST;
+        ctx.stroke(outP);
+        ctx.globalAlpha = 1;
+        ctx.stroke(inP);
+        return;
+      }
       ctx.beginPath();
       for (const c of arr) {
         const b = c.b;
@@ -416,8 +490,16 @@
       const r = R[cat] * rk;
       const sh = shapeOf(cat);
       if (grouping && GROUP.has(cat)) { drawGroups(st, ctx, C, cat, arr, sx, sy, r, [vx0, vx1, vy0, vy1], calmNow); return; }
+      if (zf && FLOOR.has(cat)) {
+        ctx.beginPath();
+        for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && !inFloor(st, d)) addShape(ctx, sh, sx(d.x), sy(d.y), r);
+        ctx.fillStyle = C[cat];
+        ctx.globalAlpha = GHOST;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
       ctx.beginPath();
-      for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1) addShape(ctx, sh, sx(d.x), sy(d.y), r);
+      for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && (!zf || !FLOOR.has(cat) || inFloor(st, d))) addShape(ctx, sh, sx(d.x), sy(d.y), r);
       if (sh === 'ring') {
         ctx.strokeStyle = C[cat];
         ctx.lineWidth = Math.max(1, r * 0.5);
@@ -459,11 +541,12 @@
       const rank = (i) => (i.prod ? 1e6 : 0) + i.machines;
       st.bubbles.slice().sort((a, b) => rank(b.i) - rank(a.i)).forEach((b) => {
         const i = b.i;
-        if (!i.prod && i.machines < 6) return;
-        const big = i.machines >= 5;
+        const own = window.gwIsles ? gwIsles.name(i) : '';
+        if (!own && !i.prod && i.machines < 6) return;
+        const big = i.machines >= 5 || !!own;
         const y = b.y - b.r - (big ? 21 : 8);
-        if (label(ctx, C, taken, i.main, b.x, y, (i.prod ? '600 11.5px ' : '10.5px ') + C.font, i.prod ? C.fg : C.muted) && big) {
-          label(ctx, C, taken, i.machines + ' Maschinen', b.x, y + 14, '10.5px ' + C.font, C.muted);
+        if (label(ctx, C, taken, own || i.main, b.x, y, (i.prod || own ? '600 11.5px ' : '10.5px ') + C.font, i.prod || own ? C.fg : C.muted) && big) {
+          label(ctx, C, taken, (own ? i.main + ' · ' : '') + i.machines + ' Maschinen', b.x, y + 14, '10.5px ' + C.font, C.muted);
         }
       });
     }
@@ -478,6 +561,7 @@
         for (const d of st.byCat.get(cat) || []) {
           const x = sx(d.x), y = sy(d.y);
           if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+          if (zf && !inFloor(st, d)) continue;
           const r = R[cat] * rk * 1.15;
           taken.push([x - r, y - r, x + r, y + r]);
           if (MACH.has(cat) && vis.length < 260) vis.push([d, x, y + R[cat] * rk * 1.25 + 8]);
@@ -491,6 +575,7 @@
       ring(ctx, d.sx != null ? d.sx : sx(d.x), d.sy != null ? d.sy : sy(d.y), d.rr || Math.max(5, (d.r || R[d.cat] || 2) * rk + 3), C.fg, 2);
     }
     if (st.cfg.after) st.cfg.after(st);
+    if (st.cfg.floors && calmNow) findFloors(st, [vx0 + mg, vx1 - mg, vy0 + mg, vy1 - mg], far);
     st.ms = performance.now() - t0;
   }
 
@@ -566,6 +651,70 @@
 
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const fmtM = (v) => gwFmt(Math.round(v)) + ' m';
+  function floorPanel(st, fl, list) {
+    const zf = st.zf;
+    if (!zf && list.length < 2) { fl.hidden = true; return; }
+    fl.hidden = false;
+    fl.replaceChildren();
+    const hd = document.createElement('div');
+    hd.className = 'hd';
+    hd.append(document.createTextNode('Etagen'));
+    if (zf) {
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'all';
+      all.textContent = 'Alle';
+      all.title = 'Alle Etagen zeigen';
+      all.addEventListener('click', () => st.setFloor(null));
+      hd.append(all);
+    }
+    fl.append(hd);
+    const rangeOf = (f) => [f.lo - 1.5, f.hi + 1.5];
+    const on = (f) => !!zf && zf[0] <= rangeOf(f)[0] + 0.01 && zf[1] >= rangeOf(f)[1] - 0.01;
+    list.slice().reverse().forEach((f) => {
+      const k = list.indexOf(f) + 1;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'f';
+      b.setAttribute('aria-pressed', String(on(f)));
+      b.title = 'Ebene ' + k + ': ' + fmtM(f.lo) + (f.hi - f.lo > 1 ? ' bis ' + fmtM(f.hi) : '') + ', ' + f.n + ' Gebäude · Umschalt wählt mehrere';
+      const t = document.createElement('span');
+      t.textContent = fmtM(f.lo);
+      const n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = String(f.n);
+      b.append(t, n);
+      b.addEventListener('click', (ev) => {
+        const r = rangeOf(f);
+        if (ev.shiftKey && zf) st.setFloor([Math.min(zf[0], r[0]), Math.max(zf[1], r[1])]);
+        else if (on(f) && zf[0] >= r[0] - 0.01 && zf[1] <= r[1] + 0.01) st.setFloor(null);
+        else st.setFloor(r);
+      });
+      fl.append(b);
+    });
+    if (zf && !list.some(on)) {
+      const p = document.createElement('div');
+      p.className = 'cur';
+      p.textContent = fmtM(zf[0] + 1.5) + ' – ' + fmtM(zf[1] - 1.5);
+      fl.append(p);
+    }
+  }
+  // Bild auf/ab: eine Etage höher oder tiefer
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'PageUp' && ev.key !== 'PageDown') return;
+    const st = window.gwMainMap, sec = document.getElementById('karte');
+    if (!st || !st.setFloor || !sec || sec.hidden || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    if (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const list = st.floors || [];
+    if (list.length < 2) return;
+    ev.preventDefault();
+    const mid = st.zf ? (st.zf[0] + st.zf[1]) / 2 : null;
+    let i = mid == null ? (ev.key === 'PageUp' ? list.length - 1 : 0) : list.findIndex((f) => mid >= f.lo - 1.6 && mid <= f.hi + 1.6);
+    if (mid != null) i = Math.max(0, Math.min(list.length - 1, (i < 0 ? 0 : i) + (ev.key === 'PageUp' ? 1 : -1)));
+    st.setFloor([list[i].lo - 1.5, list[i].hi + 1.5]);
+  });
+
   // Freihandlinie ausdünnen (Douglas-Peucker), damit gemerkte Bereiche klein bleiben
   function simplify(p, eps) {
     if (p.length < 4) return p;
@@ -634,7 +783,7 @@
           let d = node;
           do {
             const p = d.data;
-            if ((p.always || st.on.has(p.cat)) && !(grouped && grouped.has(p.cat))) {
+            if ((p.always || st.on.has(p.cat)) && !(grouped && grouped.has(p.cat)) && !(st.zf && (FLOOR.has(p.cat) || p.cat === 'found') && p.z != null && !(p.z >= st.zf[0] - (p.cat === 'found' ? 5 : 0) && p.z <= st.zf[1] + (p.cat === 'found' ? 1 : 0)))) {
               const dist = Math.hypot(p.x - wx, p.y - wy) - (p.always ? 4 / ppm : 0);
               if (dist < bd) { bd = dist; best = p; }
             }
@@ -692,7 +841,7 @@
         const i = h.isle.i;
         hov = {sx: h.isle.x, sy: h.isle.y, rr: h.isle.r + 2, key: i};
         const parts = [i.prod && i.prod + ' Fertigung', i.extract && i.extract + ' Förderung', i.power && i.power + ' Kraftwerke'].filter(Boolean).join(', ');
-        showTip(mx, my, 'Insel ' + i.id + ' · ' + i.main, parts + (st.cfg.tools ? ' · Doppelklick wählt' : ''));
+        showTip(mx, my, window.gwIsles ? gwIsles.label(i) : 'Insel ' + i.id + ' · ' + i.main, parts + (st.cfg.tools ? ' · Doppelklick wählt' : ''));
       } else hideTip();
       const same = hov && st.hover && (hov === st.hover || (hov.key && hov.key === st.hover.key));
       if (!same && (hov || st.hover)) { st.hover = hov; request(st); }
@@ -829,6 +978,15 @@
         after: (s) => A() && A().after(s)});
       window.gwMainMap = st;
       if (A()) A().attach(el, st);
+      // Stockwerk-Filter: Etagen im Ausschnitt, oben rechts in der Karte
+      const fl = document.createElement('div');
+      fl.className = 'gw-floors';
+      fl.hidden = true;
+      fl.setAttribute('role', 'group');
+      fl.setAttribute('aria-label', 'Etagen');
+      el.append(fl);
+      st.cfg.floors = (list) => floorPanel(st, fl, list);
+      st.setFloor = (range) => { st.zf = range; request(st); floorPanel(st, fl, st.floors || []); };
       const markPreset = () => {
         const on = layersOn(sec);
         sec.querySelectorAll('[data-preset]').forEach((b) => {

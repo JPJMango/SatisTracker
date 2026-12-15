@@ -79,7 +79,7 @@ pub struct Player {
 pub struct World {
     pub buildings: Vec<Building>,
     /// Klasse und Position der Leichtbauteile (Fundamente, Wände, Träger)
-    pub lightweight: Vec<(String, f64, f64)>,
+    pub lightweight: Vec<(String, f64, f64, f64)>,
     pub players: Vec<Player>,
     /// Klasse und Position (x, y, z in cm)
     pub collectibles: Vec<(String, f64, f64, f64)>,
@@ -198,7 +198,7 @@ pub fn extract(save: &Save) -> World {
             "FGLightweightBuildableSubsystem" => {
                 for (cls, pts) in save.data(o).lightweight {
                     for pt in pts {
-                        w.lightweight.push((cls.clone(), pt[0], pt[1]));
+                        w.lightweight.push((cls.clone(), pt[0], pt[1], pt[2]));
                     }
                 }
             }

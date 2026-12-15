@@ -1,22 +1,46 @@
 #!/usr/bin/env python3
 """Browser-Version von SatisTracker bauen: die App-Oberfläche plus ein Spielstand als JSON.
 
-Aufruf: python3 scripts/web_build.py <spielstand.sav> [zielordner]
+Aufruf: python3 scripts/web_build.py <spielstand.sav> [weitere.sav ...] [--out zielordner]
 Braucht ein gebautes gwdump (cargo build --release -p gw-core).
+Der neueste Spielstand wird angezeigt; alle zusammen ergeben den Verlauf (Tabs Verlauf und Vergleich).
 Das Ergebnis ist eine statische Seite (index.html + Skripte + spielstand.json),
 die ohne Desktop-App läuft; Live-Daten, Overlay, Icons und Updates sind dort aus.
 """
 import html, json, pathlib, shutil, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-save = pathlib.Path(sys.argv[1]).resolve()
-out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else root / 'dist-web').resolve()
+args = sys.argv[1:]
+out = root / 'dist-web'
+if '--out' in args:
+    i = args.index('--out')
+    out = pathlib.Path(args[i + 1])
+    del args[i:i + 2]
+elif len(args) == 2 and not args[1].lower().endswith('.sav'):
+    out = pathlib.Path(args.pop())   # alter Aufruf: <spielstand.sav> <zielordner>
+out = out.resolve()
+if not args:
+    sys.exit(__doc__)
+gwdump = str(root / 'target/release/gwdump')
 skip = {'dev-data.json', 'overlay.html', 'overlay.js', 'overlay.css'}
+
+# Kennzahlen je Spielstand; der neueste wird angezeigt
+snaps = []
+for a in args:
+    p = pathlib.Path(a).resolve()
+    s = json.loads(subprocess.run([gwdump, '--snapshot', str(p)], check=True, capture_output=True).stdout)
+    snaps.append((s['savedMs'], p, s))
+snaps.sort(key=lambda t: t[0])
+save = snaps[-1][1]
 
 if out.exists():
     shutil.rmtree(out)
 shutil.copytree(root / 'ui', out, ignore=lambda d, names: [n for n in names if n in skip])
-subprocess.run([str(root / 'target/release/gwdump'), str(save), str(out / 'spielstand.json')], check=True)
+subprocess.run([gwdump, str(save), str(out / 'spielstand.json')], check=True)
+data = json.loads((out / 'spielstand.json').read_text(encoding='utf-8'))
+session = data['save'].get('session')
+data['datasets']['history'] = [s for _, _, s in snaps if not session or s.get('session') in (None, session)]
+(out / 'spielstand.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 search = ('Browser-Version der Desktop-App SatisTracker für das Fabrikspiel Satisfactory. Sie zeigt einen Spielstand '
           'mit Karte, Logistik, Produktionsplaner, Engpässen, Strom und Fortschritt in Tabs; man misst Bereiche auf der Karte, '
@@ -27,4 +51,4 @@ assert marker in page
 page = page.replace(marker, marker + f'\n<meta name="claude:search" content="{html.escape(search)}">\n<meta name="gw-data" content="spielstand.json">', 1)
 (out / 'index.html').write_text(page, encoding='utf-8')
 size = sum(f.stat().st_size for f in out.rglob('*') if f.is_file())
-print(json.dumps({'out': str(out), 'files': sum(1 for f in out.rglob('*') if f.is_file()), 'bytes': size}))
+print(json.dumps({'save': save.name, 'history': len(data['datasets']['history']), 'out': str(out), 'files': sum(1 for f in out.rglob('*') if f.is_file()), 'bytes': size}))

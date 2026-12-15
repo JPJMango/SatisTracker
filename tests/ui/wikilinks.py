@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     pg.add_init_script("window.__lt=[];new PerformanceObserver((l)=>l.getEntries().forEach(e=>window.__lt.push(Math.round(e.duration)))).observe({type:'longtask',buffered:true});")
-    pg.goto(BASE + '/index.html#uebersicht'); pg.evaluate("localStorage.clear()"); pg.reload()
+    pg.goto(BASE + '/index.html#uebersicht'); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '9.9.9')"); pg.reload()
     pg.wait_for_function("() => dash.data('wiki').status === 'ok' && !document.querySelector('#uebersicht .dash-skeleton')", timeout=20000)
     time.sleep(0.4)
     # Alternativrezepte

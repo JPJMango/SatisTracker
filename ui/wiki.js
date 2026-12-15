@@ -64,7 +64,8 @@
     // ein Muster für alle Namen, längste zuerst („Steel Pipe“ vor „Steel“); Vorprüfung über das erste Wort
     const names = [...byName.keys()].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length);
     const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const rx = new RegExp('(?<![\\p{L}\\p{N}])(' + names.map(esc).join('|') + ')(?![\\p{L}\\p{N}])', 'gu');
+    // Bindestrich zählt zum Wort: in „Fuel-Powered Generator“ nicht „Fuel“ verlinken
+    const rx = new RegExp('(?<![\\p{L}\\p{N}-])(' + names.map(esc).join('|') + ')(?![\\p{L}\\p{N}-])', 'gu');
     const first = new Set(names.map((n) => tokens(n)[0]).filter(Boolean));
     IX = {W, items, blds, byOut, byIn, byM, costBy, projBy, fuelBy, extBy, byName, rx, first};
     return IX;
