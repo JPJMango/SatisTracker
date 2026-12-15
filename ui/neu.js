@@ -1,6 +1,13 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.4', items: [
+    'Statistik: Verlauf über alle bisherigen Spielstände als Diagramme und ein Vergleich zweier Stände.',
+    'Planer: „Rezepte und Alternativen“ zeigt je Schritt alle Rezepte mit ihrer Wirkung, „Automatisch wählen“ sucht die beste Kombination.',
+    'Alternativrezepte: „im Planer“ öffnet einen Plan mit genau diesem Rezept.',
+    'Karte: Etagen-Filter oben rechts, Bild↑ und Bild↓ wechseln die Etage.',
+    'Inseln lassen sich direkt an der Auswahl benennen, der Name steht dann auch auf der Karte.'
+  ]},
   {v: '0.1.3', items: [
     'Feedback: Ideen vorschlagen und Fehler melden direkt aus der App.',
     'Bei Fehlermeldungen schickt die App auf Wunsch technische Infos mit, ohne Namen und Pfade.'
