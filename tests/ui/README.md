@@ -29,6 +29,7 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 | `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht, Median in ms |
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
 | `wikilinks.py` | Waren- und Rezeptnamen in Vorschlägen führen ins Wiki |
+| `planrezepte.py` | Planer: Rezeptwahl mit Wirkung je Rezept, automatisch wählen, Standard, gesperrte Alternativen, „im Planer“ aus dem Tab Alternativrezepte |
 | `statistik.py [light\|dark]` | Verlauf und Vergleich (rechnet den Verlauf im Test auf 14 Stände hoch), Etagen-Filter und Inselnamen auf der Karte |
 | `fakefrm/server.py ui/dev-data.json 8080` | nachgebauter FRM-Server für Live-Daten ohne laufendes Spiel (Icons sind einfarbige Platzhalter) |
 

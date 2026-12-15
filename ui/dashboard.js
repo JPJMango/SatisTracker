@@ -284,7 +284,20 @@
       const pill = document.createElement('span');
       pill.className = 'pill ' + (cls[d.status] || '');
       pill.textContent = d.status;
-      return gwRow(d.id, [d.name, pill, {t: d.drive == null ? '' : String(d.drive), cls: 'r'}, {t: d.makes, cls: 'wrap'},
+      // Name plus „im Planer“: öffnet einen Plan mit genau diesem Rezept
+      const nm = document.createElement('span');
+      nm.className = 'gw-altname';
+      nm.append(document.createTextNode(d.name + ' '));
+      if (window.gwPlanRecipe) {
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'gw-linkbtn';
+        go.textContent = 'im Planer';
+        go.setAttribute('aria-label', d.name + ' im Planer ausprobieren');
+        go.addEventListener('click', () => window.gwPlanRecipe(d.id));
+        nm.append(go);
+      }
+      return gwRow(d.id, [nm, pill, {t: d.drive == null ? '' : String(d.drive), cls: 'r'}, {t: d.makes, cls: 'wrap'},
         {t: d.inputs, cls: 'wrap'},
         d.saving == null ? {t: '–', cls: 'r'} : {t: gwFmt(d.saving) + ' %', cls: 'r ' + (d.saving > 0 ? 'ok' : d.saving < 0 ? 'bad' : '')},
         {t: (d.altRaw || '–') + (d.stdRaw ? ' (Standard: ' + d.stdRaw + ')' : ''), cls: 'wrap'},
