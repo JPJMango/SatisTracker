@@ -67,7 +67,8 @@ pub fn last(s: &str) -> &str {
 pub struct ObjData {
     pub components: Vec<String>,
     pub props: Props,
-    pub lightweight: Vec<(String, Vec<[f64; 3]>)>,
+    /// je Klasse: x, y, z (cm) und Handle des Bauenden (-1: unbekannt)
+    pub lightweight: Vec<(String, Vec<[f64; 4]>)>,
 }
 
 pub struct Save {
@@ -378,7 +379,7 @@ impl Save {
     }
 }
 
-fn read_lightweight(r: &mut Reader, ctx: &Ctx) -> R<Vec<(String, Vec<[f64; 3]>)>> {
+fn read_lightweight(r: &mut Reader, ctx: &Ctx) -> R<Vec<(String, Vec<[f64; 4]>)>> {
     let ver = if ctx.sv >= V_LW_RUNTIME_VERSION { r.i32()? } else { 0 };
     let n = r.i32()?;
     let mut out = Vec::new();
@@ -401,10 +402,11 @@ fn read_lightweight(r: &mut Reader, ctx: &Ctx) -> R<Vec<(String, Vec<[f64; 3]>)>
             if ver >= 2 {
                 props::skip_dynamic_struct(r, ctx)?;
             }
+            let mut who = -1.0;
             if ver >= 3 {
-                props::player_info(r, ctx)?;
+                who = props::player_info(r, ctx)? as f64;
             }
-            pos.push(p);
+            pos.push([p[0], p[1], p[2], who]);
         }
         out.push((last(&ty).to_string(), pos));
     }

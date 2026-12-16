@@ -26,7 +26,8 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 |---|---|
 | `tabs_audit.py [Breiten …]` | alle Tabs: JS-Fehler, Überlappungen, Überlauf (Standard 1600, 1280, 1024, 820 px) |
 | `mapnew.py [light\|dark] [Breite]` | Karte: Detailstufen, Detailkarte, Auswahl mit Rechteck, Lasso, Insel, Hinzufügen und Abziehen, gemerkte Bereiche; Bilder nach `GW_TEST_OUT` (sonst in den Temp-Ordner) |
-| `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht, Median in ms |
+| `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht (Standard, alle Ebenen, Höhe, Spieler, Dichte, alles zusammen), Median in ms |
+| `ebenen.py [light\|dark] [Breite]` | Karte, neue Ansichten: Farbe nach Höhe und Spieler (Legende, Tooltip), Dichte (Maschinen, Strom, zu langsam), Absturzstellen offen/geleert, Merken über Neuladen, Themenwechsel; Bilder `e*.png` |
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
 | `altsuche.py` | Alternativrezepte: Textsuche (Treffer, Mehrwort, Trefferzahl, Esc, Tab-Wechsel) |
 | `plaene.py` | Planer: Pläne speichern, umbenennen, kopieren, löschen, öffnen; Plan-Code, Link, Export/Import, Text, kaputte Eingaben, gesperrte Rezepte |

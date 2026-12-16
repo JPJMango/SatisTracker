@@ -134,6 +134,16 @@
   <p class="note gw-explain">Mausrad zoomt, Ziehen verschiebt. Weit draußen: Inseln und Sammelobjekte als Zahlen, nah dran: Namen. Klick auf eine Maschine zeigt Details. Auswählen mit den Werkzeugen oben links: Rechteck (R), Lasso (L), Insel (I); Umschalt fügt hinzu, Alt zieht ab. Raster alle 500 m. Sammelobjekte: nur die, die noch in der Welt liegen.</p>
   <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button><button class="gw-btn" id="gw-mbg-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Eigenes Bild als Kartenhintergrund">Kartenbild</button>
     <span class="gw-presets" role="group" aria-label="Ebenen-Vorlagen"><span class="lbl">Zeigen:</span><button class="gw-btn" data-preset="fabrik" type="button" title="Gebäude, Fundamente, Bänder, Rohre">Fabrik</button><button class="gw-btn" data-preset="logistik" type="button" title="Gebäude und alle Wege">Logistik</button><button class="gw-btn" data-preset="erkunden" type="button" title="Sammelobjekte, Knoten, Kisten">Erkunden</button><button class="gw-btn" data-preset="alles" type="button">Alles</button></span></div>
+  <div class="gw-farbe" role="group" aria-label="Färbung und Dichte">
+    <span class="lbl">Farbe nach:</span>
+    <button class="gw-btn" data-cmode="art" type="button" aria-pressed="true">Art</button><button class="gw-btn" data-cmode="hoehe" type="button" aria-pressed="false">Höhe</button><button class="gw-btn" data-cmode="spieler" type="button" aria-pressed="false">Spieler</button>
+    <span data-info="Höhe: Gebäude, Fundamente, Bänder und Rohre nach Höhe über dem Meeresspiegel; die äußersten 2 % der Werte sind abgeschnitten. Spieler: wer es gebaut hat, laut Feld BuiltBy im Spielstand; Namen gibt es nur für Spieler, die im Spielstand vorkommen. Stromleitungen, Aufzüge und Durchflussanzeiger haben keine Angabe."></span>
+    <span class="gw-farbleg gw-farbleg-m" aria-live="polite"></span>
+    <label class="gw-dichte"><input type="checkbox" class="gw-dichte-an">Dichte</label>
+    <select class="dash-select gw-dichte-wahl" aria-label="Dichte nach" disabled><option value="mach">Maschinen</option><option value="strom">Strom</option><option value="langsam">Zu langsam</option></select>
+    <span data-info="Wärmebild im Raster 50 × 50 m, einmal je Spielstand berechnet. Maschinen: Anzahl. Strom: Verbrauch in MW. Zu langsam: Maschinen mit Rezept unter 80 % Produktivität."></span>
+    <span class="gw-farbleg gw-farbleg-d" aria-live="polite"></span>
+  </div>
   <div class="gw-layers" role="group" aria-label="Ebenen">
     <fieldset class="gw-lgrp">
       <legend><label><input type="checkbox" class="gw-lgall"> Gebäude</label></legend>
@@ -157,13 +167,15 @@
       </div>
     </fieldset>
     <fieldset class="gw-lgrp">
-      <legend><label><input type="checkbox" class="gw-lgall"> Welt</label><span data-info="Sammelobjekte: nur die, die noch in der Welt liegen."></span></legend>
+      <legend><label><input type="checkbox" class="gw-lgall"> Welt</label><span data-info="Sammelobjekte: nur die, die noch in der Welt liegen. Eingesammelte haben im Spielstand keinen Ort, nur Absturzstellen bleiben als „geleert“ sichtbar."></span></legend>
       <div class="gw-lyrgrid">
         <label><input type="checkbox" class="gw-layer" value="player" checked><span class="sw sym" data-c="player"></span>Spieler</label>
         <label><input type="checkbox" class="gw-layer" value="crate" checked><span class="sw sym" data-c="crate"></span>Abbaukisten</label>
         <label><input type="checkbox" class="gw-layer" value="sloop"><span class="sw sym" data-c="sloop"></span>Somersloops</label>
         <label><input type="checkbox" class="gw-layer" value="mercer"><span class="sw sym" data-c="mercer"></span>Mercer-Sphären</label>
         <label><input type="checkbox" class="gw-layer" value="slug"><span class="sw sym" data-c="slug"></span>Power Slugs</label>
+        <label title="Absturzstellen, deren Festplatte noch aussteht"><input type="checkbox" class="gw-layer" value="pod"><span class="sw sym" data-c="pod"></span>Absturzstellen offen</label>
+        <label title="Absturzstellen, die schon geleert sind"><input type="checkbox" class="gw-layer" value="podx"><span class="sw sym" data-c="podx"></span>Absturzstellen geleert</label>
         <label><input type="checkbox" class="gw-layer" value="node"><span class="sw sym" data-c="node"></span>Ressourcenknoten</label>
         <label><input type="checkbox" class="gw-layer" value="well"><span class="sw sym" data-c="well"></span>Brunnen</label>
         <label><input type="checkbox" class="gw-layer" value="geyser"><span class="sw sym" data-c="geyser"></span>Geysire</label>
@@ -174,7 +186,7 @@
     <summary>Ressourcenknoten<span class="gw-kn-hint">Filter und Suche</span></summary>
     <div class="gw-kn-body" data-draw="nodepanel" data-source="nodes islands items players"></div>
   </details>
-  <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines"></div>
+  <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines machines"></div>
   <div id="bereich" class="gw-area dash-skeleton" data-draw="areastats" data-source="machines recipes items maplines"></div>
 </div>
 </section>
@@ -406,7 +418,7 @@
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-sammeln"/></svg><h2 id="h-sammeln" tabindex="-1">Sammelobjekte und Statistik</h2><span class="gw-sum">Sammelobjekte und Kreaturen</span></div>
 <div class="sec">
   <div class="two">
-    <div id="sammelobjekte"><h3>Eingesammelt</h3><p class="note gw-explain">Gesamtzahlen laut Spiel 1.0. Die übrigen zeigt die Karte unter „Erkunden“.</p>
+    <div id="sammelobjekte"><h3>Eingesammelt</h3><p class="note gw-explain">Gesamtzahlen laut Spiel 1.0. Eingesammelte haben im Spielstand keinen Ort; die Karte zeigt unter „Erkunden“ die übrigen, bei Absturzstellen auch die geleerten.</p>
       <div class="tw"><table class="stack-md" data-source="collectibles" data-row-key="name"><thead><tr><th data-field="name">Objekt</th><th class="r" data-field="collected">gesammelt</th><th class="r" data-field="total">gesamt</th><th>Anteil</th></tr></thead><tbody data-draw="colltable" data-source="collectibles"></tbody></table></div></div>
     <div id="kreaturen"><h3>Erlegte Kreaturen</h3>
       <div class="tw"><table data-source="kills" data-row-key="creature"><thead><tr><th data-field="creature">Kreatur</th><th class="r" data-field="count">Anzahl</th></tr></thead><tbody data-draw="killtable" data-source="kills"></tbody></table></div></div>
@@ -451,6 +463,7 @@
 <script src="dashboard.js"></script>
 <script src="info.js"></script>
 <script src="map.js"></script>
+<script src="mapebenen.js"></script>
 <script src="mapbg.js"></script>
 <script src="planner.js"></script>
 <script src="planui.js"></script>

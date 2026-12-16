@@ -66,6 +66,8 @@ pub struct Building {
     pub spline: Vec<[f64; 9]>,
     pub wire: Vec<[[f64; 2]; 2]>,
     pub wire_len: f64,
+    /// Handle des Bauenden (Feld BuiltBy), None wenn der Spielstand keins nennt
+    pub built_by: Option<i32>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -74,6 +76,8 @@ pub struct Player {
     pub x: f64,
     pub y: f64,
     pub z: f64,
+    /// mPlayerInfoHandle: derselbe Index wie BuiltBy an Gebäuden
+    pub handle: Option<i32>,
     pub inventory: Ctr,
 }
 
@@ -91,12 +95,14 @@ pub struct NodeObj {
 pub struct World {
     pub buildings: Vec<Building>,
     /// Klasse und Position der Leichtbauteile (Fundamente, Wände, Träger)
-    pub lightweight: Vec<(String, f64, f64, f64)>,
+    pub lightweight: Vec<(String, f64, f64, f64, i32)>,
     pub players: Vec<Player>,
     /// Klasse und Position (x, y, z in cm)
     pub collectibles: Vec<(String, f64, f64, f64)>,
     pub nodes: Vec<NodeObj>,
     pub crates: Vec<(f64, f64, Vec<Ctr>)>,
+    /// Absturzstellen: x, y, z (cm) und ob schon geleert
+    pub pods: Vec<(f64, f64, f64, bool)>,
     pub subsystems: HashMap<String, Props>,
     pub play_seconds: i32,
     pub saved_ms: i64,
@@ -204,6 +210,7 @@ pub fn extract(save: &Save) -> World {
                     }
                 }
             }
+            b.built_by = f(p, "BuiltBy").map(|v| v as i32);
             if let Some(l) = f(p, "mCachedLength") {
                 b.wire_len = l;
             }
@@ -218,7 +225,7 @@ pub fn extract(save: &Save) -> World {
             "FGLightweightBuildableSubsystem" => {
                 for (cls, pts) in save.data(o).lightweight {
                     for pt in pts {
-                        w.lightweight.push((cls.clone(), pt[0], pt[1], pt[2]));
+                        w.lightweight.push((cls.clone(), pt[0], pt[1], pt[2], pt[3] as i32));
                     }
                 }
             }
@@ -226,7 +233,7 @@ pub fn extract(save: &Save) -> World {
                 let p = save.data(o).props;
                 let (x, y, z) = o.pos();
                 let inventory = p.s("mInventory").and_then(|i| inv_contents(save, i)).unwrap_or_default();
-                w.players.push(Player { name: p.s("mCachedPlayerName").unwrap_or("").to_string(), x, y, z, inventory });
+                w.players.push(Player { name: p.s("mCachedPlayerName").unwrap_or("").to_string(), x, y, z, handle: p.f("mPlayerInfoHandle").map(|v| v as i32), inventory });
             }
             "BP_Crate_C" => {
                 let d = save.data(o);
@@ -236,6 +243,9 @@ pub fn extract(save: &Save) -> World {
             }
             _ if COLLECTIBLES.contains(&c) => {
                 let (x, y, z) = o.pos();
+                if c == "BP_DropPod_C" {
+                    w.pods.push((x, y, z, save.data(o).props.has("mHasBeenLooted")));
+                }
                 w.collectibles.push((c.to_string(), x, y, z));
             }
             _ if SUBSYSTEMS.contains(&c) => {

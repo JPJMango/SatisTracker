@@ -443,7 +443,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         cnt.add(n, 1.0);
     }
     let mut lw = Ctr::default();
-    for (c, _, _, _) in &w.lightweight {
+    for (c, _, _, _, _) in &w.lightweight {
         let n = if c.contains("Foundation") || c.contains("Ramp") || c.contains("QuarterPipe") {
             "Fundamente"
         } else if c.contains("Wall") || c.contains("Fence") || c.contains("Vent") {
@@ -502,22 +502,35 @@ pub fn build(w: &World, g: &Game) -> Built {
     for b in bl {
         if let Some(mc) = mcat(&b.c) {
             let label = g.bname(&b.c) + &b.recipe.as_ref().and_then(|r| recipes.get(r)).map(|r| format!(" – {}", s(&r["name"]))).unwrap_or_default();
-            pts.push(json!({"cat": mc, "x": m(b.x), "y": m(b.y), "z": m(b.z), "n": 1, "label": label}));
+            // z: Höhe in m, u: Handle des Bauenden (BuiltBy), nur wenn der Spielstand eins nennt
+            let mut pt = json!({"cat": mc, "x": m(b.x), "y": m(b.y), "z": m(b.z), "n": 1, "label": label});
+            if let Some(u) = b.built_by {
+                pt["u"] = json!(u);
+            }
+            pts.push(pt);
         }
     }
-    // Fundamente je 16-m-Zelle und 4-m-Höhenband, damit der Stockwerk-Filter Etagen trennen kann
-    let mut fb: Vec<((i64, i64, i64), i64)> = vec![];
+    // Fundamente je 16-m-Zelle und 4-m-Höhenband (Stockwerk-Filter): Anzahl, mittlere Höhe, häufigster Bauender
+    let mut fb: Vec<((i64, i64, i64), i64, f64, HashMap<i32, i64>)> = vec![];
     let mut fbx: HashMap<(i64, i64, i64), usize> = HashMap::new();
-    for (_, x, y, z) in &w.lightweight {
+    for (_, x, y, z, u) in &w.lightweight {
         let k = (r0(x.round() / 1600.0), r0(y.round() / 1600.0), (z / 400.0).floor() as i64);
         let i = *fbx.entry(k).or_insert_with(|| {
-            fb.push((k, 0));
+            fb.push((k, 0, 0.0, HashMap::new()));
             fb.len() - 1
         });
         fb[i].1 += 1;
+        fb[i].2 += z;
+        if *u >= 0 {
+            *fb[i].3.entry(*u).or_insert(0) += 1;
+        }
     }
-    for ((x, y, zb), n) in fb {
-        pts.push(json!({"cat": "found", "x": x * 16, "y": y * 16, "z": zb * 4 + 2, "n": n, "label": if n == 1 { "1 Bauteil".to_string() } else { format!("{n} Bauteile") }}));
+    for ((x, y, _zb), n, zs, us) in fb {
+        let mut pt = json!({"cat": "found", "x": x * 16, "y": y * 16, "z": m(zs / n as f64), "n": n, "label": if n == 1 { "1 Bauteil".to_string() } else { format!("{n} Bauteile") }});
+        if let Some((u, _)) = us.iter().max_by_key(|(u, c)| (**c, -(**u as i64))) {
+            pt["u"] = json!(u);
+        }
+        pts.push(pt);
     }
     let names: HashMap<&str, (&str, &str)> = [("BP_WAT1_C", ("sloop", "Somersloop")), ("BP_WAT2_C", ("mercer", "Mercer-Sphäre")), ("BP_Crystal_C", ("slug", "Blauer Power Slug")),
         ("BP_Crystal_mk2_C", ("slug", "Gelber Power Slug")), ("BP_Crystal_mk3_C", ("slug", "Lila Power Slug"))].into_iter().collect();
@@ -527,8 +540,17 @@ pub fn build(w: &World, g: &Game) -> Built {
             pts.push(json!({"cat": k, "x": m(*x), "y": m(*y), "n": 1, "label": label}));
         }
     }
+    // Absturzstellen: offene (pod) und bereits geleerte (podx). Eingesammelte Slugs, Sloops und Sphären stehen
+    // nur als Pfad der entfernten Objekte im Spielstand, ohne Ort; deshalb gibt es sie nur als Zahl.
+    for (x, y, z, st) in &w.pods {
+        pts.push(json!({"cat": if *st { "podx" } else { "pod" }, "x": m(*x), "y": m(*y), "z": m(*z), "n": 1, "label": if *st { "Absturzstelle (geleert)" } else { "Absturzstelle (offen)" }}));
+    }
     for p in &w.players {
-        pts.push(json!({"cat": "player", "x": m(p.x), "y": m(p.y), "n": 1, "label": format!("Spieler: {}", p.name)}));
+        let mut pt = json!({"cat": "player", "x": m(p.x), "y": m(p.y), "z": m(p.z), "n": 1, "label": format!("Spieler: {}", p.name)});
+        if let Some(u) = p.handle {
+            pt["u"] = json!(u);
+        }
+        pts.push(pt);
     }
     for (x, y, inv) in &w.crates {
         let items_txt: Vec<String> = inv.iter().flat_map(|c| c.iter().map(|(k, v)| format!("{}× {}", v as i64, g.iname(k))).collect::<Vec<_>>()).collect();
@@ -555,7 +577,11 @@ pub fn build(w: &World, g: &Game) -> Built {
             for w2 in p.windows(2) {
                 let (a, bb) = (w2[0], w2[1]);
                 if ((a.0 - bb.0).powi(2) + (a.1 - bb.1).powi(2)).sqrt() > 50.0 {
-                    lines.push(json!({"cat": k, "x1": m(a.0), "y1": m(a.1), "x2": m(bb.0), "y2": m(bb.1), "z1": m(a.2), "z2": m(bb.2)}));
+                    let mut ln = json!({"cat": k, "x1": m(a.0), "y1": m(a.1), "x2": m(bb.0), "y2": m(bb.1), "z1": m(a.2), "z2": m(bb.2), "z": m((a.2 + bb.2) / 2.0)});
+                    if let Some(u) = b.built_by {
+                        ln["u"] = json!(u);
+                    }
+                    lines.push(ln);
                 }
             }
         }
