@@ -1,6 +1,7 @@
 # Alle Tabs nacheinander öffnen: JS-Fehler und Layout-Prüfung (Überlappung, Überlauf) je Breite
 import json, sys, time
 import os
+# GW_TEST_PERSONAL='{...}' setzt vorab die Anpassungen (Schlüssel gw-personal-v1)
 BASE = os.environ.get('GW_TEST_URL', 'http://127.0.0.1:8765')
 from playwright.sync_api import sync_playwright
 url = BASE + '/index.html'
@@ -61,9 +62,9 @@ with sync_playwright() as p:
         errs = []
         pg.on('pageerror', lambda e: errs.append('uncaught ' + str(e)))
         pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-        pg.goto(url); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '0.1.2')"); pg.reload()
+        pg.goto(url); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '99.0.0')"); pg.evaluate("p => p && localStorage.setItem('gw-personal-v1', p)", os.environ.get('GW_TEST_PERSONAL')); pg.reload()
         pg.wait_for_function("() => window.gwNav && dash.data('mappoints').status === 'ok'", timeout=20000)
-        tabs = pg.evaluate("gwNav.list()")
+        tabs = pg.evaluate("gwNav.all ? gwNav.all() : gwNav.list()")
         for t in tabs:
             pg.evaluate(f"gwNav.show('{t}')")
             try:

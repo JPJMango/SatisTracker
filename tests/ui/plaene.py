@@ -15,7 +15,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    pg.goto(BASE + '/index.html#planer'); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '0.1.4')"); pg.reload()
+    pg.goto(BASE + '/index.html#planer'); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '99.0.0')"); pg.reload()
     pg.wait_for_function("() => window.dash && dash.data('recipes').status === 'ok' && document.querySelector('#plan-plaene')", timeout=20000)
     time.sleep(0.8)
     pg.evaluate("document.querySelector('#plan-plaene').open = true")
