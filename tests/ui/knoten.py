@@ -1,5 +1,5 @@
 """Ressourcenknoten auf der Karte: Panel, Filter, nur freie, Klick-Details, Suche nach dem nächsten freien Knoten,
-einmal ohne und einmal mit nachgebautem FRM-Server (fakefrm/server.py). Bilder nach $GW_TEST_OUT bzw. Temp-Ordner (k*.png).
+einmal ohne (Rohstoff und Reinheit aus der festen Liste im Spielstand-Datensatz) und einmal zusätzlich mit nachgebautem FRM-Server (fakefrm/server.py). Bilder nach $GW_TEST_OUT bzw. Temp-Ordner (k*.png).
 Aufruf: python3 knoten.py [light|dark] [Breite]"""
 import json, os, subprocess, sys, tempfile, time
 BASE = os.environ.get('GW_TEST_URL', 'http://127.0.0.1:8765')
@@ -69,16 +69,16 @@ def run(pg, live):
     head = pg.evaluate("() => [...document.querySelectorAll('.gw-kn-tab thead th')].map(t => t.innerText.trim())")
     check(tag + 'kopf', len(head) >= 2, head)
     hint = pg.evaluate("() => !!document.querySelector('.gw-kn-note .gw-info')")
-    check(tag + 'hinweis_info', hint == (not live))
+    check(tag + 'hinweis_info', hint)
     check(tag + 'summe', 'Knoten' in pg.text_content('.gw-kn-sum'), pg.text_content('.gw-kn-sum'))
-    if live:
-        check('live_rohstoffe', any('Iron Ore' in t for t in tab), tab[:4])
-        check('live_spalten', head[1:4] and 'rein' in ' '.join(head), head)
-        check('live_res_option', pg.evaluate("() => document.querySelector('.gw-kn-sres').options.length") > 3)
-    else:
-        check('ohne_unbekannt', any('unbekannt' in t for t in tab), tab[:3])
-        check('ohne_rohstoff_nur_egal', pg.evaluate("() => document.querySelector('.gw-kn-sres').disabled && document.querySelector('.gw-kn-smin').disabled"))
-        check('ohne_oel_bekannt', any('Crude Oil' in t for t in tab), 'belegte Ölpumpen verraten den Rohstoff')
+    check(tag + 'rohstoffe', any('Iron Ore' in t for t in tab), tab[:4])
+    check(tag + 'spalten', head[1:4] and 'rein' in ' '.join(head), head)
+    check(tag + 'res_option', pg.evaluate("() => document.querySelector('.gw-kn-sres').options.length") > 3)
+    check(tag + 'such_filter_aktiv', pg.evaluate("() => !document.querySelector('.gw-kn-sres').disabled && !document.querySelector('.gw-kn-smin').disabled"))
+    if not live:
+        known = pg.evaluate("() => gwNodes.rows().filter(r => r.k === 'n' && r.res && r.pur >= 0).length")
+        check('ohne_alle_knoten_bekannt', known == sum(1 for n in nodes if n['k'] == 'n'), known)
+        check('ohne_geysir_reinheit', pg.evaluate("() => gwNodes.rows().filter(r => r.k === 'g').every(r => r.pur >= 0)"))
     # Ebenen: Knoten an
     layer(pg, 'node')
     pg.evaluate("() => gwMainMap.fit([-3300, 4300, -3800, 3800], 0.95, true)")
@@ -89,18 +89,18 @@ def run(pg, live):
     layer(pg, 'well'); layer(pg, 'geyser')
     vis2 = pg.evaluate("() => gwMainMap.knVis.length")
     check(tag + 'sichtbar_alle', vis2 == 625 or vis2 > vis, vis2)
-    # Reinheit ein-/ausblenden (nur mit Live-Angaben wirksam)
-    if live:
+    # Reinheit ein-/ausblenden
+    if True:
         pg.evaluate("document.querySelector('.gw-kn-pur[data-pur=\"2\"]').click()")
         time.sleep(0.2)
         left = pg.evaluate("() => gwMainMap.knVis.filter(r => r.pur === 2).length")
-        check('live_rein_ausgeblendet', left == 0, left)
+        check(tag + 'rein_ausgeblendet', left == 0, left)
         pg.evaluate("document.querySelector('.gw-kn-pur[data-pur=\"2\"]').click()")
         # Rohstoff abwählen
         pg.evaluate("document.querySelector('.gw-kn-res[data-key=\"n|Desc_OreIron_C\"]').click()")
         time.sleep(0.2)
         left = pg.evaluate("() => gwMainMap.knVis.filter(r => r.k === 'n' && r.res === 'Desc_OreIron_C').length")
-        check('live_eisen_ausgeblendet', left == 0, left)
+        check(tag + 'eisen_ausgeblendet', left == 0, left)
         pg.evaluate("document.querySelector('.gw-kn-res[data-key=\"n|Desc_OreIron_C\"]').click()")
     # nur freie
     pg.evaluate("document.querySelector('.gw-kn-free').click()")
@@ -119,10 +119,7 @@ def run(pg, live):
     check(tag + 'karte_miner', 'Miner' in card or 'Ölpumpe' in card or 'Pump' in card, card)
     check(tag + 'karte_hoehe', 'Höhe' in card and 'Insel' in card, card)
     check(tag + 'karte_mk', 'Miner Mk.3' in card or 'Ölpumpe' in card, 'Mk.1-3 bei 100 % und 250 %')
-    if live:
-        check('live_karte_reinheit', any(p in card for p in ('unrein', 'normal', 'rein')), card[:80])
-    else:
-        check('ohne_karte_rohstoff_hinweis', pg.evaluate("() => !!document.querySelector('.gw-kn-card .gw-info')") or 'Pump' in card)
+    check(tag + 'karte_reinheit', any(p in card for p in ('unrein', 'normal', 'rein')), card[:80])
     pg.screenshot(path=os.path.join(OUT, 'k_%skarte.png' % tag))
     pg.keyboard.press('Escape')
     time.sleep(0.2)
@@ -145,13 +142,13 @@ def run(pg, live):
     check(tag + 'suche_treffer', len(res) >= 3, res[:3])
     check(tag + 'suche_sortiert', all(res[i]['d'] <= res[i + 1]['d'] for i in range(len(res) - 1)), [r['d'] for r in res])
     check(tag + 'suche_hoehe', any('↑' in r['t'] or '↓' in r['t'] for r in res), res[0]['t'] if res else '')
-    if live:
+    if True:
         pg.select_option('.gw-kn-sres', 'Desc_OreIron_C')
         pg.select_option('.gw-kn-smin', '2')
         time.sleep(0.3)
         res2 = pg.evaluate("() => [...document.querySelectorAll('.gw-kn-hit .gw-kn-hn')].map(b => b.textContent)")
-        check('live_suche_eisen_rein', len(res2) >= 1 and all(t == 'Iron Ore · rein' for t in res2), res2)
-        pg.screenshot(path=os.path.join(OUT, 'k_live_suche.png'))
+        check(tag + 'suche_eisen_rein', len(res2) >= 1 and all(t == 'Iron Ore · rein' for t in res2), res2)
+        pg.screenshot(path=os.path.join(OUT, 'k_%ssuche.png' % tag))
     z0 = pg.evaluate("() => gwMainMap.ppm()")
     pg.click('.gw-kn-hit >> nth=0')
     time.sleep(0.9)
@@ -163,9 +160,8 @@ def run(pg, live):
     for kind in ('s', 'g'):
         pg.select_option('.gw-kn-kind', kind)
         time.sleep(0.2)
-        if live:
-            pg.select_option('.gw-kn-sres', '')
-            pg.select_option('.gw-kn-smin', '0')
+        pg.select_option('.gw-kn-sres', '')
+        pg.select_option('.gw-kn-smin', '0')
         n = pg.evaluate("() => document.querySelectorAll('.gw-kn-hit').length")
         check(tag + 'suche_' + kind, n >= 1, n)
     # Startpunkte

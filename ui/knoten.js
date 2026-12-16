@@ -1,5 +1,6 @@
-// Ressourcenknoten auf der Karte: Lage und belegt/frei kommen aus dem Spielstand (Datensatz „nodes“),
-// Rohstoff und Reinheit nur live vom Mod Ficsit Remote Monitoring (/getResourceNode, /getResourceWell, /getResourceGeyser).
+// Ressourcenknoten auf der Karte: Lage, belegt/frei sowie Rohstoff (r) und Reinheit (p) kommen aus dem Spielstand-Datensatz „nodes“
+// (Rohstoff und Reinheit aus der festen Liste der Standardwelt, gw-core/src/nodes1.0.json). Der Mod Ficsit Remote Monitoring
+// (/getResourceNode, /getResourceWell, /getResourceGeyser) ist nur eine optionale Ergänzung: weicht er ab, gilt er (Welten mit zufälligen Knoten).
 // Dazu: Panel mit Zählung je Rohstoff und Reinheit, Filter, Klick-Details und die Suche nach dem nächsten freien Knoten.
 // Farbe = Rohstoff, Form = Reinheit (Dreieck unrein, Raute normal, Stern rein), leer = frei, gefüllt = belegt.
 (function () {
@@ -124,7 +125,7 @@
     if (M.src === d.data && M.v === LIVE.v) return M;
     M.src = d.data;
     M.v = LIVE.v;
-    const rows = d.data.map((n, i) => ({i, k: n.k, x: n.x, y: n.y, z: n.z, o: !!n.o, e: n.e || null, g: n.g, res: n.r || (n.k === 'g' ? 'geo' : null), pur: -1, live: false, sats: []}));
+    const rows = d.data.map((n, i) => ({i, k: n.k, x: n.x, y: n.y, z: n.z, o: !!n.o, e: n.e || null, g: n.g, res: n.r || (n.k === 'g' ? 'geo' : null), pur: typeof n.p === 'number' ? n.p : -1, live: false, sats: []}));
     rows.forEach((r) => { if (r.k === 's' && r.g != null && rows[r.g]) rows[r.g].sats.push(r); });
     const finish = () => rows.forEach((r) => {
       r.lay = r.k === 'n' ? 'node' : r.k === 'g' ? 'geyser' : 'well';
@@ -149,14 +150,14 @@
         if (q.pur >= 0 && r.k !== 'c') r.pur = q.pur;
         if (q.occ != null) r.o = q.occ;
       });
-      // Ein Brunnen hat einen Rohstoff: von irgendeinem Mitglied auf alle übertragen
-      rows.forEach((c) => {
-        if (c.k !== 'c') return;
-        const res = c.res || (c.sats.find((s) => s.res) || {}).res || null;
-        c.res = res;
-        c.sats.forEach((s) => { if (res) s.res = res; });
-      });
     }
+    // Ein Brunnen hat einen Rohstoff: von irgendeinem Mitglied auf alle übertragen
+    rows.forEach((c) => {
+      if (c.k !== 'c') return;
+      const res = c.res || (c.sats.find((s) => s.res) || {}).res || null;
+      c.res = res;
+      c.sats.forEach((s) => { if (res) s.res = res; });
+    });
     finish();
     M.rows = rows;
     M.names = new Map(rowsOf('items').map((i) => [i.id, i.name]));
@@ -421,8 +422,8 @@
         if (r.pur < 0) c.append(gwNote('Werte für unrein · normal · rein.'));
       }
     }
-    if (r.res == null && r.k !== 'c') {
-      c.append(gwNote('Rohstoff und Reinheit fehlen.', 'Beides steht nicht im Spielstand. Läuft Satisfactory mit dem Mod Ficsit Remote Monitoring und sind unter „Live“ die Live-Daten an, holt die App sie von dort.'));
+    if (r.res == null && r.k !== 'c' && r.k !== 'g') {
+      c.append(gwNote('Rohstoff und Reinheit unbekannt.', 'Dieser Knoten steht nicht in der festen Liste der Standardwelt (zufällige Knoten ab Spiel 1.2). Mit dem optionalen Mod Ficsit Remote Monitoring und eingeschalteten Live-Daten holt die App sie von dort.'));
     }
     const acts = mk('div', 'acts');
     const b = mk('button', 'gw-btn', 'Hinzoomen');
@@ -580,8 +581,10 @@
     const g = m.groups;
     P.sum.textContent = 'Knoten ' + g.n.b + '/' + g.n.t + ' belegt · Brunnen ' + g.w.cores + ' Kerne, Satelliten ' + g.w.b + '/' + g.w.t + ' · Geysire ' + g.g.b + '/' + g.g.t;
     P.note.replaceChildren();
-    if (!LIVE.ok) P.note.append(gwNote('Rohstoff und Reinheit unbekannt.', 'Beides steht nicht im Spielstand. Bei laufendem Spiel mit dem Mod Ficsit Remote Monitoring (Live-Daten an) holt die App es von dort: für jeden Knoten Rohstoff und Reinheit, auch in Welten mit zufälligen Knoten. Lage und belegt/frei kommen immer aus dem Spielstand.'));
-    else P.note.append(gwNote('Rohstoff und Reinheit live vom Spiel.'));
+    const none = !m.rows.some((r) => r.k !== 'c' && r.k !== 'g' && r.res);
+    if (LIVE.ok) P.note.append(gwNote('Rohstoff und Reinheit: feste Liste, ergänzt live vom Spiel.', 'Die Daten stammen aus einer festen Liste für die Standardwelt. Der Mod Ficsit Remote Monitoring liefert sie live und ergänzt sie, auch in Welten mit zufälligen Knoten (ab Spiel 1.2). Weicht er ab, gilt er.'));
+    else if (none) P.note.append(gwNote('Rohstoff und Reinheit unbekannt.', 'Die feste Liste gilt nur für die Standardwelt. Zufällige Knoten (ab Spiel 1.2) erkennt die App daran nicht. Mit dem optionalen Mod Ficsit Remote Monitoring und eingeschalteten Live-Daten holt sie diese Angaben von dort.'));
+    else P.note.append(gwNote('Rohstoff und Reinheit aus fester Liste.', 'Die Daten stammen aus einer festen Liste für die Standardwelt. Zufällige Knoten (ab Spiel 1.2) werden daran nicht erkannt. Mit dem optionalen Mod Ficsit Remote Monitoring und eingeschalteten Live-Daten holt die App sie live von dort; weicht der Mod ab, gilt er.'));
   }
 
   // ---------- Suche: nächster freier Knoten ----------
@@ -641,17 +644,17 @@
     return null;
   }
   function fillSearchOptions(m) {
-    // Rohstoffe, die es unter den freien Knoten der gewählten Art gibt (nur mit Live-Daten)
+    // Rohstoffe, die es unter den freien Knoten der gewählten Art gibt
     const fits = (r) => (S.q.kind === 'n' ? r.k === 'n' : S.q.kind === 'g' ? r.k === 'g' : r.k === 's');
     const res = new Map();
     m.rows.forEach((r) => { if (fits(r) && !r.o && r.res) res.set(r.res, resName(r.res)); });
     const opts = [['', 'egal']].concat([...res.entries()].sort((a, b) => a[1].localeCompare(b[1])));
     setOpts(P.sres, opts, S.q.res);
     S.q.res = P.sres.value;
-    const live = LIVE.ok;
-    P.sres.disabled = !live || opts.length < 2;
-    P.smin.disabled = !live;
-    if (!live) { P.smin.value = '0'; S.q.min = 0; }
+    const any = m.rows.some((r) => r.pur >= 0);
+    P.sres.disabled = opts.length < 2;
+    P.smin.disabled = !any;
+    if (!any) { P.smin.value = '0'; S.q.min = 0; }
     P.kind.value = S.q.kind;
     P.smin.value = String(S.q.min);
   }

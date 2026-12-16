@@ -8,6 +8,53 @@ use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 static GAME_DATA: &str = include_str!("data1.0.json");
+/// Feste Knotenliste der Standardwelt (Quelle und Lizenz: THIRD-PARTY-NOTICES.md): [Name, Rohstoff, Reinheit 0..2, x, y in cm]
+static NODE_LIST: &str = include_str!("nodes1.0.json");
+
+/// Ordnet jedem Knoten des Spielstands einen Eintrag der festen Liste zu: erst über den Objektnamen,
+/// sonst über die nächste Position (höchstens 5 m, gleiche Art, jeder Eintrag nur einmal).
+pub fn match_nodes(nodes: &[crate::world::NodeObj]) -> Vec<Option<(String, u8, f64, f64)>> {
+    static LIST: std::sync::OnceLock<Vec<(String, String, u8, f64, f64)>> = std::sync::OnceLock::new();
+    let list = LIST.get_or_init(|| {
+        let v: Vec<(String, String, u8, f64, f64)> = serde_json::from_str(NODE_LIST).expect("Knotenliste");
+        v
+    });
+    let by_id: HashMap<&str, usize> = list.iter().enumerate().map(|(i, e)| (e.0.as_str(), i)).collect();
+    let kind = |c: &str| if c.starts_with("BP_ResourceNodeGeyser") { 'g' } else if c.starts_with("BP_ResourceNode") { 'n' } else if c.starts_with("BP_FrackingCore") { 'c' } else { 's' };
+    let lkind = |id: &str| if id.starts_with("BP_ResourceNodeGeyser") { 'g' } else if id.starts_with("BP_ResourceNode") { 'n' } else if id.starts_with("BP_FrackingCore") { 'c' } else { 's' };
+    let mut used = vec![false; list.len()];
+    let mut out: Vec<Option<usize>> = vec![None; nodes.len()];
+    for (i, n) in nodes.iter().enumerate() {
+        let id = n.inst.rsplit('.').next().unwrap_or("");
+        if let Some(&j) = by_id.get(id) {
+            if !used[j] {
+                used[j] = true;
+                out[i] = Some(j);
+            }
+        }
+    }
+    for (i, n) in nodes.iter().enumerate() {
+        if out[i].is_some() {
+            continue;
+        }
+        let k = kind(&n.c);
+        let mut best: Option<(usize, f64)> = None;
+        for (j, e) in list.iter().enumerate() {
+            if used[j] || lkind(&e.0) != k {
+                continue;
+            }
+            let d = (e.3 - n.x).hypot(e.4 - n.y);
+            if d < 500.0 && best.map_or(true, |b| d < b.1) {
+                best = Some((j, d));
+            }
+        }
+        if let Some((j, _)) = best {
+            used[j] = true;
+            out[i] = Some(j);
+        }
+    }
+    out.into_iter().map(|o| o.map(|j| { let e = &list[j]; (e.1.clone(), e.2, e.3, e.4) })).collect()
+}
 
 pub struct Game {
     v: Value,
@@ -599,14 +646,27 @@ pub fn build(w: &World, g: &Game) -> Built {
     out.insert("collect".into(), Value::Array(collect));
 
     // ---------- Ressourcenknoten: Position, Art, belegt/frei, Extraktor darauf ----------
-    // Rohstoff und Reinheit stehen nicht im Spielstand; sie kommen live vom Mod (siehe ui/knoten.js).
+    // Rohstoff (r) und Reinheit (p, 0 unrein, 1 normal, 2 rein) stehen nicht im Spielstand. Sie kommen aus der festen Liste der
+    // Standardwelt (nodes1.0.json); Welten mit zufälligen Knoten (ab Spiel 1.2) erkennt sie nicht, dort gilt der Mod live (ui/knoten.js).
     // k: n Knoten, c Brunnen-Kern, s Satellit (g = Zeile des Kerns), g Geysir. o: 1 belegt. e: Extraktor (Gebäude, Takt, Klasse).
     let ext_on: HashMap<&str, &Building> = bl.iter().filter_map(|b| b.res.as_deref().map(|r| (r, b))).collect();
     let mut nrows: Vec<Value> = vec![];
     let mut cores: Vec<(usize, f64, f64)> = vec![];
-    for n in w.nodes.iter().filter(|n| n.c != "BP_FrackingSatellite_C") {
+    let known = match_nodes(&w.nodes);
+    let put_known = |v: &mut Value, k: &str, kn: &Option<(String, u8, f64, f64)>| {
+        if let Some((r, p, _, _)) = kn {
+            if k != "g" {
+                v["r"] = json!(r);
+            }
+            if k != "c" {
+                v["p"] = json!(p);
+            }
+        }
+    };
+    for (ni, n) in w.nodes.iter().enumerate().filter(|(_, n)| n.c != "BP_FrackingSatellite_C") {
         let k = match n.c.as_str() { "BP_ResourceNode_C" => "n", "BP_ResourceNodeGeyser_C" => "g", _ => "c" };
         let mut v = json!({"k": k, "x": m(n.x), "y": m(n.y), "z": m(n.z), "o": 0});
+        put_known(&mut v, k, &known[ni]);
         if let Some(b) = ext_on.get(n.inst.as_str()) {
             v["o"] = json!(1);
             v["e"] = json!({"b": g.bname(&b.c), "t": b.c, "c": rn(b.clock, 3)});
@@ -619,9 +679,10 @@ pub fn build(w: &World, g: &Game) -> Built {
         }
         nrows.push(v);
     }
-    for n in w.nodes.iter().filter(|n| n.c == "BP_FrackingSatellite_C") {
+    for (ni, n) in w.nodes.iter().enumerate().filter(|(_, n)| n.c == "BP_FrackingSatellite_C") {
         let near = cores.iter().min_by(|a, b| (a.1 - n.x).hypot(a.2 - n.y).partial_cmp(&(b.1 - n.x).hypot(b.2 - n.y)).unwrap_or(std::cmp::Ordering::Equal)).map(|c| c.0);
         let mut v = json!({"k": "s", "x": m(n.x), "y": m(n.y), "z": m(n.z), "o": 0});
+        put_known(&mut v, "s", &known[ni]);
         if let Some(c) = near {
             v["g"] = json!(c);
         }

@@ -21,6 +21,18 @@ fn echter_spielstand() {
             }
         }
     }
+    // Rohstoff und Reinheit aus der festen Liste: fast alle Knoten zugeordnet, kein Eintrag doppelt
+    let save = gw_core::save::parse(&bytes).unwrap();
+    let world = gw_core::world::extract(&save);
+    let hit = gw_core::datasets::match_nodes(&world.nodes);
+    let n_hit = hit.iter().flatten().count();
+    eprintln!("Knoten zugeordnet: {} von {}", n_hit, hit.len());
+    assert!(n_hit * 100 >= hit.len() * 99, "zu wenige Knoten zugeordnet");
+    let mut seen = std::collections::HashSet::new();
+    assert!(hit.iter().flatten().all(|h| seen.insert((h.2 as i64, h.3 as i64))), "Listeneintrag doppelt vergeben");
+    assert!(nodes.iter().filter(|n| n["k"] == "n").all(|n| n["r"].is_string() && n["p"].is_number()));
+    assert!(nodes.iter().filter(|n| n["k"] == "s").all(|n| n["r"].is_string() && n["p"].is_number()));
+    assert!(nodes.iter().filter(|n| n["k"] == "g").all(|n| n["p"].is_number()));
     // Inseln: nach Größe sortiert, jede mit Mitte und mindestens einer Maschine
     let isl = ds["islands"].as_array().unwrap();
     assert!(!isl.is_empty());
