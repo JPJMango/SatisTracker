@@ -28,6 +28,7 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 | `mapnew.py [light\|dark] [Breite]` | Karte: Detailstufen, Detailkarte, Auswahl mit Rechteck, Lasso, Insel, Hinzufügen und Abziehen, gemerkte Bereiche; Bilder nach `GW_TEST_OUT` (sonst in den Temp-Ordner) |
 | `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht, Median in ms |
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
+| `altsuche.py` | Alternativrezepte: Textsuche (Treffer, Mehrwort, Trefferzahl, Esc, Tab-Wechsel) |
 | `wikilinks.py` | Waren- und Rezeptnamen in Vorschlägen führen ins Wiki |
 | `planrezepte.py` | Planer: Rezeptwahl mit Wirkung je Rezept, automatisch wählen, Standard, gesperrte Alternativen, „im Planer“ aus dem Tab Alternativrezepte |
 | `statistik.py [light\|dark]` | Verlauf und Vergleich (rechnet den Verlauf im Test auf 14 Stände hoch), Etagen-Filter und Inselnamen auf der Karte |

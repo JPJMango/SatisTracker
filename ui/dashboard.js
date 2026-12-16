@@ -278,7 +278,29 @@
     if (r.status !== 'ok') { tb.replaceChildren(); return; }
     const sel = document.querySelector('.gw-altfilter'), mine = document.querySelector('.gw-altmine');
     const st = sel ? sel.value : '', onlyMine = mine ? mine.checked : false;
-    const rows = r.data.filter((d) => (!st || d.status === st) && (!onlyMine || d.producing > 0));
+    const qin = document.querySelector('.gw-altq'), cnt = document.querySelector('.gw-altn');
+    const words = (qin ? qin.value : '').toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = (d) => [d.name, d.makes, d.inputs, d.altRaw, d.stdRaw, d.machine, d.note].join(' \n ').toLowerCase();
+    const rows = r.data.filter((d) => (!st || d.status === st) && (!onlyMine || d.producing > 0)
+      && (!words.length || (h => words.every((w) => h.includes(w)))(hay(d))));
+    if (cnt) cnt.textContent = (words.length || st || onlyMine) ? rows.length + ' von ' + r.data.length : '';
+    // Treffer als <mark> (per DOM, kein innerHTML)
+    const hl = (td) => {
+      if (!words.length) return;
+      const t = td.textContent, low = t.toLowerCase(), spans = [];
+      for (const w of words) for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + w.length)) spans.push([i, i + w.length]);
+      if (!spans.length) return;
+      spans.sort((a, b) => a[0] - b[0]);
+      const merged = [spans[0].slice()];
+      for (const s of spans.slice(1)) { const l = merged[merged.length - 1]; if (s[0] <= l[1]) l[1] = Math.max(l[1], s[1]); else merged.push(s.slice()); }
+      const parts = []; let pos = 0;
+      for (const [a, b] of merged) {
+        if (a > pos) parts.push(t.slice(pos, a));
+        const m = document.createElement('mark'); m.className = 'gw-hit'; m.textContent = t.slice(a, b); parts.push(m); pos = b;
+      }
+      if (pos < t.length) parts.push(t.slice(pos));
+      td.replaceChildren(...parts);
+    };
     const cls = {'Freigeschaltet': 's0', 'Jetzt wählbar': 's1', 'Per Festplatte erreichbar': 's2', 'Noch gesperrt': 's3', 'Unbekannt': 's4'};
     tb.replaceChildren(...rows.map((d) => {
       const pill = document.createElement('span');
@@ -287,7 +309,9 @@
       // Name plus „im Planer“: öffnet einen Plan mit genau diesem Rezept
       const nm = document.createElement('span');
       nm.className = 'gw-altname';
-      nm.append(document.createTextNode(d.name + ' '));
+      const nmT = document.createElement('span');
+      nmT.textContent = d.name;
+      nm.append(nmT, document.createTextNode(' '));
       if (window.gwPlanRecipe) {
         const go = document.createElement('button');
         go.type = 'button';
@@ -297,11 +321,14 @@
         go.addEventListener('click', () => window.gwPlanRecipe(d.id));
         nm.append(go);
       }
-      return gwRow(d.id, [nm, pill, {t: d.drive == null ? '' : String(d.drive), cls: 'r'}, {t: d.makes, cls: 'wrap'},
+      const tr = gwRow(d.id, [nm, pill, {t: d.drive == null ? '' : String(d.drive), cls: 'r'}, {t: d.makes, cls: 'wrap'},
         {t: d.inputs, cls: 'wrap'},
         d.saving == null ? {t: '–', cls: 'r'} : {t: gwFmt(d.saving) + ' %', cls: 'r ' + (d.saving > 0 ? 'ok' : d.saving < 0 ? 'bad' : '')},
         {t: (d.altRaw || '–') + (d.stdRaw ? ' (Standard: ' + d.stdRaw + ')' : ''), cls: 'wrap'},
         d.machine, {t: gwFmt(d.producing), cls: 'r'}, {t: d.note, cls: 'wrap'}]);
+      hl(nmT);
+      [3, 4, 6, 7, 9].forEach((i) => hl(tr.children[i]));
+      return tr;
     }));
     if (!rows.length) {
       const tr = document.createElement('tr'), td = document.createElement('td');
@@ -310,4 +337,9 @@
     }
   });
   document.querySelectorAll('.gw-altfilter, .gw-altmine').forEach((c) => c.addEventListener('change', () => dash.draw('alttable')));
+  const altq = document.querySelector('.gw-altq');
+  if (altq) {
+    altq.addEventListener('input', () => dash.draw('alttable'));
+    altq.addEventListener('keydown', (e) => { if (e.key === 'Escape' && altq.value) { e.preventDefault(); e.stopPropagation(); altq.value = ''; dash.draw('alttable'); } });
+  }
 })();
