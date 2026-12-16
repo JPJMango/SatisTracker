@@ -3,7 +3,9 @@
 window.GW_NEU = [
   {v: '0.1.4', items: [
     'Karte: eigenes Kartenbild als Hintergrund (bleibt nur auf deinem Rechner).',
-    'Neuer Tab „Änderungen“ mit allen Versionen.'
+    'Neuer Tab „Änderungen“ mit allen Versionen.',
+    'Alternativrezepte: Suchfeld.',
+    'Planer: Pläne speichern, als Code, Link oder Datei teilen und als Bauliste kopieren.'
   ]},
   {v: '0.1.3', d: '2026-12-14', items: [
     'Feedback: Ideen vorschlagen und Fehler melden direkt aus der App.',
