@@ -273,6 +273,7 @@
       .map((status) => ({status, count: alternates.filter((a) => a.status === status).length}))
   });
 
+  const altSort = {key: null, dir: 'asc'}, altOpen = new Map();
   dash.draw('alttable', (tb) => {
     const r = dash.data('alternates');
     if (r.status !== 'ok') { tb.replaceChildren(); return; }
@@ -302,40 +303,95 @@
       td.replaceChildren(...parts);
     };
     const cls = {'Freigeschaltet': 's0', 'Jetzt wählbar': 's1', 'Per Festplatte erreichbar': 's2', 'Noch gesperrt': 's3', 'Unbekannt': 's4'};
-    tb.replaceChildren(...rows.map((d) => {
-      const pill = document.createElement('span');
-      pill.className = 'pill ' + (cls[d.status] || '');
-      pill.textContent = d.status;
-      // Name plus „im Planer“: öffnet einen Plan mit genau diesem Rezept
-      const nm = document.createElement('span');
-      nm.className = 'gw-altname';
-      const nmT = document.createElement('span');
-      nmT.textContent = d.name;
-      nm.append(nmT, document.createTextNode(' '));
+    // Sortierung: Standard = „Jetzt wählbar“ zuerst, dann größte Ersparnis; per Spaltenkopf umschaltbar
+    const stOrder = ['Jetzt wählbar', 'Per Festplatte erreichbar', 'Freigeschaltet', 'Noch gesperrt', 'Unbekannt'];
+    const sv = (d) => d.saving == null ? -Infinity : d.saving;
+    const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+    const keyFn = {
+      name: byName,
+      status: (a, b) => stOrder.indexOf(a.status) - stOrder.indexOf(b.status) || sv(b) - sv(a) || byName(a, b),
+      saving: (a, b) => (sv(a) === sv(b) ? 0 : sv(a) < sv(b) ? -1 : 1) || byName(a, b),
+      machine: (a, b) => String(a.machine).localeCompare(String(b.machine), 'de') || byName(a, b)
+    };
+    const so = altSort;
+    const cmp = so.key ? (a, b) => (so.dir === 'desc' ? -1 : 1) * keyFn[so.key](a, b)
+      : (a, b) => ((a.status === 'Jetzt wählbar' ? 0 : 1) - (b.status === 'Jetzt wählbar' ? 0 : 1)) || sv(b) - sv(a) || byName(a, b);
+    rows.sort(cmp);
+    const table = tb.closest('table');
+    if (table) table.querySelectorAll('thead th[data-sortkey]').forEach((th) => {
+      th.setAttribute('aria-sort', so.key === th.dataset.sortkey ? (so.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+    });
+    const el = (tag, c, t) => { const e = document.createElement(tag); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
+    const out = [];
+    rows.forEach((d) => {
+      const pill = el('span', 'pill ' + (cls[d.status] || ''), d.status);
+      const tr = document.createElement('tr');
+      tr.dataset.key = d.id; tr.className = 'gw-alt-row';
+      const tdN = el('td', 'gw-alt-c'), tdS = el('td'), tdV = el('td', 'r'), tdM = el('td', 'gw-alt-m', d.machine), tdA = el('td', 'gw-alt-a');
+      tdS.append(pill);
+      if (d.saving == null) tdV.textContent = '–';
+      else { tdV.textContent = gwFmt(d.saving) + ' %'; if (d.saving > 0) tdV.classList.add('ok'); else if (d.saving < 0) tdV.classList.add('bad'); }
+      tdN.dataset.label = tdS.dataset.label = tdV.dataset.label = tdM.dataset.label = '';
+      // Aufklapp-Knopf mit Name und Ware
+      // (Namen liegen neben dem Knopf, nicht darin: so bleiben sie Wiki-Links)
+      const tg = el('button', 'gw-alt-tg'); tg.type = 'button';
+      tg.setAttribute('aria-label', 'Details zu ' + d.name);
+      tg.append(el('span', 'gw-alt-chev'));
+      const nmT = el('span', 'gw-alt-nm', d.name), mk = el('span', 'gw-alt-mk', d.makes || ''), tx = el('span', 'gw-alt-tx');
+      tx.append(nmT, mk);
+      const cw = el('div', 'gw-alt-cw'); cw.append(tg, tx); tdN.append(cw);
       if (window.gwPlanRecipe) {
-        const go = document.createElement('button');
-        go.type = 'button';
-        go.className = 'gw-linkbtn';
-        go.textContent = 'im Planer';
+        const go = el('button', 'gw-alt-go', 'Planen'); go.type = 'button';
         go.setAttribute('aria-label', d.name + ' im Planer ausprobieren');
-        go.addEventListener('click', () => window.gwPlanRecipe(d.id));
-        nm.append(go);
+        go.addEventListener('click', (ev) => { ev.stopPropagation(); window.gwPlanRecipe(d.id); });
+        tdA.append(go);
       }
-      const tr = gwRow(d.id, [nm, pill, {t: d.drive == null ? '' : String(d.drive), cls: 'r'}, {t: d.makes, cls: 'wrap'},
-        {t: d.inputs, cls: 'wrap'},
-        d.saving == null ? {t: '–', cls: 'r'} : {t: gwFmt(d.saving) + ' %', cls: 'r ' + (d.saving > 0 ? 'ok' : d.saving < 0 ? 'bad' : '')},
-        {t: (d.altRaw || '–') + (d.stdRaw ? ' (Standard: ' + d.stdRaw + ')' : ''), cls: 'wrap'},
-        d.machine, {t: gwFmt(d.producing), cls: 'r'}, {t: d.note, cls: 'wrap'}]);
-      hl(nmT);
-      [3, 4, 6, 7, 9].forEach((i) => hl(tr.children[i]));
-      return tr;
-    }));
+      tr.append(tdN, tdS, tdV, tdM, tdA);
+      // Details
+      const dt = document.createElement('tr'); dt.className = 'gw-alt-det'; dt.dataset.for = d.id;
+      const dtd = el('td'); dtd.colSpan = 5;
+      const dl = el('dl', 'gw-alt-dl'), hits = [];
+      const add = (label, val, cl) => {
+        if (val == null || val === '') return;
+        const dd = el('dd', '', val), f = el('div', 'gw-alt-f' + (cl ? ' ' + cl : '')); f.append(el('dt', '', label), dd); dl.append(f); hits.push(dd);
+      };
+      add('Maschine', d.machine, 'gw-alt-dm');
+      add('Ergebnis/min', d.makes);
+      add('Zutaten/min', d.inputs);
+      add('Rohstoffe je Stück', (d.altRaw || '–') + (d.stdRaw ? ' (Standard: ' + d.stdRaw + ')' : ''));
+      if (d.drive != null) add('Festplatte', String(d.drive));
+      add('eure Maschinen fürs Produkt', gwFmt(d.producing));
+      add('Hinweis', d.note, 'gw-alt-note');
+      dtd.append(dl); dt.append(dtd);
+      hl(nmT); hl(mk); hits.forEach(hl);
+      // Treffer nur in den Details: Zeile von selbst aufklappen
+      const auto = words.length > 0 && hits.some((h) => h.querySelector('mark'));
+      const open = altOpen.has(d.id) ? altOpen.get(d.id) : auto;
+      const did = 'alt-d-' + d.id.replace(/[^\w-]/g, '_');
+      dt.id = did; tg.setAttribute('aria-controls', did);
+      const setOpen = (o) => { tg.setAttribute('aria-expanded', String(o)); dt.hidden = !o; tr.classList.toggle('open', o); };
+      setOpen(open);
+      const flip = () => { const o = tg.getAttribute('aria-expanded') !== 'true'; altOpen.set(d.id, o); setOpen(o); };
+      tg.addEventListener('click', (ev) => { ev.stopPropagation(); flip(); });
+      tr.addEventListener('click', (ev) => { if (!ev.target.closest('button, a')) flip(); });
+      out.push(tr, dt);
+    });
+    tb.replaceChildren(...out);
     if (!rows.length) {
       const tr = document.createElement('tr'), td = document.createElement('td');
-      td.colSpan = 10; td.textContent = 'Keine Rezepte für diese Auswahl.';
+      td.colSpan = 5; td.textContent = 'Keine Rezepte für diese Auswahl.';
       tr.append(td); tb.append(tr);
     }
   });
+  // Spaltenkopf: erster Klick sortiert, zweiter dreht um, dritter zurück zur Standardreihenfolge
+  const altNat = {name: 'asc', status: 'asc', saving: 'desc', machine: 'asc'};
+  document.querySelectorAll('.gw-alt-sort').forEach((btn) => btn.addEventListener('click', () => {
+    const k = btn.closest('th').dataset.sortkey;
+    if (altSort.key !== k) { altSort.key = k; altSort.dir = altNat[k]; }
+    else if (altSort.dir === altNat[k]) altSort.dir = altSort.dir === 'asc' ? 'desc' : 'asc';
+    else altSort.key = null;
+    dash.draw('alttable');
+  }));
   document.querySelectorAll('.gw-altfilter, .gw-altmine').forEach((c) => c.addEventListener('change', () => dash.draw('alttable')));
   const altq = document.querySelector('.gw-altq');
   if (altq) {

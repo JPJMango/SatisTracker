@@ -785,7 +785,6 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw-pa-opt[aria-pressed=true] .gw-pa-d{color:var(--gw-accent)}
 .gw-pa-lockedlist{margin-top:6px}
 #plan-rezepte .gw-linkbtn{align-self:flex-start;text-align:left}
-.gw-altname .gw-linkbtn{font-size:11px;white-space:nowrap}
 @media (max-width:640px){.gw-pa-row{grid-template-columns:minmax(0,1fr)}.gw-pa-opt{min-width:0;flex:1 1 140px}}
 /* Kartenbild-Menü (hängt an body) */
 .gw-mbg-pop{position:fixed;z-index:76;display:flex;flex-direction:column;gap:8px;width:min(320px,calc(100vw - 16px));box-sizing:border-box;padding:10px 12px;background:var(--cds-surface-popover);color:var(--color-fg);border:1px solid var(--cds-border);border-radius:var(--cds-radius);box-shadow:var(--cds-shadow-popover);font-family:var(--font-ui-sans);font-size:var(--cds-font-size-caption);line-height:1.4}
@@ -818,6 +817,43 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw-chl-gh{color:var(--gw-accent)}
 
 .gw-altq{min-width:160px;max-width:240px}
+/* Alternativrezepte: kompakte Tabelle, Details klappen auf */
+.gw-alt-tbl{width:100%}
+.gw-alt-tbl td{vertical-align:middle;padding-top:5px;padding-bottom:5px}
+.gw-alt-tbl .pill{padding-top:1px;padding-bottom:1px}
+.gw-alt-tbl th.gw-alt-a,.gw-alt-tbl td.gw-alt-a{width:1%;white-space:nowrap;text-align:right}
+.gw-alt-tbl td.gw-alt-c{max-width:none;width:44%}
+.gw-alt-tbl td.gw-alt-m{white-space:nowrap}
+.gw-alt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gw-alt-sort{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;display:inline-flex;align-items:center;gap:4px}
+.gw-alt-sort::after{content:"";width:0;height:0;border:4px solid transparent;opacity:.0}
+.gw-alt-sort:hover::after{border-top-color:currentColor;border-bottom:0;opacity:.4}
+th[aria-sort=ascending] .gw-alt-sort::after{border-bottom:5px solid currentColor;border-top:0;opacity:.8}
+th[aria-sort=descending] .gw-alt-sort::after{border-top:5px solid currentColor;border-bottom:0;opacity:.8}
+.gw-alt-sort:focus-visible,.gw-alt-tg:focus-visible,.gw-alt-go:focus-visible{outline:2px solid var(--color-fg-muted);outline-offset:2px}
+.gw-alt-row{cursor:pointer}
+.gw-alt-row:hover td{background:var(--color-panel)}
+.gw-alt-cw{display:flex;align-items:center;gap:6px}
+.gw-alt-tg{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:22px;height:22px;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.gw-alt-chev{flex:0 0 auto;width:7px;height:7px;border-right:2px solid var(--color-fg-muted);border-bottom:2px solid var(--color-fg-muted);transform:rotate(-45deg);transition:transform .12s}
+.gw-alt-row.open .gw-alt-chev{transform:rotate(45deg)}
+.gw-alt-tx{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0}
+.gw-alt-nm{font-weight:var(--cds-font-weight-medium)}
+.gw-alt-mk{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gw-alt-go{font:inherit;font-size:12px;padding:2px 10px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:var(--cds-radius);cursor:pointer}
+.gw-alt-go:hover{border-color:var(--color-fg-muted)}
+.gw-alt-det[hidden]{display:none}
+.gw-alt-det td{padding:0 8px 10px 23px;max-width:none;border-top:0}
+.gw-alt-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 18px;margin:0;padding:8px 12px;background:var(--color-panel);border-radius:var(--cds-radius);font-size:var(--cds-font-size-caption)}
+.gw-alt-dl dt{color:var(--color-fg-muted);font-size:11px}
+.gw-alt-dl dd{margin:0;white-space:normal;overflow-wrap:anywhere}
+.gw-alt-dl .gw-alt-note{grid-column:1/-1}
+.gw-alt-dl .gw-alt-dm{display:none}
+@container (max-width: 640px){
+  .gw-alt-tbl th.gw-alt-m,.gw-alt-tbl td.gw-alt-m{display:none}
+  .gw-alt-dl .gw-alt-dm{display:block}
+  .gw-alt-tbl td.gw-alt-c{width:auto}
+}
 .gw-altn{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);min-width:5em}
 .gw .gw-hit{background:rgba(255,200,0,.35);color:inherit;padding:0 1px;border-radius:2px}
 
