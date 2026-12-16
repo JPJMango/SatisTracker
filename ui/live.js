@@ -115,6 +115,8 @@
     base: baseUrl,
     data: L,
     on: (f) => subs.push(f),
+    // Einzelner Lese-Endpunkt, z. B. '/getResourceNode'
+    fetch: (path) => get(path),
     power: sumPower,
     starving,
     stopped,

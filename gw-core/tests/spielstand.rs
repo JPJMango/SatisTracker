@@ -5,10 +5,22 @@ fn echter_spielstand() {
     let bytes = std::fs::read(path).unwrap();
     let v = gw_core::analyze(&bytes, &gw_core::datasets::Game::load()).unwrap();
     let ds = v["datasets"].as_object().unwrap();
-    for k in ["overview", "players", "tiers", "milestones", "harddrives", "alternates", "production", "power", "balance", "storage", "buildings", "collectibles", "kills", "mappoints", "maplines", "recipes", "items", "elevator", "collect", "islands", "machines"] {
+    for k in ["overview", "players", "tiers", "milestones", "harddrives", "alternates", "production", "power", "balance", "storage", "buildings", "collectibles", "kills", "mappoints", "maplines", "recipes", "items", "elevator", "collect", "nodes", "islands", "machines"] {
         assert!(ds.contains_key(k), "Datensatz {k} fehlt");
     }
     assert!(!ds["production"].as_array().unwrap().is_empty());
+    // Ressourcenknoten: Satelliten gehören zu einem Kern, belegte haben einen Extraktor
+    let nodes = ds["nodes"].as_array().unwrap();
+    assert!(!nodes.is_empty());
+    for n in nodes {
+        assert!(n["x"].is_number() && n["y"].is_number() && n["z"].is_number());
+        assert_eq!(n["o"].as_u64() == Some(1), n.get("e").is_some());
+        if n["k"] == "s" {
+            if let Some(g) = n.get("g") {
+                assert_eq!(nodes[g.as_u64().unwrap() as usize]["k"], "c");
+            }
+        }
+    }
     // Inseln: nach Größe sortiert, jede mit Mitte und mindestens einer Maschine
     let isl = ds["islands"].as_array().unwrap();
     assert!(!isl.is_empty());
