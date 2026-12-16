@@ -119,7 +119,7 @@
     const cur = (dash.params().planInputs || []).slice();
     const have = new Set(cur.map((x) => String(x).split('=')[0]));
     pairs.forEach(([id, v]) => { if (!have.has(id)) { cur.push(id + '=' + v); have.add(id); } });
-    q('#plan-eingaenge').forEach((d) => { d.open = true; });
+    setOpts(true);
     dash.setParams({planInputs: cur});
   };
   const stockTxt = (amount, perMin) => {
@@ -164,10 +164,43 @@
     q('.gw-plan-even').forEach((el) => { el.checked = !!p.planEven; });
     q('.gw-plan-sloop').forEach((el) => { el.value = ['last', 'all'].includes(p.planSloop) ? p.planSloop : 'none'; });
     q('.gw-plan-split').forEach((el) => { el.value = ['even', 'fill'].includes(p.planSplit) ? p.planSplit : 'auto'; });
-    if (modeChanged) q('#plan-eingaenge').forEach((d) => { d.open = input || (p.planInputs || []).length > 0; });
-    if (modeChanged) q('#plan-mehr').forEach((d) => { d.open = (p.planMore || []).length > 0; });
+    if (modeChanged && input) setOpts(true, true);   // im Eingangs-Modus sind die Eingänge die Hauptsache
   };
+
+  // ---------- „Mehr Optionen“: ein Knopf für alles Seltene, Zustand wird gemerkt ----------
+  const OPTKEY = 'gw-plan-opts-v1';
+  let optsOpen = false;
+  try { optsOpen = localStorage.getItem(OPTKEY) === '1'; } catch (e) { /* egal */ }
+  const setOpts = (on, keep) => {
+    optsOpen = !!on;
+    q('#plan-opts').forEach((d) => { d.hidden = !optsOpen; });
+    q('#plan-optbtn').forEach((b) => { b.setAttribute('aria-expanded', String(optsOpen)); b.classList.toggle('on', optsOpen); });
+    if (!keep) { try { localStorage.setItem(OPTKEY, optsOpen ? '1' : '0'); } catch (e) { /* egal */ } }
+  };
+  // Was ist in den Optionen gerade abweichend vom Standard? Die Zahl am Knopf zählt die Bereiche.
+  const optActive = () => {
+    const p = dash.params(), a = [];
+    if ((p.planMore || []).length) a.push('weitere Endprodukte');
+    if ((p.planInputs || []).length) a.push('vorhandene Eingänge');
+    if (p.planOC || p.planEven || ['last', 'all'].includes(p.planSloop) || ['even', 'fill'].includes(p.planSplit)) a.push('Takt, Somersloops oder Leitungen');
+    if (p.planLocked) a.push('gesperrte Rezepte');
+    return a;
+  };
+  dash.draw('planoptn', (n) => {
+    const a = optActive();
+    n.hidden = !a.length;
+    n.textContent = a.length;
+    if (n.parentNode) n.parentNode.title = a.length ? 'Aktiv: ' + a.join(', ') : 'Weitere Endprodukte, Eingänge, Takt, Somersloops, gesperrte Rezepte, Meine Pläne';
+  });
+  q('#plan-optbtn').forEach((b) => b.addEventListener('click', () => setOpts(!optsOpen)));
+  // Ansichtswahl (kommt aus planviews.js) in die obere Zeile setzen, sobald alle Skripte geladen sind
+  const moveSwitch = () => {
+    const sw = document.querySelector('#planer .gw-pv-switch'), slot = document.getElementById('plan-viewslot');
+    if (sw && slot) slot.append(sw);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moveSwitch); else setTimeout(moveSwitch, 0);
   syncCtl(true);
+  setOpts(optsOpen, true);
 
   q('.gw-plan-mode').forEach((el) => el.addEventListener('change', () => {
     if (!el.checked) return;
@@ -215,7 +248,7 @@
     if (!id) return;
     cur.push(id + '=' + (p.planMode === 'input' ? 1 : Math.max(1, Math.round(Number(p.planRate) || 2))));
     focusMore = cur.length - 1;
-    q('#plan-mehr').forEach((d) => { d.open = true; });
+    setOpts(true);
     dash.setParams({planMore: cur});
   }));
 
@@ -527,6 +560,18 @@
         : 'Keiner eurer Eingänge wird für ' + out.item + ' gebraucht.')
       : (outs.length > 1 ? 'In einer Fabrik.' : '');
     if (t.unused) { const un = t.unused.split(', '); subTxt += un.length > 5 ? ' ' + un.length + ' Eingänge ungenutzt.' : ' Ungenutzt: ' + t.unused + '.'; }
+    // Drei große Kennzahlen, die übrigen als kleine Pillen darunter
+    const rawSum = planRows('raw').filter((r) => r.raw).reduce((a, r) => a + r.rate, 0);
+    const kpis = mk('div', 'gw-kpis');
+    const kpi = (v, l, title) => {
+      const k = mk('div', 'gw-kpi');
+      k.append(mk('b', 'gw-kpi-v', v), mk('span', 'gw-kpi-l', l));
+      if (title) k.title = title;
+      kpis.append(k);
+    };
+    kpi(fmt(t.machines), 'Maschinen', t.mix);
+    kpi(mwTxt(t.mw), 'Strom', 'Fertigung ohne Miner und Pumpen');
+    kpi(fmt(Math.round(rawSum * 10) / 10), 'Rohstoffe/min', 'Summe aller Rohstoffe pro Minute, Flüssigkeiten in m³ mitgezählt (' + fmt(t.rawKinds) + (t.rawKinds === 1 ? ' Rohstoffart' : ' Rohstoffarten') + ')');
     const chips = mk('div', 'gw-chips');
     const chip = (v, l, title) => {
       const c = mk('span', 'gw-chip');
@@ -534,8 +579,6 @@
       if (title) c.title = title;
       chips.append(c);
     };
-    chip(fmt(t.machines), 'Maschinen', t.mix);
-    chip(mwTxt(t.mw), 'Strom', 'Fertigung ohne Miner und Pumpen');
     chip(fmt(t.steps), t.steps === 1 ? 'Schritt' : 'Schritte');
     chip(fmt(t.splitters), 'Splitter');
     chip(fmt(t.mergers), 'Merger');
@@ -547,7 +590,17 @@
     box.replaceChildren(main);
     if (moreLine) box.append(moreLine);
     if (subTxt.trim()) box.append(mk('div', 'gw-res-sub', subTxt.trim()));
-    box.append(chips);
+    box.append(kpis, chips);
+    const short = planRows('raw').filter((x) => x.supplied && x.left < -1e-6);
+    if (short.length) {
+      const bar = mk('div', 'gw-short');
+      bar.append(mk('span', null, 'Eure Eingänge reichen nicht: es fehlen ' + short.map((x) => fmt(-x.left) + unitOf(x.liquid) + ' ' + x.item).join(', ') + ' pro Minute.'));
+      const b = mk('button', 'gw-btn', 'Auf eure Eingänge begrenzen');
+      b.type = 'button';
+      b.addEventListener('click', () => { dash.setParams({planMode: 'input'}); syncCtl(true); });
+      bar.append(b);
+      box.append(bar);
+    }
     if (back) {
       const b0 = mk('button', 'gw-btn gw-btn-s gw-back', '← zurück zum Plan für ' + back.label);
       b0.type = 'button';
@@ -587,16 +640,6 @@
         line.append(b);
       });
       box.append(line);
-    }
-    const short = planRows('raw').filter((x) => x.supplied && x.left < -1e-6);
-    if (short.length) {
-      const bar = mk('div', 'gw-short');
-      bar.append(mk('span', null, 'Eure Eingänge reichen nicht: es fehlen ' + short.map((x) => fmt(-x.left) + unitOf(x.liquid) + ' ' + x.item).join(', ') + ' pro Minute.'));
-      const b = mk('button', 'gw-btn', 'Auf eure Eingänge begrenzen');
-      b.type = 'button';
-      b.addEventListener('click', () => { dash.setParams({planMode: 'input'}); syncCtl(true); });
-      bar.append(b);
-      box.append(bar);
     }
   });
 
