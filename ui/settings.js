@@ -185,6 +185,7 @@
     const dot = document.querySelector('.gw-navbadge[data-badge="update"]');
     if (dot) { dot.hidden = false; dot.title = 'Version ' + r.version + ' ist da'; }
     if (announced === r.version) return;
+    window.dispatchEvent(new CustomEvent('gw-update'));
     announced = r.version;
     const txt = 'Version ' + r.version + ' ist da – in den Einstellungen installieren';
     if (app.toast) app.toast(txt);
@@ -192,6 +193,8 @@
     if (t) { t.style.cursor = 'pointer'; t.dataset.upd = txt; }
   }
   window.gwUpdateNotice = announce;
+  // Für den Tab „Änderungen“: liegt ein Update bereit?
+  window.gwUpdateInfo = () => (upd.state === 'available' ? upd.info : null);
   const toastEl = document.getElementById('gw-toast');
   if (toastEl) toastEl.addEventListener('click', () => {
     if (toastEl.dataset.upd && toastEl.textContent === toastEl.dataset.upd) {
@@ -240,7 +243,7 @@
       const row = mk('div', 'gw-lrow');
       const ver = mk('span', null);
       const now = btn('gw-btn', 'Nach Updates suchen', () => check(false));
-      const neu = btn('gw-btn', 'Was ist neu', () => { if (window.gwNeu) gwNeu.open(); });
+      const neu = btn('gw-btn', 'Was ist neu', () => { if (window.gwNav) gwNav.show('aenderungen'); else if (window.gwNeu) gwNeu.open(); });
       const go = btn('gw-btn gw-updbtn', 'Jetzt installieren', install);
       const l = mk('label', 'gw-check');
       const c = mk('input');

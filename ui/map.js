@@ -378,6 +378,14 @@
     // Weltfläche und Raster, nur sichtbare Linien
     ctx.fillStyle = C.panel;
     ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * ppm, (Y1 - Y0) * ppm);
+    // eigenes Kartenbild (nur vom Rechner des Nutzers) als unterste Ebene
+    if (window.gwMapBg && gwMapBg.draw(ctx, sx, sy, ppm, W, H) && lum(C.bg) < 0.2) {
+      // dunkles Design: Bild abdunkeln, damit Linien und Punkte lesbar bleiben
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * ppm, (Y1 - Y0) * ppm);
+      ctx.globalAlpha = 1;
+    }
     ctx.strokeStyle = C.grid;
     ctx.lineWidth = 0.5;
     ctx.beginPath();
@@ -953,7 +961,7 @@
     return fresh && !kept;
   }
 
-  window.gwMap = {mount, update, fabT, X0, X1, Y0, Y1, symbolSVG, shapePath, inShape, bbox, pip, simplify};
+  window.gwMap = {redraw: () => ALL.forEach((st) => request(st)), mount, update, fabT, X0, X1, Y0, Y1, symbolSVG, shapePath, inShape, bbox, pip, simplify};
 
   // Ebenen-Vorlagen über der Legende
   const PRESETS = {
