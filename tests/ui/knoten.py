@@ -33,6 +33,7 @@ def open_map(b, live):
     pg.reload()
     pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W && window.gwNodes && gwNodes.rows().length", timeout=20000)
     time.sleep(0.4)
+    pg.click('#gw-kpbtn')  # Ebenen-Leiste ist standardmäßig zu
     pg.evaluate("document.getElementById('gw-kn').open = true")
     pg.wait_for_selector('.gw-kn-tab', timeout=5000)
     return pg, errs

@@ -48,6 +48,8 @@ with sync_playwright() as p:
         pg.goto(BASE + '/index.html#karte')
         pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W", timeout=20000)
         time.sleep(0.5)
+        if pg.query_selector('#gw-kpbtn'):  # Ebenen-Leiste ist standardmäßig zu
+            pg.click('#gw-kpbtn')
         if scen in ('alle Ebenen', 'Höhe + Dichte + alle'):
             pg.evaluate("document.querySelectorAll('#karte .gw-layer').forEach(c => { if (!c.checked) c.click(); })")
         # die neuen Ansichten gibt es erst seit Ebenen-Version 2; ältere Stände überspringen sie

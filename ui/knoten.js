@@ -532,7 +532,13 @@
     P.tab = mk('div', 'tw gw-kn-tw');
     P.sum = mk('p', 'gw-kn-sum');
     P.form = mk('div', 'gw-kn-find');
-    el.append(top, P.note, P.tab, P.sum, P.form);
+    // Die Suche sitzt kompakt über der Karte (el = #gw-kfind, immer sichtbar), Filter und Tabelle im Panel (#gw-kn-body)
+    const body = document.getElementById('gw-kn-body');
+    if (body && el.id === 'gw-kfind') {
+      body.replaceChildren(top, P.note, P.tab, P.sum);
+      el.append(P.form);
+      P.form.classList.add('gw-kn-compact');
+    } else el.append(top, P.note, P.tab, P.sum, P.form);
     buildFind();
   }
 
@@ -594,13 +600,14 @@
     const h = mk('div', 'gw-kn-h');
     h.append(document.createTextNode('Nächsten freien Knoten finden'));
     f.append(h);
+    const compact = f.classList.contains('gw-kn-compact');
     const row = mk('div', 'gw-kn-frow');
     const sel = (cls, label, onchg) => {
       const l = mk('label', 'gw-kn-fld');
-      l.append(mk('span', 'lbl', label));
+      l.append(mk('span', 'lbl', label === 'Mindest-Reinheit' ? 'Reinheit ab' : label));
       const s = mk('select', 'dash-select ' + cls);
       s.setAttribute('aria-label', label);
-      s.addEventListener('change', () => { onchg(s.value); runSearch(); });
+      s.addEventListener('change', () => { onchg(s.value); runSearch(); popRes(true); });
       l.append(s);
       row.append(l);
       return s;
@@ -612,10 +619,30 @@
     [['0', 'egal'], ['1', 'normal'], ['2', 'rein']].forEach(([v, t]) => P.smin.append(new Option(t, v)));
     P.from = sel('gw-kn-from', 'Von', (v) => { S.q.from = v; });
     ['focus', 'mousedown'].forEach((ev) => P.from.addEventListener(ev, fillFrom));
-    f.append(row);
     P.results = mk('div', 'gw-kn-res');
     P.results.setAttribute('aria-live', 'polite');
-    f.append(P.results);
+    if (compact) {
+      // Ergebnisliste als Aufklapp-Fenster unter der Leiste
+      const go = mk('button', 'gw-btn gw-kn-go', 'Suchen');
+      go.type = 'button';
+      go.setAttribute('aria-expanded', 'false');
+      go.addEventListener('click', () => { runSearch(); popRes(P.results.hidden); });
+      P.go = go;
+      row.append(go);
+      P.results.hidden = true;
+      P.results.classList.add('gw-kn-pop');
+      if (!P.popWired) {
+        P.popWired = true;
+        document.addEventListener('pointerdown', (e) => { if (P.form && !P.form.contains(e.target)) popRes(false); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && P.results && !P.results.hidden && P.form && P.form.contains(document.activeElement)) { popRes(false); P.go.focus(); } });
+      }
+    }
+    f.append(row, P.results);
+  }
+  function popRes(on) {
+    if (!P.results || !P.results.classList.contains('gw-kn-pop')) return;
+    P.results.hidden = !on;
+    if (P.go) P.go.setAttribute('aria-expanded', String(!!on));
   }
   function setOpts(s, opts, keep) {
     const cur = keep != null ? keep : s.value;
@@ -678,7 +705,7 @@
       sw.append(symbol(r.pur, colorOf(r.res), false));
       b.append(sw, mk('span', 'gw-kn-hn', (r.res ? resName(r.res) : KIND[r.k]) + (r.pur >= 0 ? ' · ' + PUR[r.pur] : '')),
         mk('span', 'gw-kn-hd', fn(d) + ' m'), mk('span', 'gw-kn-hz', dz == null ? '' : (dz >= 0 ? '↑ ' : '↓ ') + fn(Math.abs(dz)) + ' m'));
-      b.addEventListener('click', () => zoomTo(r));
+      b.addEventListener('click', () => { zoomTo(r); popRes(false); });
       li.append(b);
       list.append(li);
     });

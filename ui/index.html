@@ -133,8 +133,15 @@
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-karte"/></svg><h2 id="h-karte" tabindex="-1">Karte der Welt</h2><span class="gw-sum">Gebäude, Wege, Auswahl</span></div>
 <div class="sec">
   <p class="note gw-explain">Mausrad zoomt, Ziehen verschiebt. Weit draußen: Inseln und Sammelobjekte als Zahlen, nah dran: Namen. Klick auf eine Maschine zeigt Details. Auswählen mit den Werkzeugen oben links: Rechteck (R), Lasso (L), Insel (I); Umschalt fügt hinzu, Alt zieht ab. Raster alle 500 m. Sammelobjekte: nur die, die noch in der Welt liegen.</p>
-  <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button><button class="gw-btn" id="gw-mbg-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Eigenes Bild als Kartenhintergrund">Kartenbild</button>
-    <span class="gw-presets" role="group" aria-label="Ebenen-Vorlagen"><span class="lbl">Zeigen:</span><button class="gw-btn" data-preset="fabrik" type="button" title="Gebäude, Fundamente, Bänder, Rohre">Fabrik</button><button class="gw-btn" data-preset="logistik" type="button" title="Gebäude und alle Wege">Logistik</button><button class="gw-btn" data-preset="erkunden" type="button" title="Sammelobjekte, Knoten, Kisten">Erkunden</button><button class="gw-btn" data-preset="alles" type="button">Alles</button></span></div>
+  <div class="gw-kbar">
+    <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button><button class="gw-btn" id="gw-mbg-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Eigenes Bild als Kartenhintergrund">Kartenbild</button></div>
+    <div class="gw-kfind" id="gw-kfind" data-draw="nodepanel" data-source="nodes islands items players"></div>
+    <button class="gw-btn gw-kpbtn" id="gw-kpbtn" type="button" aria-expanded="false" aria-controls="gw-kpanel" title="Ebenen, Farbe, Dichte und Knotenfilter">Ebenen</button>
+  </div>
+  <div class="gw-kstage" id="gw-kstage">
+  <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines machines"></div>
+  <aside class="gw-kpanel" id="gw-kpanel" aria-label="Ebenen und Filter">
+    <span class="gw-presets" role="group" aria-label="Ebenen-Vorlagen"><span class="lbl">Zeigen:</span><button class="gw-btn" data-preset="fabrik" type="button" title="Gebäude, Fundamente, Bänder, Rohre">Fabrik</button><button class="gw-btn" data-preset="logistik" type="button" title="Gebäude und alle Wege">Logistik</button><button class="gw-btn" data-preset="erkunden" type="button" title="Sammelobjekte, Knoten, Kisten">Erkunden</button><button class="gw-btn" data-preset="alles" type="button">Alles</button></span>
   <div class="gw-farbe" role="group" aria-label="Färbung und Dichte">
     <span class="lbl">Farbe nach:</span>
     <button class="gw-btn" data-cmode="art" type="button" aria-pressed="true">Art</button><button class="gw-btn" data-cmode="hoehe" type="button" aria-pressed="false">Höhe</button><button class="gw-btn" data-cmode="spieler" type="button" aria-pressed="false">Spieler</button>
@@ -185,9 +192,10 @@
   </div>
   <details class="gw-kn" id="gw-kn">
     <summary>Ressourcenknoten<span class="gw-kn-hint">Filter und Suche</span></summary>
-    <div class="gw-kn-body" data-draw="nodepanel" data-source="nodes islands items players"></div>
+    <div class="gw-kn-body" id="gw-kn-body"></div>
   </details>
-  <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines machines"></div>
+  </aside>
+  </div>
   <div id="bereich" class="gw-area dash-skeleton" data-draw="areastats" data-source="machines recipes items maplines"></div>
 </div>
 </section>
