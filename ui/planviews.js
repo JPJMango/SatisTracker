@@ -65,7 +65,14 @@
     const s = mk('span', 'gw-pv-ic' + (kind === 'mach' ? ' mach' : '') + (cls ? ' ' + cls : ''));
     if (id) s.dataset.item = id;
     s.style.setProperty('--pv-h', hueOf(id || name));
-    s.append(mk('span', 'gw-pv-ch', abbr(name, kind)));
+    const sym = id && window.gwSym && gwSym.has(id) ? gwSym.el(id) : null;
+    if (sym) {
+      s.classList.add('gw-sym-on');
+      s.title = name || '';
+      s.setAttribute('role', 'img');
+      s.setAttribute('aria-label', name || '');
+      s.append(sym);
+    } else s.append(mk('span', 'gw-pv-ch', abbr(name, kind)));
     return s;
   };
   window.gwPV = {glyph, abbr, hueOf};
@@ -481,7 +488,14 @@
     const c = sv('rect', {x, y, width: size, height: size, rx: mach ? size / 6 : size / 2.6});
     c.style.setProperty('--pv-h', hueOf(id || name));
     const nm = mach ? Object.keys(MACH).find((k) => MACH[k] === id) : name;
-    ph.append(c, sv('text', {x: x + size / 2, y: y + size * 0.64, 'text-anchor': 'middle', style: 'font-size:' + Math.round(size * 0.4) + 'px'}, abbr(nm, mach ? 'mach' : 'item')));
+    const sym = id && window.gwSym && gwSym.has(id) ? gwSym.el(id) : null;
+    if (sym) {
+      const pad = size * 0.14;
+      sym.setAttribute('x', x + pad); sym.setAttribute('y', y + pad);
+      sym.setAttribute('width', size - 2 * pad); sym.setAttribute('height', size - 2 * pad);
+      ph.classList.add('gw-sym-on');
+      ph.append(c, sym);
+    } else ph.append(c, sv('text', {x: x + size / 2, y: y + size * 0.64, 'text-anchor': 'middle', style: 'font-size:' + Math.round(size * 0.4) + 'px'}, abbr(nm, mach ? 'mach' : 'item')));
     g.append(ph);
     const u = window.gwIcon ? gwIcon(id) : '';
     if (u) {
