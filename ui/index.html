@@ -101,6 +101,7 @@
 <div class="sec">
   <div id="radar"><h3>Was gerade Aufmerksamkeit braucht</h3><div class="dash-skeleton" data-draw="risks" data-source="overview balance storage elevator"></div></div>
   <div id="seit"><h3>Seit dem letzten Spielstand</h3><div data-draw="changes" data-source="overview"></div></div>
+  <div hidden data-draw="persopins" data-source="balance"></div>
   <div class="tiles" id="kennzahlen">
   <div class="card" id="k-zeit"><div class="lbl">Spielzeit</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=playHours">—</span><span class="unit">h</span></div><div class="ctx">Ingame-Tag <span data-draw="cell" data-source="overview" data-field="value" data-where="key=day">—</span></div></div>
   <div class="card" id="k-kap"><div class="lbl">Kraftwerkskapazität</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=capGW">—</span><span class="unit">GW</span></div><div class="ctx">davon laufend <span data-draw="cell" data-source="overview" data-field="value" data-where="key=runGW">—</span> GW</div></div>
@@ -437,8 +438,9 @@
 </section>
 
 <section id="einstellungen" class="card gw-sec" hidden aria-labelledby="h-einstellungen">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Overlay, Icons, Updates, Tasten</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Anpassen, Overlay, Icons, Updates, Tasten</span></div>
 <div class="sec gw-settings">
+  <div id="anpassen"><h3>Anpassen</h3><div id="gw-pe-root"></div></div>
   <div id="overlay-einst"><h3>Overlay im Spiel</h3><div data-draw="ovset"></div></div>
   <div id="icons-einst"><h3>Spiel-Icons</h3><div data-draw="iconset"></div></div>
   <div id="updates"><h3>Updates</h3><div data-draw="updset"></div></div>
@@ -469,6 +471,7 @@
 <script src="planui.js"></script>
 <script src="planalt.js"></script>
 <script src="planstore.js"></script>
+<script src="planviews.js"></script>
 <script src="plangraph.js"></script>
 <script src="plangame.js"></script>
 <script src="statistik.js"></script>
@@ -481,6 +484,7 @@
 <script src="wiki.js"></script>
 <script src="rechner.js"></script>
 <script src="settings.js"></script>
+<script src="personal.js"></script>
 <script src="komfort.js"></script>
 <script src="suche.js"></script>
 <script src="ausbau.js"></script>
