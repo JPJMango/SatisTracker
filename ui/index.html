@@ -261,13 +261,16 @@
     <div class="gw-pick" data-draw="planpick" data-source="items recipes plan"></div>
     <label class="gw-ratelbl gw-only-target"><input type="number" class="gw-plan-rate" min="0.1" step="any" value="2" aria-label="Menge pro Minute"> pro Minute</label>
     <span class="lbl gw-only-input">so viel wie eure Eingänge hergeben</span>
+    <span class="gw-pv-slot" id="plan-viewslot"></span>
     <span class="gw-pbar-end">
-      <label class="gw-check"><input type="checkbox" class="gw-plan-locked"> gesperrte Rezepte erlauben</label>
+      <button class="gw-btn gw-plan-optbtn" id="plan-optbtn" type="button" aria-expanded="false" aria-controls="plan-opts">Mehr Optionen<span class="gw-optn" id="plan-optn" data-draw="planoptn" data-source="plan" hidden></span></button>
       <button class="gw-btn gw-plan-reset" type="button">Zurücksetzen</button>
     </span>
   </div>
+  <div class="gw-popanel" id="plan-opts" hidden>
+    <label class="gw-check"><input type="checkbox" class="gw-plan-locked"> gesperrte Rezepte erlauben</label>
   <div class="gw-popts">
-    <details class="gw-plangroup" id="plan-mehr">
+    <details class="gw-plangroup" id="plan-mehr" open>
       <summary><span>Weitere Endprodukte (optional)</span><span class="gw-sumtxt" data-draw="planmoresum" data-source="plan">—</span></summary>
       <div class="gw-pgbody">
         <p class="note gw-only-target">Gleiche Zwischenprodukte werden nur einmal gebaut.</p>
@@ -276,7 +279,7 @@
         <div><button class="gw-btn gw-plan-addmore" type="button">+ Endprodukt</button></div>
       </div>
     </details>
-    <details class="gw-plangroup" id="plan-eingaenge">
+    <details class="gw-plangroup" id="plan-eingaenge" open>
       <summary><span class="gw-only-input">Eingänge, die ihr anliefert</span><span class="gw-only-target">Vorhandene Eingänge (optional)</span><span class="gw-sumtxt" data-draw="planinsum" data-source="plan">—</span></summary>
       <div class="gw-pgbody">
         <p class="note gw-only-target">Werden zuerst genutzt, den Rest stellt der Plan her.<span data-info="Rohstoffe wie Erz oder Öl stellt der Plan nicht her. Reichen sie nicht, steht das im Ergebnis."></span></p>
@@ -285,7 +288,7 @@
         <div><button class="gw-btn gw-plan-addin" type="button">+ Eingang</button></div>
       </div>
     </details>
-    <details class="gw-plangroup" id="plan-takt">
+    <details class="gw-plangroup" id="plan-takt" open>
       <summary><span>Erweitert: Takt und Somersloops</span><span class="gw-sumtxt" data-draw="planadvsum" data-source="plan">—</span></summary>
       <div class="gw-pgbody">
         <label class="gw-check"><input type="checkbox" class="gw-plan-oc"> Über- oder Untertakten</label>
@@ -300,6 +303,8 @@
         
       </div>
     </details>
+  </div>
+  <div id="plan-plaene-slot"></div>
   </div>
   <div class="gw-result dash-skeleton" id="plan-ergebnis" data-draw="plansummary" data-source="plan production"></div>
   <details class="gw-plangroup" id="plan-rezepte" open>

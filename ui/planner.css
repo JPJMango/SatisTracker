@@ -320,3 +320,27 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 :root[data-theme=dark] .gw .gw-pv-sph.gw-sym-on{color:hsl(var(--pv-h,200) 70% 86%)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .gw .gw-pv-sph.gw-sym-on{color:hsl(var(--pv-h,200) 70% 86%)}}
 .gw .gw-pv-sph .gw-sym{overflow:visible}
+/* Obere Zeile, ein Knopf für alle Optionen, große Kennzahlen */
+.gw .gw-pv-slot{display:inline-flex;min-width:0}
+.gw .gw-pv-slot .gw-pv-switch{flex-wrap:nowrap;gap:var(--cds-gap-sm)}
+.gw .gw-pv-slot .gw-pv-swl{display:none}
+.gw .gw-plan-optbtn{display:inline-flex;align-items:center;gap:6px}
+.gw .gw-plan-optbtn.on{background:var(--color-panel)}
+.gw .gw-optn{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--color-fg);color:var(--color-bg);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.gw .gw-optn[hidden]{display:none}
+.gw .gw-popanel{display:flex;flex-direction:column;gap:var(--cds-gap-sm);padding:var(--cds-pad-md);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel);font-size:var(--cds-font-size-caption)}
+.gw .gw-popanel[hidden]{display:none}
+.gw .gw-popanel>.gw-check{align-self:flex-start}
+.gw .gw-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--cds-gap-md);margin:2px 0}
+.gw .gw-kpi{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel);min-width:0}
+.gw .gw-kpi-v{font-family:var(--font-ui-serif);font-size:var(--cds-font-size-title);font-weight:400;line-height:1.1;font-variant-numeric:tabular-nums}
+.gw .gw-kpi-l{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.gw .gw-chips .gw-chip{font-size:11px;padding:1px 8px;color:var(--color-fg-muted)}
+.gw .gw-chips .gw-chip b{color:var(--color-fg)}
+.gw .gw-result{gap:var(--cds-gap-sm)}
+.gw .gw-res-main{font-size:var(--cds-font-size-heading)}
+.gw .gw-res-main .gw-res-unit{font-size:var(--cds-font-size-body)}
+@container (max-width: 520px){.gw .gw-kpis{grid-template-columns:1fr}}
+.gw .gw-popanel .gw-popts>#plan-mehr[open],.gw .gw-popanel .gw-popts>#plan-eingaenge[open]{grid-column:auto}
+.gw .gw-popanel .gw-popts{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.gw .gw-pick .gw-combo-in{width:210px}
