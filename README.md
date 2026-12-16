@@ -112,6 +112,7 @@ In der App geht beides über „Feedback“ unten in der Navigation. Du brauchst
 ## Quellen
 
 - Spieldaten (Waren, Rezepte, Gebäude) aus `data1.0.json` von [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT); Bilder werden keine verwendet.
+- Rohstoff und Reinheit der Ressourcenknoten (Standardwelt) aus `WorldResourceNodes.json` von [satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics) (MIT), eingebettet als `gw-core/src/nodes1.0.json`; keine Grafiken. Zufällige Knoten (ab Spiel 1.2) kennt die Liste nicht, dort hilft der optionale Mod.
 - Das Speicherformat folgt dem Parser [@etothepii/satisfactory-file-parser](https://github.com/etothepii4/satisfactory-file-parser) (MIT).
 - Grafiken mit [d3](https://d3js.org) (ISC).
 
