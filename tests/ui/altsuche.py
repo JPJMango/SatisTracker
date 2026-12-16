@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1440, 'height': 950})
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    pg.goto(BASE + '/index.html#alternativrezepte'); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '0.1.2')"); pg.reload()
+    pg.goto(BASE + '/index.html#alternativrezepte'); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '99.0.0')"); pg.reload()
     pg.wait_for_function("() => document.querySelectorAll('#alternativrezepte tbody tr').length > 5", timeout=20000)
     time.sleep(1.5)
     if pg.query_selector('[role=dialog]'): pg.keyboard.press('Escape'); time.sleep(0.4)  # Was-ist-neu-Dialog

@@ -6,6 +6,11 @@
   const secs = Array.from(document.querySelectorAll('.gw .gw-sec'));
   const links = Array.from(document.querySelectorAll('.gw-nav a[data-nav]'));
   const ids = links.map((a) => a.dataset.nav).filter((id) => secs.some((s) => s.id === id));
+  // Reihenfolge und Sichtbarkeit in der Leiste kann der Nutzer ändern (personal.js): aktuelle Lage aus dem HTML lesen
+  const inNav = () => Array.from(document.querySelectorAll('.gw-nav a[data-nav]')).filter((a) => ids.includes(a.dataset.nav));
+  const allIds = () => inNav().map((a) => a.dataset.nav);
+  const shownIds = () => inNav().filter((a) => !a.hidden).map((a) => a.dataset.nav);
+  const personalStart = () => { try { return JSON.parse(localStorage.getItem('gw-personal-v1') || '{}').nav.start || 'last'; } catch (e) { return 'last'; } };
   const shell = document.querySelector('.gw-shell');
   const toggleBtn = document.querySelector('.gw-navtoggle');
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -92,11 +97,14 @@
   window.gwNav = {
     show,
     current: () => cur,
-    list: () => ids.slice(),
+    list: () => shownIds(),   // sichtbare Tabs in Leistenreihenfolge (Alt+Zahl, Tab-Wechsel)
+    all: () => allIds(),      // auch ausgeblendete (Suche)
     on: (f) => { subs.push(f); },
     step(dir) {
-      const i = Math.max(0, ids.indexOf(cur));
-      show(ids[(i + dir + ids.length) % ids.length], {focus: false});
+      const v = shownIds();
+      if (!v.length) return;
+      const i = v.indexOf(cur);
+      show(v[i < 0 ? (dir > 0 ? 0 : v.length - 1) : (i + dir + v.length) % v.length], {focus: false});
     }
   };
 
@@ -153,7 +161,8 @@
   // ---------- Start: Hash, dann gemerkter Tab, dann Übersicht ----------
   const h = decodeURIComponent((location.hash || '').slice(1));
   const fromHash = h && resolve(h);
-  const start = fromHash ? h : (isTab(S.tab) ? S.tab : DEFAULT);
+  const ps = personalStart();
+  const start = fromHash ? h : (ps !== 'last' && isTab(ps) ? ps : isTab(S.tab) ? S.tab : DEFAULT);
   const restoring = !fromHash || !fromHash.el;
   settling = restoring && !!S.pos[fromHash ? fromHash.tab : start];
   show(start, {initial: true});
