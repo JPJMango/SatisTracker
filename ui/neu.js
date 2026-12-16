@@ -1,9 +1,12 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
-  {v: '0.1.4', items: [
+  {v: '0.1.4', d: '2026-12-16', items: [
     'Karte: eigenes Kartenbild als Hintergrund (bleibt nur auf deinem Rechner).',
     'Neuer Tab „Änderungen“ mit allen Versionen.',
+    'Statistik: Verlauf über eure Spielstände und Vergleich zweier Stände.',
+    'Karte: Etagen-Filter; Inselnamen überall.',
+    'Planer: Rezepte und Alternativen leichter wählen, „im Planer“ direkt aus den Alternativrezepten.',
     'Alternativrezepte: Suchfeld.',
     'Planer: Pläne speichern, als Code, Link oder Datei teilen und als Bauliste kopieren.',
     'Karte: Ressourcenknoten mit belegt/frei und Suche nach dem nächsten freien Knoten; Rohstoff und Reinheit live vom Mod.',
