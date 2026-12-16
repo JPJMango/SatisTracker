@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     pg.goto(BASE + '/index.html#karte')
-    pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '99')")
+    pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '99'); localStorage.setItem('gw-kpanel-v1', JSON.stringify({open: true}))")
     pg.reload()
     pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W", timeout=20000)
     time.sleep(0.6)
