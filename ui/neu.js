@@ -1,7 +1,7 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
-  {v: '0.1.5', items: [
+  {v: '0.1.5', d: '2026-12-16', items: [
     'Karte: Rohstoff und Reinheit der Ressourcenknoten jetzt ohne Mod, aus einer festen Liste der Standardwelt (Filter und Suche inklusive); der Mod ergänzt sie nur noch.',
     'Anpassen: Design, Akzentfarbe, Schriftgröße und Dichte; Tabs ausblenden, ordnen, Start-Tab; Übersicht-Kacheln wählen und Waren als Kennzahl anheften (Einstellungen).',
     'Planer: neue Ansichten Karten, Fluss und Bauliste neben der bisherigen Grafik; die Standard-Ansicht lässt sich unter Einstellungen → Anpassen wählen.'
