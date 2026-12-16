@@ -324,6 +324,21 @@
     return box;
   }
 
+  // Einklappbarer Block (standardmäßig zu); Zustand getrennt von gw-personal-v1 in 'gw-personal-ui-v1'
+  const UIKEY = 'gw-personal-ui-v1';
+  const foldState = () => { try { const o = JSON.parse(localStorage.getItem(UIKEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  function fold(key, content, summary) {
+    const d = mk('details', 'gw-pe-fold');
+    d.dataset.fold = key;
+    d.open = foldState()[key] === true;
+    const sm = mk('summary', 'gw-pe-sum');
+    const upd = () => { sm.textContent = summary(); };
+    upd();
+    d.addEventListener('toggle', () => { const o = foldState(); o[key] = d.open; try { localStorage.setItem(UIKEY, JSON.stringify(o)); } catch (e) { /* voll/gesperrt */ } });
+    d.append(sm, content);
+    return {el: d, upd};
+  }
+
   function buildNav() {
     const box = mk('div', 'gw-pe-col');
     const st = mk('select', 'dash-select');
@@ -336,6 +351,13 @@
     const r = row();
     r.append(lab('Start mit', st));
     box.append(r);
+    const cols = mk('div', 'gw-pe-cols');
+    const navSum = () => {
+      const vis = allTabs.filter((id) => !P.nav.hidden.includes(id)).length;
+      const moved = P.nav.order.some((id, i) => id !== allTabs[i]);
+      return 'Tabs: ' + vis + ' von ' + allTabs.length + ' sichtbar' + (moved ? ' · Reihenfolge angepasst' : '');
+    };
+    const nf = fold('nav', cols, navSum);
     groups.forEach((g) => {
       const ids = P.nav.order.filter((id) => g.links.some((a) => a.dataset.nav === id));
       const items = ids.map((id) => ({id, label: tabName(id), on: !P.nav.hidden.includes(id)}));
@@ -347,10 +369,11 @@
         const firstAt = P.nav.order.findIndex((id) => own.has(id));
         P.nav.order = rest.slice(0, firstAt).concat(next.map((x) => x.id), rest.slice(firstAt));
         P.nav.hidden = P.nav.hidden.filter((id) => !own.has(id)).concat(next.filter((x) => !x.on).map((x) => x.id));
-        save(); applyNav();
+        save(); applyNav(); nf.upd();
       }));
-      box.append(wrap);
+      cols.append(wrap);
     });
+    box.append(nf.el);
     box.append(gwNote('Einstellungen und Feedback bleiben sichtbar.', 'Ausgeblendete Tabs findet ihr weiter mit der Suche (Strg+K).', 'Ausgeblendete Tabs'));
     return box;
   }
@@ -374,11 +397,16 @@
       save(); applyHome();
     }));
     const b2 = mk('div', 'gw-pe-sub');
-    b2.append(mk('div', 'lbl', 'Kacheln'), sortList(P.home.cards.map((t) => ({id: t.id, label: nameOfCard(t), on: t.on})), (next) => {
+    let cf = null;
+    const cardList = sortList(P.home.cards.map((t) => ({id: t.id, label: nameOfCard(t), on: t.on})), (next) => {
       P.home.cards = next.map((x) => { const o = {id: x.id, on: x.on}; const old = P.home.cards.find((t) => t.id === x.id); if (old && old.n) o.n = old.n; return o; });
       save(); applyHome();
       refreshPicker();
-    }, {remove: true}));
+      if (cf) cf.upd();
+    }, {remove: true});
+    const cardSum = () => { const n = P.home.cards.length, on = P.home.cards.filter((t) => t.on).length; return 'Kacheln: ' + on + ' von ' + n + ' sichtbar'; };
+    cf = fold('cards', cardList, cardSum);
+    b2.append(cf.el);
     const pin = row();
     pickEl = mk('select', 'dash-select');
     pickEl.id = 'gw-pe-pin';

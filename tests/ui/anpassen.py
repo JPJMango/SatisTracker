@@ -67,6 +67,10 @@ with sync_playwright() as p:
           and ev(f"!{root}.dataset.theme && !document.body.style.fontSize && !document.querySelector('.gw').style.getPropertyValue('--gw-accent')"))
 
     # ---- Navigation ----
+    folds = ev("[...document.querySelectorAll('.gw-pe-fold')].map(d => [d.dataset.fold, d.open, d.querySelector('summary').textContent])")
+    check('Tab-Liste und Kacheln standardmäßig zugeklappt', len(folds) == 2 and all(not f[1] for f in folds) and 'sichtbar' in folds[0][2], folds)
+    pg.click('.gw-pe-fold[data-fold=nav] > summary'); pg.click('.gw-pe-fold[data-fold=cards] > summary'); time.sleep(0.2)
+    check('Aufklappen merkt Zustand', ev("JSON.parse(localStorage.getItem('gw-personal-ui-v1'))") == {'nav': True, 'cards': True})
     names = lambda: ev("[...document.querySelectorAll('.gw-nav a[data-nav]')].filter(a => !a.hidden).map(a => a.dataset.nav)")
     before = names()
     # Tastatur: Strg+K-frei, ▲ bei Strom (Gruppe Fabrik: Engpässe, Strom, Warenbilanz)
