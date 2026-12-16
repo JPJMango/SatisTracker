@@ -98,6 +98,7 @@
       ['pe-start', 'Start-Tab', 'gw-pe-start', 'startseite beim start oeffnen anpassen', false],
       ['pe-home', 'Übersicht anpassen', 'gw-pe-home', 'kacheln abschnitte reihenfolge anpassen', false],
       ['pe-pin', 'Kennzahl anheften', 'gw-pe-pin', 'ware warenbilanz kachel saldo pinnen uebersicht', false],
+      ['pe-plan', 'Planer-Ansicht (Karten, Fluss, Bauliste)', 'gw-pe-planview', 'planer ansicht darstellung karten fluss bauliste standard anpassen', false],
       ['tour', 'Einführung', 'tour-einst', 'tour hilfe erste schritte', false],
       ['tasten', 'Tastenkürzel', 'tasten', 'tastatur kurzbefehle shortcuts', false]].forEach(([k, t, id, kw, dk]) => {
       if (dk && !desk) return;
