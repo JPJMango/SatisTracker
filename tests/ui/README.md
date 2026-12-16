@@ -30,10 +30,11 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
 | `altsuche.py` | Alternativrezepte: Textsuche (Treffer, Mehrwort, Trefferzahl, Esc, Tab-Wechsel) |
 | `plaene.py` | Planer: Pläne speichern, umbenennen, kopieren, löschen, öffnen; Plan-Code, Link, Export/Import, Text, kaputte Eingaben, gesperrte Rezepte |
+| `knoten.py [light\|dark] [Breite]` | Ressourcenknoten: Panel mit Zählung, Reinheit- und Rohstoff-Filter, „nur freie“, Klick-Details, Brunnen-Gruppe, Suche nach dem nächsten freien Knoten; einmal ohne und einmal mit dem nachgebauten FRM-Server (startet ihn selbst auf Port 8081); Bilder `k_*.png` |
 | `wikilinks.py` | Waren- und Rezeptnamen in Vorschlägen führen ins Wiki |
 | `planrezepte.py` | Planer: Rezeptwahl mit Wirkung je Rezept, automatisch wählen, Standard, gesperrte Alternativen, „im Planer“ aus dem Tab Alternativrezepte |
 | `statistik.py [light\|dark]` | Verlauf und Vergleich (rechnet den Verlauf im Test auf 14 Stände hoch), Etagen-Filter und Inselnamen auf der Karte |
-| `fakefrm/server.py ui/dev-data.json 8080` | nachgebauter FRM-Server für Live-Daten ohne laufendes Spiel (Icons sind einfarbige Platzhalter) |
+| `fakefrm/server.py ui/dev-data.json 8080` | nachgebauter FRM-Server für Live-Daten ohne laufendes Spiel (Icons sind einfarbige Platzhalter; Rohstoff und Reinheit der Knoten sind aus der Lage abgeleitet, nicht die echten) |
 
 Ein Befund ist gewollt: `tabs_audit.py` meldet im Planer, dass Eingabefeld und Knopf der Auswahlliste (`gw-combo`) überlappen.
 

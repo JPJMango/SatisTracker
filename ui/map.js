@@ -30,7 +30,7 @@
     hex: ngon(6, 1.12, 0)
   };
   // Fertigung Quadrat, Förderung Dreieck (bohrt nach unten), Strom Raute, Lager Kiste, Sonderbauten Stern
-  const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', crate: 'hex', node: 'ring'};
+  const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', crate: 'hex', node: 'ring', well: 'ring', geyser: 'diamond'};
   const shapeOf = (cat) => SHAPE[cat] || 'circle';
 
   function addShape(ctx, sh, x, y, r) {
@@ -522,6 +522,7 @@
         }
       }
     });
+    if (st.cfg.nodes && window.gwNodes) gwNodes.draw(ctx, C, sx, sy, k, st, [vx0, vx1, vy0, vy1]);
     if (st.cfg.selection) drawSelection(st, ctx, C, sx, sy);
     if (st.cfg.overlay) {
       ctx.save();
@@ -816,7 +817,7 @@
     };
     st.hit = hit;
     const at = (ev) => { const r = st.canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
-    const NAMES = {slug: 'Power Slugs', mercer: 'Mercer-Sphären', sloop: 'Somersloops', node: 'Ressourcenknoten'};
+    const NAMES = {slug: 'Power Slugs', mercer: 'Mercer-Sphären', sloop: 'Somersloops'};
     const showTip = (mx, my, title, sub) => {
       st.tip.style.display = '';
       st.tip.style.left = Math.max(0, Math.min(mx + 12, st.W - 270)) + 'px';
@@ -967,7 +968,7 @@
   const PRESETS = {
     fabrik: ['prod', 'extract', 'power', 'storage', 'special', 'found', 'belt', 'pipe', 'player'],
     logistik: ['prod', 'extract', 'power', 'storage', 'special', 'belt', 'pipe', 'tube', 'rail', 'wire', 'player'],
-    erkunden: ['special', 'player', 'crate', 'sloop', 'mercer', 'slug', 'node', 'found']
+    erkunden: ['special', 'player', 'crate', 'sloop', 'mercer', 'slug', 'node', 'well', 'geyser', 'found']
   };
 
   dash.draw('map', {
@@ -976,15 +977,16 @@
       paintSymbols();
       const A = () => window.gwArea || null;
       const st = mount(el, {layers: () => layersOn(sec), label: 'Karte der Welt mit Fabrikgebäuden, Förderbändern, Spielern und Sammelobjekten',
-        islands: true, names: true,
+        islands: true, names: true, nodes: true,
         selection: {ops: () => (A() ? A().ops() : []), summary: () => (A() ? A().summary() : ''), hl: () => (A() ? A().hl() : null)},
         tools: {tool: () => (A() ? A().tool() : 'pan'), how: () => (A() ? A().how() : 'new'),
           onShape: (s, how) => A() && A().commit(s, how),
           onClick: (h, ev) => A() && A().click(h, ev),
           onDbl: (h, ev) => !!(A() && A().dbl(h, ev))},
         describe: (o) => (A() ? A().describe(o) : null),
-        after: (s) => A() && A().after(s)});
+        after: (s) => { if (A()) A().after(s); if (window.gwNodes) gwNodes.after(s); }});
       window.gwMainMap = st;
+      if (window.gwNodes) gwNodes.wire(st);
       if (A()) A().attach(el, st);
       // Stockwerk-Filter: Etagen im Ausschnitt, oben rechts in der Karte
       const fl = document.createElement('div');

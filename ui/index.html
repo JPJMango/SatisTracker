@@ -165,9 +165,15 @@
         <label><input type="checkbox" class="gw-layer" value="mercer"><span class="sw sym" data-c="mercer"></span>Mercer-Sphären</label>
         <label><input type="checkbox" class="gw-layer" value="slug"><span class="sw sym" data-c="slug"></span>Power Slugs</label>
         <label><input type="checkbox" class="gw-layer" value="node"><span class="sw sym" data-c="node"></span>Ressourcenknoten</label>
+        <label><input type="checkbox" class="gw-layer" value="well"><span class="sw sym" data-c="well"></span>Brunnen</label>
+        <label><input type="checkbox" class="gw-layer" value="geyser"><span class="sw sym" data-c="geyser"></span>Geysire</label>
       </div>
     </fieldset>
   </div>
+  <details class="gw-kn" id="gw-kn">
+    <summary>Ressourcenknoten<span class="gw-kn-hint">Filter und Suche</span></summary>
+    <div class="gw-kn-body" data-draw="nodepanel" data-source="nodes islands items players"></div>
+  </details>
   <div class="map dash-skeleton" id="karte-svg" data-draw="map" data-source="mappoints maplines"></div>
   <div id="bereich" class="gw-area dash-skeleton" data-draw="areastats" data-source="machines recipes items maplines"></div>
 </div>
@@ -458,6 +464,7 @@
 <script src="icons.js"></script>
 <script src="logistik.js"></script>
 <script src="area.js"></script>
+<script src="knoten.js"></script>
 <script src="wiki.js"></script>
 <script src="rechner.js"></script>
 <script src="settings.js"></script>

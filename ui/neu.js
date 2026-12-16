@@ -5,7 +5,8 @@ window.GW_NEU = [
     'Karte: eigenes Kartenbild als Hintergrund (bleibt nur auf deinem Rechner).',
     'Neuer Tab „Änderungen“ mit allen Versionen.',
     'Alternativrezepte: Suchfeld.',
-    'Planer: Pläne speichern, als Code, Link oder Datei teilen und als Bauliste kopieren.'
+    'Planer: Pläne speichern, als Code, Link oder Datei teilen und als Bauliste kopieren.',
+    'Karte: Ressourcenknoten mit belegt/frei und Suche nach dem nächsten freien Knoten; Rohstoff und Reinheit live vom Mod.'
   ]},
   {v: '0.1.3', d: '2026-12-14', items: [
     'Feedback: Ideen vorschlagen und Fehler melden direkt aus der App.',

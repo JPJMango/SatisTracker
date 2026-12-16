@@ -55,6 +55,8 @@ pub struct Building {
     pub boost: f64,
     pub prod: f64,
     pub fuel: Option<String>,
+    /// Ressourcenknoten (Objektpfad), auf dem der Extraktor steht
+    pub res: Option<String>,
     pub potential_inv: Ctr,
     pub storage_inv: Ctr,
     pub input_inv: Ctr,
@@ -75,6 +77,16 @@ pub struct Player {
     pub inventory: Ctr,
 }
 
+/// Ressourcenknoten, Brunnen-Kern, Satellit oder Geysir mit Objektpfad und Position (cm)
+#[derive(Debug, Clone)]
+pub struct NodeObj {
+    pub inst: String,
+    pub c: String,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+}
+
 #[derive(Debug, Default)]
 pub struct World {
     pub buildings: Vec<Building>,
@@ -83,6 +95,7 @@ pub struct World {
     pub players: Vec<Player>,
     /// Klasse und Position (x, y, z in cm)
     pub collectibles: Vec<(String, f64, f64, f64)>,
+    pub nodes: Vec<NodeObj>,
     pub crates: Vec<(f64, f64, Vec<Ctr>)>,
     pub subsystems: HashMap<String, Props>,
     pub play_seconds: i32,
@@ -146,6 +159,9 @@ pub fn extract(save: &Save) -> World {
                     b.prod = f(p, "mLastProductivityMeasurementProduceDuration").unwrap_or(0.0) / dur;
                 }
             }
+            if let Some(r) = p.s("mExtractableResource") {
+                b.res = Some(r.to_string());
+            }
             if let Some(fc) = p.s("mCurrentFuelClass") {
                 b.fuel = Some(last(fc).to_string());
             }
@@ -193,6 +209,10 @@ pub fn extract(save: &Save) -> World {
             }
             w.buildings.push(b);
             continue;
+        }
+        if matches!(c, "BP_ResourceNode_C" | "BP_ResourceNodeGeyser_C" | "BP_FrackingCore_C" | "BP_FrackingSatellite_C") {
+            let (x, y, z) = o.pos();
+            w.nodes.push(NodeObj { inst: o.instance.clone(), c: c.to_string(), x, y, z });
         }
         match c {
             "FGLightweightBuildableSubsystem" => {

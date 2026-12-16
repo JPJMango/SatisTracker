@@ -520,8 +520,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         pts.push(json!({"cat": "found", "x": x * 16, "y": y * 16, "z": zb * 4 + 2, "n": n, "label": if n == 1 { "1 Bauteil".to_string() } else { format!("{n} Bauteile") }}));
     }
     let names: HashMap<&str, (&str, &str)> = [("BP_WAT1_C", ("sloop", "Somersloop")), ("BP_WAT2_C", ("mercer", "Mercer-Sphäre")), ("BP_Crystal_C", ("slug", "Blauer Power Slug")),
-        ("BP_Crystal_mk2_C", ("slug", "Gelber Power Slug")), ("BP_Crystal_mk3_C", ("slug", "Lila Power Slug")), ("BP_ResourceNode_C", ("node", "Ressourcenknoten")),
-        ("BP_ResourceNodeGeyser_C", ("node", "Geysir")), ("BP_FrackingCore_C", ("node", "Brunnen-Kern"))].into_iter().collect();
+        ("BP_Crystal_mk2_C", ("slug", "Gelber Power Slug")), ("BP_Crystal_mk3_C", ("slug", "Lila Power Slug"))].into_iter().collect();
     for (c, x, y, _) in &w.collectibles {
         if let Some((k, l)) = names.get(c.as_str()) {
             let label = if ["sloop", "mercer", "slug"].contains(k) { format!("{l} (nicht eingesammelt)") } else { l.to_string() };
@@ -572,6 +571,42 @@ pub fn build(w: &World, g: &Game) -> Built {
     let ck: HashMap<&str, &str> = [("BP_WAT1_C", "sloop"), ("BP_WAT2_C", "mercer"), ("BP_Crystal_C", "slug1"), ("BP_Crystal_mk2_C", "slug2"), ("BP_Crystal_mk3_C", "slug3")].into_iter().collect();
     let collect: Vec<Value> = w.collectibles.iter().filter_map(|(c, x, y, z)| ck.get(c.as_str()).map(|k| json!({"k": k, "x": m(*x), "y": m(*y), "z": m(*z)}))).collect();
     out.insert("collect".into(), Value::Array(collect));
+
+    // ---------- Ressourcenknoten: Position, Art, belegt/frei, Extraktor darauf ----------
+    // Rohstoff und Reinheit stehen nicht im Spielstand; sie kommen live vom Mod (siehe ui/knoten.js).
+    // k: n Knoten, c Brunnen-Kern, s Satellit (g = Zeile des Kerns), g Geysir. o: 1 belegt. e: Extraktor (Gebäude, Takt, Klasse).
+    let ext_on: HashMap<&str, &Building> = bl.iter().filter_map(|b| b.res.as_deref().map(|r| (r, b))).collect();
+    let mut nrows: Vec<Value> = vec![];
+    let mut cores: Vec<(usize, f64, f64)> = vec![];
+    for n in w.nodes.iter().filter(|n| n.c != "BP_FrackingSatellite_C") {
+        let k = match n.c.as_str() { "BP_ResourceNode_C" => "n", "BP_ResourceNodeGeyser_C" => "g", _ => "c" };
+        let mut v = json!({"k": k, "x": m(n.x), "y": m(n.y), "z": m(n.z), "o": 0});
+        if let Some(b) = ext_on.get(n.inst.as_str()) {
+            v["o"] = json!(1);
+            v["e"] = json!({"b": g.bname(&b.c), "t": b.c, "c": rn(b.clock, 3)});
+            if b.c == "Build_OilPump_C" {
+                v["r"] = json!("Desc_LiquidOil_C");
+            }
+        }
+        if k == "c" {
+            cores.push((nrows.len(), n.x, n.y));
+        }
+        nrows.push(v);
+    }
+    for n in w.nodes.iter().filter(|n| n.c == "BP_FrackingSatellite_C") {
+        let near = cores.iter().min_by(|a, b| (a.1 - n.x).hypot(a.2 - n.y).partial_cmp(&(b.1 - n.x).hypot(b.2 - n.y)).unwrap_or(std::cmp::Ordering::Equal)).map(|c| c.0);
+        let mut v = json!({"k": "s", "x": m(n.x), "y": m(n.y), "z": m(n.z), "o": 0});
+        if let Some(c) = near {
+            v["g"] = json!(c);
+        }
+        if let Some(b) = ext_on.get(n.inst.as_str()) {
+            v["o"] = json!(1);
+            v["e"] = json!({"b": g.bname(&b.c), "t": b.c, "c": rn(b.clock, 3)});
+        }
+        nrows.push(v);
+    }
+    // Kern ist belegt, sobald der Brunnenkopf steht (Smasher am Kern)
+    out.insert("nodes".into(), Value::Array(nrows));
 
     // ---------- Fabrik-Inseln: Maschinen, die nah beieinander stehen ----------
     // Zwei Maschinen gehören zur selben Insel, wenn sie höchstens LINK Meter (Draufsicht) auseinander stehen.
