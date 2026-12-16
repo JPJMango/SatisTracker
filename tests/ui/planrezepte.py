@@ -44,7 +44,7 @@ with sync_playwright() as p:
     out['inputToast'] = pg.evaluate("(document.getElementById('gw-toast') || {}).textContent")
     # aus dem Tab Alternativrezepte
     pg.evaluate("gwNav.show('alternativrezepte')"); time.sleep(0.8)
-    pg.click('#alternativrezepte .gw-altname button >> nth=1'); time.sleep(1)
+    pg.click('#alternativrezepte .gw-alt-go >> nth=1'); time.sleep(1)
     out['ausTab'] = pg.evaluate("[gwNav.current(), dash.params().planItem, dash.params().planPick, dash.params().planRate, document.getElementById('plan-rezepte').open]")
     pg.evaluate("document.getElementById('plan-rezepte').scrollIntoView()"); time.sleep(0.3)
     pg.screenshot(path=os.path.join(OUT, 'pa3.png'))
