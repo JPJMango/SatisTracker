@@ -1030,6 +1030,8 @@
       const A = () => window.gwArea || null;
       const st = mount(el, {layers: () => layersOn(sec), label: 'Karte der Welt mit Fabrikgebäuden, Förderbändern, Spielern und Sammelobjekten',
         islands: true, names: true, nodes: true,
+        // Höhe gibt das Stylesheet vor (#karte-svg), die Zeichenfläche folgt dem Rahmen
+        height: () => Math.max(300, el.clientHeight || 0) || 480,
         selection: {ops: () => (A() ? A().ops() : []), summary: () => (A() ? A().summary() : ''), hl: () => (A() ? A().hl() : null)},
         tools: {tool: () => (A() ? A().tool() : 'pan'), how: () => (A() ? A().how() : 'new'),
           onShape: (s, how) => A() && A().commit(s, how),
@@ -1038,6 +1040,22 @@
         describe: (o) => (A() ? A().describe(o) : null),
         after: (s) => { if (A()) A().after(s); if (window.gwNodes) gwNodes.after(s); }});
       window.gwMainMap = st;
+      // Leiste „Ebenen“: Zustand merken, Standard zu
+      const pbtn = sec.querySelector('#gw-kpbtn'), pan = sec.querySelector('#gw-kpanel'), stage = sec.querySelector('#gw-kstage');
+      if (pbtn && pan) {
+        const PK = 'gw-kpanel-v1';
+        const setPanel = (on, keep) => {
+          pbtn.setAttribute('aria-expanded', String(on));
+          pbtn.classList.toggle('on', on);
+          if (stage) stage.classList.toggle('gw-kopen', on);
+          if (!keep) { try { localStorage.setItem(PK, JSON.stringify({open: on})); } catch (e) { /* egal */ } }
+        };
+        let was = false;
+        try { was = !!(JSON.parse(localStorage.getItem(PK) || '{}').open); } catch (e) { /* kaputt: zu */ }
+        setPanel(was, true);
+        pbtn.addEventListener('click', () => setPanel(!(stage && stage.classList.contains('gw-kopen'))));
+        pan.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setPanel(false); pbtn.focus(); } });
+      }
       if (window.gwNodes) gwNodes.wire(st);
       if (window.gwMapModes) gwMapModes.wire(st, sec);
       if (A()) A().attach(el, st);
