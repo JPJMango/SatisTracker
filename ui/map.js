@@ -2,8 +2,8 @@
 // Detailstufen: weit draußen Inseln als Blasen und Sammelobjekte gruppiert, mittig Symbole je Gebäudeart,
 // nah dran zusätzlich Namen. Namen und Zahlen kommen erst, wenn die Karte ruht, damit Ziehen flüssig bleibt.
 (function () {
-  const R = {node: 1.7, slug: 1.6, mercer: 2.2, sloop: 2.8, prod: 2.6, extract: 3, power: 3.1, storage: 2.5, special: 3.9, crate: 3.4, player: 5};
-  const ORDER = ['node', 'storage', 'prod', 'extract', 'power', 'special', 'slug', 'mercer', 'sloop', 'crate', 'player'];
+  const R = {node: 1.7, slug: 1.6, mercer: 2.2, sloop: 2.8, pod: 3.4, podx: 2.8, prod: 2.6, extract: 3, power: 3.1, storage: 2.5, special: 3.9, crate: 3.4, player: 5};
+  const ORDER = ['node', 'storage', 'prod', 'extract', 'power', 'special', 'podx', 'slug', 'mercer', 'sloop', 'pod', 'crate', 'player'];
   const LINES = [['wire', 0.6], ['rail', 1.6], ['pipe', 1.2], ['belt', 1.4], ['tube', 1.2]];
   const X0 = -3400, X1 = 4400, Y0 = -3900, Y1 = 3900;
   const MACH = new Set(['prod', 'extract', 'power']);
@@ -27,10 +27,11 @@
     diamond: [[0, -1.2], [1.2, 0], [0, 1.2], [-1.2, 0]],
     box: [[-1.15, -0.62], [1.15, -0.62], [1.15, 0.62], [-1.15, 0.62]],
     star: star(5, 1.4, 0.62),
+    cross: [[-0.4, -1.2], [0.4, -1.2], [0.4, -0.4], [1.2, -0.4], [1.2, 0.4], [0.4, 0.4], [0.4, 1.2], [-0.4, 1.2], [-0.4, 0.4], [-1.2, 0.4], [-1.2, -0.4], [-0.4, -0.4]],
     hex: ngon(6, 1.12, 0)
   };
   // Fertigung Quadrat, Förderung Dreieck (bohrt nach unten), Strom Raute, Lager Kiste, Sonderbauten Stern
-  const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', crate: 'hex', node: 'ring', well: 'ring', geyser: 'diamond'};
+  const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', crate: 'hex', pod: 'cross', podx: 'cross', node: 'ring', well: 'ring', geyser: 'diamond'};
   const shapeOf = (cat) => SHAPE[cat] || 'circle';
 
   function addShape(ctx, sh, x, y, r) {
@@ -99,7 +100,7 @@
   function themeChanged() {
     PAL = null;
     paintSymbols();
-    ALL.forEach((st) => request(st));
+    ALL.forEach((st) => { st.mm = null; st.mi = null; if (st.refreshLegend) st.refreshLegend(); request(st); });
   }
   window.addEventListener('gw-theme', themeChanged);
   window.addEventListener('gw-isles', () => ALL.forEach((st) => request(st)));
@@ -124,6 +125,8 @@
     const P = dash.data('mappoints').data, L = dash.data('maplines').data;
     st.P = P;
     st.L = L;
+    st.mi = null;
+    st.mm = null; // Färbemodi und Dichte werden neu vorberechnet
     st.byCat = new Map();
     P.forEach((d) => { if (!st.byCat.has(d.cat)) st.byCat.set(d.cat, []); st.byCat.get(d.cat).push(d); });
     // Linienstücke, die aneinander anschließen, zu Zügen verbinden: weniger Teilpfade, weniger Arbeit beim Zeichnen
@@ -370,6 +373,8 @@
     const vx0 = -ax / ppm - mg, vx1 = (W - ax) / ppm + mg, vy0 = -ay / ppm - mg, vy1 = (H - ay) / ppm + mg;
     const C = pal();
     const on = st.on;
+    // Färbemodus (Höhe, Spieler): einmal je Spielstand vorberechnet, im Standard (Art) gar nicht
+    const mm = st.mode && st.mode !== 'art' && window.gwMapModes ? gwMapModes.prep(st, st.mode) : null;
     const far = ppm < PPM_FAR;
     const calmNow = !st.busy;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -392,12 +397,29 @@
     for (let gx = -3000; gx <= 4000; gx += 500) if (gx >= vx0 && gx <= vx1) { ctx.moveTo(sx(gx), sy(Math.max(Y0, vy0))); ctx.lineTo(sx(gx), sy(Math.min(Y1, vy1))); }
     for (let gy = -3500; gy <= 3500; gy += 500) if (gy >= vy0 && gy <= vy1) { ctx.moveTo(sx(Math.max(X0, vx0)), sy(gy)); ctx.lineTo(sx(Math.min(X1, vx1)), sy(gy)); }
     ctx.stroke();
+    // Dichte als Wärmebild (fertig gerastert, hier nur ein drawImage)
+    if (st.dens && window.gwMapModes) gwMapModes.drawDens(ctx, st, sx, sy, ppm, vx0, vx1, vy0, vy1);
     // Fundamente
     const zf = st.zf;
     if (on.has('found')) {
       const sz = Math.max(1, 16 * ppm), h = sz / 2;
       ctx.fillStyle = C.found;
-      if (!zf) {
+      if (mm) {
+        // Farbmodus: je Farbstufe eigene Farbe; mit Etage außerhalb blass
+        mm.found.forEach(([a, arr, bin]) => {
+          ctx.fillStyle = mm.cols[bin];
+          const outP = new Path2D();
+          let anyOut = false;
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          for (const d of arr) {
+            if (d.x < vx0 || d.x > vx1 || d.y < vy0 || d.y > vy1) continue;
+            if (zf && !(d.z == null || (d.z >= zf[0] - 5 && d.z <= zf[1] + 1))) { outP.rect(sx(d.x) - h, sy(d.y) - h, sz, sz); anyOut = true; } else ctx.rect(sx(d.x) - h, sy(d.y) - h, sz, sz);
+          }
+          ctx.fill();
+          if (anyOut) { ctx.globalAlpha = GHOST * 0.6; ctx.fill(outP); }
+        });
+      } else if (!zf) {
         st.found.forEach(([a, arr]) => {
           ctx.globalAlpha = a;
           ctx.beginPath();
@@ -423,14 +445,9 @@
     const roundCaps = ppm >= 1;
     ctx.lineCap = roundCaps ? 'round' : 'butt';
     ctx.lineJoin = roundCaps ? 'round' : 'miter';
-    LINES.forEach(([cat, w]) => {
-      if (!on.has(cat)) return;
-      const arr = st.lines.get(cat);
-      if (!arr) return;
-      ctx.strokeStyle = C[cat];
-      ctx.lineWidth = w;
-      if (zf && cat !== 'wire') {
-        // Etage gewählt: jedes Stück einzeln zuordnen, außerhalb blass
+    // Etage gewählt: jedes Stück einzeln zuordnen, außerhalb blass (gilt auch für die Farbmodi)
+    const strokeTrains = (arr, split) => {
+      if (split && zf) {
         const inP = new Path2D(), outP = new Path2D();
         for (const c of arr) {
           const b = c.b;
@@ -465,6 +482,19 @@
         }
       }
       ctx.stroke();
+    };
+    LINES.forEach(([cat, w]) => {
+      if (!on.has(cat)) return;
+      ctx.lineWidth = w;
+      const bl = mm && mm.lines.get(cat);
+      if (bl) {
+        bl.forEach((a, b) => { if (a.length) { ctx.strokeStyle = mm.cols[b]; strokeTrains(a, cat !== 'wire'); } });
+        return;
+      }
+      const arr = st.lines.get(cat);
+      if (!arr) return;
+      ctx.strokeStyle = C[cat];
+      strokeTrains(arr, cat !== 'wire');
     });
     ctx.lineJoin = 'miter';
     // Inseln als Blasen (weit draußen)
@@ -498,6 +528,27 @@
       const r = R[cat] * rk;
       const sh = shapeOf(cat);
       if (grouping && GROUP.has(cat)) { drawGroups(st, ctx, C, cat, arr, sx, sy, r, [vx0, vx1, vy0, vy1], calmNow); return; }
+      const bins = mm && mm.cats.get(cat);
+      if (bins) {
+        const fl = zf && FLOOR.has(cat);
+        if (fl) {
+          ctx.beginPath();
+          for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && !inFloor(st, d)) addShape(ctx, sh, sx(d.x), sy(d.y), r);
+          ctx.fillStyle = C[cat];
+          ctx.globalAlpha = GHOST;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        bins.forEach((a, b) => {
+          if (!a.length) return;
+          ctx.beginPath();
+          for (const d of a) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && (!fl || inFloor(st, d))) addShape(ctx, sh, sx(d.x), sy(d.y), r);
+          ctx.fillStyle = mm.cols[b];
+          ctx.fill();
+          if (r >= 4.5) { ctx.strokeStyle = C.bg; ctx.lineWidth = 1; ctx.stroke(); }
+        });
+        return;
+      }
       if (zf && FLOOR.has(cat)) {
         ctx.beginPath();
         for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && !inFloor(st, d)) addShape(ctx, sh, sx(d.x), sy(d.y), r);
@@ -845,7 +896,8 @@
         const o = h.obj;
         hov = o;
         const d = st.cfg.describe && st.cfg.describe(o);
-        showTip(mx, my, (d && d.title) || o.label, (d && d.sub) || o.sub || ('X ' + gwFmt(o.x) + ' m · Y ' + gwFmt(o.y) + ' m' + (o.z != null ? ' · Höhe ' + gwFmt(o.z) + ' m' : '')));
+        const who = st.mode === 'spieler' && window.gwMapModes ? gwMapModes.who(st, o) : '';
+        showTip(mx, my, (d && d.title) || o.label, ((d && d.sub) || o.sub || ('X ' + gwFmt(o.x) + ' m · Y ' + gwFmt(o.y) + ' m' + (o.z != null ? ' · Höhe ' + gwFmt(o.z) + ' m' : ''))) + who);
       } else if (h.isle) {
         const i = h.isle.i;
         hov = {sx: h.isle.x, sy: h.isle.y, rr: h.isle.r + 2, key: i};
@@ -968,7 +1020,7 @@
   const PRESETS = {
     fabrik: ['prod', 'extract', 'power', 'storage', 'special', 'found', 'belt', 'pipe', 'player'],
     logistik: ['prod', 'extract', 'power', 'storage', 'special', 'belt', 'pipe', 'tube', 'rail', 'wire', 'player'],
-    erkunden: ['special', 'player', 'crate', 'sloop', 'mercer', 'slug', 'node', 'well', 'geyser', 'found']
+    erkunden: ['special', 'player', 'crate', 'sloop', 'mercer', 'slug', 'pod', 'podx', 'node', 'well', 'geyser', 'found']
   };
 
   dash.draw('map', {
@@ -987,6 +1039,7 @@
         after: (s) => { if (A()) A().after(s); if (window.gwNodes) gwNodes.after(s); }});
       window.gwMainMap = st;
       if (window.gwNodes) gwNodes.wire(st);
+      if (window.gwMapModes) gwMapModes.wire(st, sec);
       if (A()) A().attach(el, st);
       // Stockwerk-Filter: Etagen im Ausschnitt, oben rechts in der Karte
       const fl = document.createElement('div');
@@ -1037,7 +1090,7 @@
       }));
       return st;
     },
-    update: (el, st) => { update(el, st); },
+    update: (el, st) => { update(el, st); if (st.refreshLegend) st.refreshLegend(); },
     unmount: (el, st) => { if (st.ro) st.ro.disconnect(); ALL.delete(st); }
   });
 })();

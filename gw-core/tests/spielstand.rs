@@ -48,6 +48,12 @@ fn echter_spielstand() {
     assert!(b.iter().any(|x| x["id"] == "Desc_ConveyorBeltMk1_C" && !x["cost"].as_array().unwrap().is_empty()));
     // Sammelobjekte für die Route tragen eine Höhe
     assert!(ds["collect"].as_array().unwrap().iter().all(|c| c["z"].is_number()));
+    // Kartenpunkte und Bänder tragen eine Höhe; „u“ (BuiltBy) verweist auf einen Spieler im Spielstand
+    let pts = ds["mappoints"].as_array().unwrap();
+    assert!(pts.iter().filter(|p| ["prod", "extract", "power", "storage", "special", "found", "pod", "podx"].contains(&p["cat"].as_str().unwrap())).all(|p| p["z"].is_number()));
+    assert!(ds["maplines"].as_array().unwrap().iter().filter(|l| l["cat"] != "wire").all(|l| l["z"].is_number()));
+    let who: Vec<u64> = pts.iter().filter(|p| p["cat"] == "player").filter_map(|p| p["u"].as_u64()).collect();
+    assert!(pts.iter().filter_map(|p| p["u"].as_u64()).all(|u| who.contains(&u)), "BuiltBy ohne passenden Spieler");
 }
 
 #[test]

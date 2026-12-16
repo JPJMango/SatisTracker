@@ -5,7 +5,7 @@
   const C = {prod: 0, extract: 1, power: 2, storage: 3, belt: 4, pipe: 5, tube: 6, sloop: 7, run: 0, rail: 5};
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const T = {special: '--color-fg', found: '--cds-chart-muted', node: '--cds-chart-muted', well: '--cds-chart-muted', geyser: '--color-warn', wire: '--cds-chart-reference', slug: '--cds-chart-reference',
-    mercer: '--color-ok', crate: '--color-warn', player: '--color-bad', cap: '--cds-chart-grid'};
+    mercer: '--color-ok', pod: '--color-warn', podx: '--cds-chart-muted', crate: '--color-warn', player: '--color-bad', cap: '--cds-chart-grid'};
   // Farben als echte Werte (auch für Canvas)
   window.gwColor = (k) => {
     if (k in C) { const n = dash.colors.length; return dash.colors[C[k] % n]; }

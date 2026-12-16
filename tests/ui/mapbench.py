@@ -39,7 +39,7 @@ label = sys.argv[1] if len(sys.argv) > 1 else 'run'
 res = {}
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for allon in (False, True):
+    for scen in ('Standard', 'alle Ebenen', 'Höhe', 'Spieler', 'Dichte', 'Höhe + Dichte + alle'):
         pg = b.new_page(viewport={'width': 1440, 'height': 950})
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -48,11 +48,18 @@ with sync_playwright() as p:
         pg.goto(BASE + '/index.html#karte')
         pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W", timeout=20000)
         time.sleep(0.5)
-        if allon:
+        if scen in ('alle Ebenen', 'Höhe + Dichte + alle'):
             pg.evaluate("document.querySelectorAll('#karte .gw-layer').forEach(c => { if (!c.checked) c.click(); })")
-            time.sleep(0.3)
+        # die neuen Ansichten gibt es erst seit Ebenen-Version 2; ältere Stände überspringen sie
+        if scen in ('Höhe', 'Höhe + Dichte + alle') and pg.query_selector('[data-cmode=hoehe]'):
+            pg.click('[data-cmode=hoehe]')
+        if scen == 'Spieler' and pg.query_selector('[data-cmode=spieler]'):
+            pg.click('[data-cmode=spieler]')
+        if scen in ('Dichte', 'Höhe + Dichte + alle') and pg.query_selector('.gw-dichte-an'):
+            pg.check('.gw-dichte-an')
+        time.sleep(0.4)
         r = pg.evaluate(JS)
-        res['alle Ebenen' if allon else 'Standard'] = r
+        res[scen] = r
         if errs:
             res.setdefault('errs', []).extend(errs)
         pg.close()
