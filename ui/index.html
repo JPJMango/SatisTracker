@@ -41,6 +41,7 @@
   <symbol id="gi-wiki" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5z"/><path d="M4 19.5A2 2 0 0 0 6 22h14v-3"/><path d="M9 7h7M9 11h5"/></symbol>
   <symbol id="gi-verlauf" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 6-7"/></symbol>
   <symbol id="gi-vergleich" viewBox="0 0 24 24"><path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/></symbol>
+  <symbol id="gi-aenderungen" viewBox="0 0 24 24"><path d="M3 6h10M3 11h6M3 16h5"/><circle cx="17" cy="15.5" r="5"/><path d="M17 13v3l1.8 1.2"/></symbol>
   <symbol id="gi-zu" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
 </svg>
 <div class="gw-shell">
@@ -68,6 +69,7 @@
   <a href="#sammeln" data-nav="sammeln"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-sammeln"/></svg><span class="gw-navtxt">Sammelobjekte</span></a>
   <div class="gw-navlbl">Nachschlagen</div>
   <a href="#wiki" data-nav="wiki"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-wiki"/></svg><span class="gw-navtxt">Wiki</span></a>
+  <a href="#aenderungen" data-nav="aenderungen"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-aenderungen"/></svg><span class="gw-navtxt">Änderungen</span></a>
   <div class="gw-navsp"></div>
   <button class="gw-navfb" id="gw-navfb" type="button" aria-haspopup="dialog" title="Idee vorschlagen oder Fehler melden"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-feedback"/></svg><span class="gw-navtxt">Feedback</span></button>
   <a href="#einstellungen" data-nav="einstellungen"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><span class="gw-navtxt">Einstellungen</span><span class="gw-navbadge gw-dot warn" data-badge="update" hidden></span></a>
@@ -130,7 +132,7 @@
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-karte"/></svg><h2 id="h-karte" tabindex="-1">Karte der Welt</h2><span class="gw-sum">Gebäude, Wege, Auswahl</span></div>
 <div class="sec">
   <p class="note gw-explain">Mausrad zoomt, Ziehen verschiebt. Weit draußen: Inseln und Sammelobjekte als Zahlen, nah dran: Namen. Klick auf eine Maschine zeigt Details. Auswählen mit den Werkzeugen oben links: Rechteck (R), Lasso (L), Insel (I); Umschalt fügt hinzu, Alt zieht ab. Raster alle 500 m. Sammelobjekte: nur die, die noch in der Welt liegen.</p>
-  <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button>
+  <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button><button class="gw-btn" id="gw-mbg-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Eigenes Bild als Kartenhintergrund">Kartenbild</button>
     <span class="gw-presets" role="group" aria-label="Ebenen-Vorlagen"><span class="lbl">Zeigen:</span><button class="gw-btn" data-preset="fabrik" type="button" title="Gebäude, Fundamente, Bänder, Rohre">Fabrik</button><button class="gw-btn" data-preset="logistik" type="button" title="Gebäude und alle Wege">Logistik</button><button class="gw-btn" data-preset="erkunden" type="button" title="Sammelobjekte, Knoten, Kisten">Erkunden</button><button class="gw-btn" data-preset="alles" type="button">Alles</button></span></div>
   <div class="gw-layers" role="group" aria-label="Ebenen">
     <fieldset class="gw-lgrp">
@@ -410,6 +412,11 @@
 <div class="sec gw-wiki" data-draw="wiki" data-source="wiki recipes balance storage machines"></div>
 </section>
 
+<section id="aenderungen" class="card gw-sec" hidden aria-labelledby="h-aenderungen">
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-aenderungen"/></svg><h2 id="h-aenderungen" tabindex="-1">Änderungen</h2><span class="gw-sum">Was jede Version bringt</span></div>
+<div class="sec gw-chl" data-draw="aenderungen"></div>
+</section>
+
 <section id="einstellungen" class="card gw-sec" hidden aria-labelledby="h-einstellungen">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Overlay, Icons, Updates, Tasten</span></div>
 <div class="sec gw-settings">
@@ -437,6 +444,7 @@
 <script src="dashboard.js"></script>
 <script src="info.js"></script>
 <script src="map.js"></script>
+<script src="mapbg.js"></script>
 <script src="planner.js"></script>
 <script src="planui.js"></script>
 <script src="planalt.js"></script>
@@ -456,6 +464,7 @@
 <script src="ausbau.js"></script>
 <script src="tour.js"></script>
 <script src="neu.js"></script>
+<script src="aenderungen.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>

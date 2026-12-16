@@ -1,16 +1,20 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
-  {v: '0.1.3', items: [
+  {v: '0.1.4', items: [
+    'Karte: eigenes Kartenbild als Hintergrund (bleibt nur auf deinem Rechner).',
+    'Neuer Tab „Änderungen“ mit allen Versionen.'
+  ]},
+  {v: '0.1.3', d: '2026-12-14', items: [
     'Feedback: Ideen vorschlagen und Fehler melden direkt aus der App.',
     'Bei Fehlermeldungen schickt die App auf Wunsch technische Infos mit, ohne Namen und Pfade.'
   ]},
-  {v: '0.1.2', items: [
+  {v: '0.1.2', d: '2026-12-14', items: [
     'Suche mit Strg+K: Tabs, Waren, Gebäude, Rezepte, Einstellungen und gemerkte Bereiche finden.',
     'Ein Hinweis zeigt, wenn ein Update bereitliegt: Punkt bei „Einstellungen“ und eine kurze Meldung.',
     '„Was ist neu“ zeigt nach einem Update, was sich geändert hat.'
   ]},
-  {v: '0.1.1', items: [
+  {v: '0.1.1', d: '2026-12-14', items: [
     'Tabs mit Navigation links.',
     'Ausbau-Berater: zeigt, was neue Vorkommen bringen.',
     'Wiki mit Waren und Gebäuden.',
@@ -18,6 +22,9 @@ window.GW_NEU = [
     'Overlay-Kacheln anpassbar, dazu ein Rezeptrechner.',
     'Einführung beim ersten Start (noch einmal mit F1).',
     'Automatische Updates.'
+  ]},
+  {v: '0.1.0', d: '2026-12-13', items: [
+    'Erste Version: Spielstand einlesen, Übersicht, Karte, Planer.'
   ]}
 ];
 
@@ -91,7 +98,7 @@ window.GW_NEU = [
 
   // Alle Versionen, oder nur die neuen (von > gesehen, bis <= aktuell)
   const since = (seen, cur) => L.filter((e) => cmp(e.v, seen) > 0 && cmp(e.v, cur) <= 0);
-  window.gwNeu = {open: (all) => open(all === false ? null : L, 'Was ist neu'), since, versions: () => L.map((e) => e.v)};
+  window.gwNeu = {open: (all) => open(all === false ? null : L, 'Was ist neu'), since, versions: () => L.map((e) => e.v), version: appVersion, cmp};
 
   // ---------- Beim Start ----------
   (async function boot() {
