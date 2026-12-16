@@ -187,7 +187,7 @@
 
   // ---------- Oberfläche ----------
   const host = document.querySelector('#planer .gw-planner');
-  const anchor = document.getElementById('plan-ergebnis');
+  const anchor = document.getElementById('plan-plaene-slot');
   if (!host || !anchor) return;
   const box = document.createElement('details');
   box.className = 'gw-plangroup gw-pm';
@@ -197,7 +197,7 @@
   sum.append(mk('span', null, 'Meine Pläne'), sumTxt, window.gwInfo('Speichert den Plan mit allen Einstellungen in diesem Browser oder dieser App. Mit Code, Link oder Datei gebt ihr Pläne an andere weiter. Fehlt dort ein Alternativrezept, wird das angezeigt.'));
   const body = mk('div', 'gw-pgbody');
   box.append(sum, body);
-  anchor.before(box);
+  anchor.append(box);
 
   const nameIn = mk('input', 'gw-pm-name');
   nameIn.type = 'text'; nameIn.maxLength = MAX_NAME; nameIn.placeholder = 'Name'; nameIn.setAttribute('aria-label', 'Planname');
