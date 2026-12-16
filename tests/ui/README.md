@@ -24,7 +24,7 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 
 | Skript | prüft |
 |---|---|
-| `tabs_audit.py [Breiten …]` | alle Tabs: JS-Fehler, Überlappungen, Überlauf (Standard 1600, 1280, 1024, 820 px) |
+| `tabs_audit.py [Breiten …]` | alle Tabs: JS-Fehler, Überlappungen, Überlauf (Standard 1600, 1280, 1024, 820 px); mit `GW_TEST_PERSONAL='{…}'` unter gesetzten Anpassungen (Schlüssel `gw-personal-v1`) |
 | `mapnew.py [light\|dark] [Breite]` | Karte: Detailstufen, Detailkarte, Auswahl mit Rechteck, Lasso, Insel, Hinzufügen und Abziehen, gemerkte Bereiche; Bilder nach `GW_TEST_OUT` (sonst in den Temp-Ordner) |
 | `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht (Standard, alle Ebenen, Höhe, Spieler, Dichte, alles zusammen), Median in ms |
 | `ebenen.py [light\|dark] [Breite]` | Karte, neue Ansichten: Farbe nach Höhe und Spieler (Legende, Tooltip), Dichte (Maschinen, Strom, zu langsam), Absturzstellen offen/geleert, Merken über Neuladen, Themenwechsel; Bilder `e*.png` |
@@ -32,8 +32,10 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 | `altsuche.py` | Alternativrezepte: Textsuche (Treffer, Mehrwort, Trefferzahl, Esc, Tab-Wechsel) |
 | `plaene.py` | Planer: Pläne speichern, umbenennen, kopieren, löschen, öffnen; Plan-Code, Link, Export/Import, Text, kaputte Eingaben, gesperrte Rezepte |
 | `knoten.py [light\|dark] [Breite]` | Ressourcenknoten: Panel mit Zählung, Reinheit- und Rohstoff-Filter, „nur freie“, Klick-Details, Brunnen-Gruppe, Suche nach dem nächsten freien Knoten; einmal ohne und einmal mit dem nachgebauten FRM-Server (startet ihn selbst auf Port 8081); Bilder `k_*.png` |
+| `anpassen.py [Breite]` | Anpassen in den Einstellungen: Design, Akzentfarbe (Kontrastschrift), Schriftgröße, Dichte, Karte scharf bei 130 %; Tabs ausblenden und ordnen (Ziehen und Tastatur), Start-Tab, Suche findet ausgeblendete Tabs; Übersicht-Kacheln, angeheftete Kennzahl; Zurücksetzen je Bereich, Neuladen, kaputter Speicher; Bilder `p*.png` |
 | `wikilinks.py` | Waren- und Rezeptnamen in Vorschlägen führen ins Wiki |
 | `planrezepte.py` | Planer: Rezeptwahl mit Wirkung je Rezept, automatisch wählen, Standard, gesperrte Alternativen, „im Planer“ aus dem Tab Alternativrezepte |
+| `planviews.py` | Planer-Prototyp: Ansichten Bisher, Karten, Fluss, Bauliste je Plan (Heavy Modular Frame, Turbo Fuel), Merken der Auswahl, Zoom, keine JS-Fehler; Bilder hell/dunkel bei 1440 und 820 px nach `GW_TEST_OUT` |
 | `statistik.py [light\|dark]` | Verlauf und Vergleich (rechnet den Verlauf im Test auf 14 Stände hoch), Etagen-Filter und Inselnamen auf der Karte |
 | `fakefrm/server.py ui/dev-data.json 8080` | nachgebauter FRM-Server für Live-Daten ohne laufendes Spiel (Icons sind einfarbige Platzhalter; Rohstoff und Reinheit der Knoten sind aus der Lage abgeleitet, nicht die echten) |
 
