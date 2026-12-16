@@ -1,6 +1,6 @@
 [package]
 name = "satistracker"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 description = "SatisTracker: Satisfactory-Spielstand als Dashboard mit Produktionsplaner, Live-Daten und Overlay"
 license = "MIT"
