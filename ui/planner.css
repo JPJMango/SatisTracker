@@ -210,3 +210,21 @@
 .gw .gw-chip.gw-au-def{border-color:var(--color-bad);color:var(--color-bad)}
 .gw .gw-ausbau .gw-chip{white-space:normal}
 .gw .gw-augroup>.gw-btn{align-self:flex-start}
+
+/* Meine Pläne: speichern und teilen (planstore.js) */
+.gw .gw-pm .gw-pgbody{display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
+.gw .gw-pm input[type=text]{font:inherit;font-size:var(--cds-font-size-caption);padding:4px 6px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);min-width:0;box-sizing:border-box}
+.gw .gw-pm .gw-pm-name{width:220px;max-width:100%}
+.gw .gw-pm .gw-pm-paste{flex:1 1 260px}
+.gw .gw-pm .gw-pm-manual{width:100%}
+.gw .gw-pm-status{margin:0;min-height:1.2em}
+.gw .gw-pm-bad{color:var(--color-danger,#c0392b)}
+.gw .gw-pm-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
+.gw .gw-pm-item{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:6px 10px;display:flex;flex-direction:column;gap:4px}
+.gw .gw-pm-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gw .gw-pm-info{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gw .gw-pm-info.gw-pm-bad{color:var(--color-danger,#c0392b)}
+.gw .gw-pm-acts{display:flex;flex-wrap:wrap;gap:6px}
+.gw .gw-pm-warn{border:1px solid var(--color-danger,#c0392b);border-radius:var(--cds-radius);padding:6px 10px;font-size:var(--cds-font-size-caption);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gw .gw-pm-warn[hidden]{display:none}
+html:not(.gw-web) .gw-pm-webonly{display:none}
