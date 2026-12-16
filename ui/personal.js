@@ -1,6 +1,6 @@
 // Anpassen: Aussehen, Navigation und Übersicht nach eigenem Geschmack. Alles liegt in localStorage ('gw-personal-v1'),
 // wirkt sofort und lässt sich je Bereich zurücksetzen. Die Bedienung steht in den Einstellungen („Anpassen“).
-// Format: {v:1, look:{theme, accent, scale, density}, nav:{order:[tab-ids], hidden:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}}
+// Format: {v:1, look:{theme, accent, scale, density}, nav:{order:[tab-ids], hidden:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
 (function () {
   if (!window.dash || !document.querySelector('.gw-nav')) return;
   const KEY = 'gw-personal-v1';
@@ -14,6 +14,7 @@
     ['k-sloop', 'Somersloops'], ['k-band', 'Förderbänder'], ['k-bau', 'Bauteile']];
   const ACCENTS = [['', 'Standard'], ['#2f8f5b', 'Grün'], ['#d0782f', 'Orange'], ['#c2412d', 'Rot'], ['#7d5fb2', 'Violett'], ['#2f9aa0', 'Türkis'], ['#c65f9a', 'Rosa'], ['#b88a1e', 'Gold'], ['#6b7280', 'Grau']];
   const DENS = {compact: 0.72, normal: 1, airy: 1.35};
+  const PLANVIEWS = [['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
   const isPin = (id) => typeof id === 'string' && id.startsWith('pin:');
 
   // ---------- Navigation aus dem HTML lesen (ursprüngliche Gruppen, noch unverändert) ----------
@@ -35,7 +36,8 @@
     v: 1,
     look: {theme: 'system', accent: '', scale: 100, density: 'normal'},
     nav: {order: allTabs.slice(), hidden: [], start: 'last'},
-    home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))}
+    home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))},
+    plan: {view: 'alt'}
   });
   function normList(list, known, allowPins) {
     const seen = new Set(), out = [];
@@ -66,6 +68,7 @@
     if (!nv.start) d.nav.start = 'last';
     d.home.blocks = normList(hm.blocks, BLOCKS, false);
     d.home.cards = normList(hm.cards, CARDS, true);
+    d.plan.view = r.plan && PLANVIEWS.some((v) => v[0] === r.plan.view) ? r.plan.view : 'alt';
     return d;
   }
   let P = defaults();
@@ -400,7 +403,31 @@
     host.append(
       group('gw-pe-look', 'Aussehen', () => { P.look = defaults().look; save(); applyLook(); window.dispatchEvent(new Event('gw-theme')); rebuild('gw-pe-look'); }, buildLook),
       group('gw-pe-nav', 'Navigation', () => { P.nav = defaults().nav; save(); applyNav(); rebuild('gw-pe-nav'); }, buildNav),
-      group('gw-pe-home', 'Übersicht', () => { P.home = defaults().home; save(); applyHome(); rebuild('gw-pe-home'); }, buildHome));
+      group('gw-pe-home', 'Übersicht', () => { P.home = defaults().home; save(); applyHome(); rebuild('gw-pe-home'); }, buildHome),
+      group('gw-pe-plan', 'Planer', () => { setPlanView(defaults().plan.view); rebuild('gw-pe-plan'); }, buildPlan));
+  }
+
+  // ---------- Planer: Standard-Ansicht ----------
+  function setPlanView(v) {
+    if (!PLANVIEWS.some((x) => x[0] === v)) return;
+    P.plan.view = v;
+    save();
+    const sel = document.getElementById('gw-pe-planview');
+    if (sel && sel.value !== v) sel.value = v;
+    window.dispatchEvent(new CustomEvent('gw-planview', {detail: v}));
+  }
+  function buildPlan() {
+    const box = mk('div', 'gw-pe-col');
+    const sel = mk('select', 'dash-select');
+    sel.id = 'gw-pe-planview';
+    sel.setAttribute('aria-label', 'Standard-Ansicht im Planer');
+    PLANVIEWS.forEach(([v, t]) => sel.append(new Option(t, v)));
+    sel.value = P.plan.view;
+    sel.addEventListener('change', () => setPlanView(sel.value));
+    const r = row();
+    r.append(lab('Ansicht im Planer', sel));
+    box.append(r, gwNote('Die Leiste im Planer schaltet weiter direkt um.', 'Bisher ist die gewohnte Grafik. Karten zeigt jede Stufe als Karte, Fluss ein Diagramm mit Zoom, Bauliste eine Einkaufsliste nach Gebäuden. Eine Wahl in der Leiste über dem Ergebnis wird hier gleich mitgemerkt.', 'Planer-Ansicht'));
+    return box;
   }
 
   // Kennzahlen neu rechnen, wenn die Warenbilanz da ist oder wechselt
@@ -409,5 +436,5 @@
   applyLook();
   applyNav();
   applyHome();
-  window.gwPersonal = {get: () => JSON.parse(JSON.stringify(P)), key: KEY};
+  window.gwPersonal = {get: () => JSON.parse(JSON.stringify(P)), key: KEY, setPlanView};
 })();

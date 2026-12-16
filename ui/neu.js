@@ -3,7 +3,8 @@
 window.GW_NEU = [
   {v: '0.1.5', items: [
     'Karte: Rohstoff und Reinheit der Ressourcenknoten jetzt ohne Mod, aus einer festen Liste der Standardwelt (Filter und Suche inklusive); der Mod ergänzt sie nur noch.',
-    'Anpassen: Design, Akzentfarbe, Schriftgröße und Dichte; Tabs ausblenden, ordnen, Start-Tab; Übersicht-Kacheln wählen und Waren als Kennzahl anheften (Einstellungen).'
+    'Anpassen: Design, Akzentfarbe, Schriftgröße und Dichte; Tabs ausblenden, ordnen, Start-Tab; Übersicht-Kacheln wählen und Waren als Kennzahl anheften (Einstellungen).',
+    'Planer: neue Ansichten Karten, Fluss und Bauliste neben der bisherigen Grafik; die Standard-Ansicht lässt sich unter Einstellungen → Anpassen wählen.'
   ]},
   {v: '0.1.4', d: '2026-12-16', items: [
     'Karte: eigenes Kartenbild als Hintergrund (bleibt nur auf deinem Rechner).',

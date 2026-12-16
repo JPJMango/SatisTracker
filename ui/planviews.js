@@ -1,12 +1,26 @@
-// Produktionsplaner, Prototyp: drei neue Darstellungen des Ergebnisses (Karten, Fluss, Bauliste) neben der bisherigen Ansicht.
+// Produktionsplaner: drei Darstellungen des Ergebnisses (Karten, Fluss, Bauliste) neben der bisherigen Ansicht.
 // Gleiche Daten wie die bisherige Grafik (dash.data('plan')), keine eigene Rechnung. Icons nur zur Laufzeit über gwIcon / gwDecorate.
 (function () {
   if (!window.dash || !window.gwPU) return;
   const {planRows, fmt, pct, unitOf, mwTxt, mk, colorMap} = window.gwPU;
-  const KEY = 'gw-planview-proto';
-  const VIEWS = [['alt', 'Bisher', false], ['karten', 'Karten', true], ['fluss', 'Fluss', true], ['bau', 'Bauliste', true]];
+  // Die gewählte Ansicht liegt dauerhaft in den Anpassungen ('gw-personal-v1' → plan.view). personal.js lädt später, deshalb hier direkt lesen.
+  const PKEY = 'gw-personal-v1', OLD = 'gw-planview-proto';
+  const VIEWS = [['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
+  const okView = (v) => VIEWS.some((x) => x[0] === v);
+  const rawP = () => { try { const o = JSON.parse(localStorage.getItem(PKEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  const writeView = (v) => {
+    if (window.gwPersonal && gwPersonal.setPlanView) { gwPersonal.setPlanView(v); return; }
+    try { const o = rawP(); o.plan = {view: v}; localStorage.setItem(PKEY, JSON.stringify(o)); } catch (e) { /* egal */ }
+  };
   let view = 'alt';
-  try { const v = localStorage.getItem(KEY); if (VIEWS.some((x) => x[0] === v)) view = v; } catch (e) { /* Standard */ }
+  (function () {   // alten Prototyp-Schlüssel einmal übernehmen und löschen
+    let old = null;
+    try { old = localStorage.getItem(OLD); localStorage.removeItem(OLD); } catch (e) { /* egal */ }
+    const o = rawP();
+    if (okView(old) && !(o.plan && okView(o.plan.view))) { o.plan = {view: old}; try { localStorage.setItem(PKEY, JSON.stringify(o)); } catch (e) { /* egal */ } }
+    if (o.plan && okView(o.plan.view)) view = o.plan.view;
+    else if (okView(old)) view = old;
+  })();
 
   const BELTS = [[60, 'Mk.1'], [120, 'Mk.2'], [270, 'Mk.3'], [480, 'Mk.4'], [780, 'Mk.5'], [1200, 'Mk.6']];
   const PIPES = [[300, 'Mk.1'], [600, 'Mk.2']];
@@ -261,16 +275,16 @@
     return e;
   };
   const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
-  const NW = 240, GX = 390, GY = 30;
+  const NW = 320, GX = 600, GY = 56;
 
   function fluss(box, d, made) {
     const {steps, raws, outs, byps, edges, nameOf} = d;
     const nodes = new Map();
     const add = (r, kind, h) => nodes.set(r.key, {id: r.key, kind, d: r, level: r.level, h, w: NW, ins: [], outs: []});
-    raws.forEach((r) => add(r, 'raw', 76));
-    steps.forEach((r) => add(r, 'step', 104));
-    outs.forEach((r) => add(r, 'out', 76));
-    byps.forEach((r) => add(r, 'byp', 76));
+    raws.forEach((r) => add(r, 'raw', 92));
+    steps.forEach((r) => add(r, 'step', 124));
+    outs.forEach((r) => add(r, 'out', 84));
+    byps.forEach((r) => add(r, 'byp', 84));
     const es = edges.filter((e) => nodes.has(e.from) && nodes.has(e.to));
     es.forEach((e) => { nodes.get(e.from).outs.push(e); nodes.get(e.to).ins.push(e); });
     const lv = Array.from(new Set(Array.from(nodes.values()).map((n) => n.level))).sort((a, b) => a - b);
@@ -294,12 +308,29 @@
         c.forEach((n) => { n.y = y; y += n.h + GY; });
       });
     };
-    sweep(true); sweep(false); sweep(true);
+    // Kreuzungen zählen (Kanten zwischen denselben zwei Spalten) und die beste Reihenfolge behalten
+    const crossings = () => {
+      let c = 0;
+      for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) {
+        const a = es[i], b = es[j], af = nodes.get(a.from), at2 = nodes.get(a.to), bf = nodes.get(b.from), bt = nodes.get(b.to);
+        if (af.level !== bf.level || at2.level !== bt.level || af === bf || at2 === bt) continue;
+        if ((mid(af) - mid(bf)) * (mid(at2) - mid(bt)) < 0) c++;
+      }
+      return c;
+    };
+    let best = {c: crossings(), o: cols.map((c) => c.slice())};
+    [true, false, true, false, true, false].forEach((f) => {
+      sweep(f);
+      const c = crossings();
+      if (c < best.c) best = {c, o: cols.map((x) => x.slice())};
+    });
+    best.o.forEach((o, i) => { cols[i] = o; });
+    place();
     cols.forEach((c, i) => c.forEach((n) => { n.x = i * GX; }));
     // Ein- und Ausgangshöhen je Kante
     const spread = (n, list, key) => {
       list.sort((a, b) => mid(nodes.get(key === 'in' ? a.from : a.to)) - mid(nodes.get(key === 'in' ? b.from : b.to)));
-      const step = Math.min(16, (n.h - 24) / Math.max(1, list.length));
+      const step = Math.min(18, (n.h - 28) / Math.max(1, list.length));
       list.forEach((e, i) => { e[key + 'Y'] = mid(n) + (i - (list.length - 1) / 2) * step; });
     };
     nodes.forEach((n) => { spread(n, n.ins, 'in'); spread(n, n.outs, 'out'); });
@@ -320,7 +351,7 @@
     const fit = (all) => {
       const cw = stage.clientWidth || 800;
       const W = x1 - x0, H = y1 - y0;
-      const s0 = Math.min(cw / W, 1.4), s = all === true ? s0 : Math.max(s0, 0.55);
+      const s0 = Math.min(cw / W, 1.4), s = all === true ? s0 : Math.max(s0, 0.8);
       if (!document.fullscreenElement && !stage.classList.contains('gw-pv-fs')) stage.style.height = Math.round(Math.min(780, Math.max(380, H * s + 30))) + 'px';
       else stage.style.height = '';
       const ch = stage.clientHeight || 500, s2 = all === true ? Math.min(s0, ch / H) : s;
@@ -361,7 +392,6 @@
       return {x: u * u * u * b.ax + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * b.bx,
         y: u * u * u * b.ay + 3 * u * u * t * b.ay + 3 * u * t * t * b.by + t * t * t * b.by};
     };
-    const inIdx = new Map();
     es.forEach((e) => {
       const b = bez(e);
       const p = sv('path', {d: `M${b.ax},${b.ay} C${b.ax + b.dx},${b.ay} ${b.bx - b.dx},${b.by} ${b.bx},${b.by}`, class: 'gw-pv-edge' + (e.liquid ? ' liq' : '')});
@@ -377,34 +407,45 @@
       const acc = sv('rect', {class: 'gw-pv-acc', width: 6, height: n.h - 16, x: 0, y: 8, rx: 3});
       acc.style.fill = colOf(n.d.itemId);
       g.append(acc);
-      svgIcon(g, n.d.itemId, n.d.item, 16, 16, 44);
+      svgIcon(g, n.d.itemId, n.d.item, 18, 16, 48);
       const pre = n.kind === 'out' ? 'Ziel · ' : n.kind === 'byp' ? 'Nebenprodukt · ' : '';
-      g.append(sv('text', {class: 'gw-pv-t1', x: 72, y: 34}, cut(n.d.item, 16)));
-      g.append(sv('text', {class: 'gw-pv-t2', x: 72, y: 56}, pre + fmt(n.d.rate) + unitOf(n.d.liquid) + '/min'));
+      g.append(sv('text', {class: 'gw-pv-t1', x: 80, y: 38}, cut(n.d.item, 20)));
+      g.append(sv('text', {class: 'gw-pv-t2', x: 80, y: 63}, pre + fmt(n.d.rate) + unitOf(n.d.liquid) + '/min'));
       if (n.kind === 'step') {
         const s = n.d;
-        svgIcon(g, MACH[s.machine], s.machine, 16, 66, 28);
-        g.append(sv('text', {class: 'gw-pv-t3', x: 52, y: 85}, cut(fmt(s.machines) + '× ' + s.machine + ' · ' + takt(s), 24)));
+        svgIcon(g, MACH[s.machine], s.machine, 18, 82, 30);
+        g.append(sv('text', {class: 'gw-pv-t3', x: 58, y: 103}, cut(fmt(s.machines) + '× ' + s.machine + ' · ' + takt(s), 28)));
       } else if (n.kind === 'raw') {
-        g.append(sv('text', {class: 'gw-pv-t3', x: 72, y: 72}, cut(n.d.supplied ? 'von euch angeliefert' : n.d.extractors != null ? '≈ ' + n.d.extractors + '× ' + n.d.extractor : n.d.extractor, 21)));
+        g.append(sv('text', {class: 'gw-pv-t3', x: 80, y: 82}, cut(n.d.supplied ? 'von euch angeliefert' : n.d.extractors != null ? '≈ ' + n.d.extractors + '× ' + n.d.extractor : n.d.extractor, 26)));
       }
       g.append(sv('title', null, n.d.item));
       ng.append(g);
     });
-    // Beschriftung an den Kanten
-    const perTarget = new Map();
-    es.forEach((e) => { perTarget.set(e.to, (perTarget.get(e.to) || 0) + 1); });
-    es.forEach((e) => {
-      const k = (inIdx.get(e.to) || 0); inIdx.set(e.to, k + 1);
-      const n = perTarget.get(e.to);
-      const t = n > 1 ? 0.38 + 0.24 * k / (n - 1) : 0.5;
-      const p = at(bez(e), t);
-      const txt = fmt(e.rate) + unitOf(e.liquid) + ' · ' + gsTxt(gsLines(e)).replace('Band ', '').replace('Rohr ', 'R ');
-      const w = txt.length * 8.4 + 44, h = 28;
-      const g = sv('g', {class: 'gw-pv-lbl', transform: `translate(${p.x - w / 2},${p.y - h / 2})`});
-      g.append(sv('rect', {width: w, height: h, rx: 14}));
-      svgIcon(g, e.itemId, e.item, 6, 4, 20);
-      g.append(sv('text', {x: 32, y: 19}, txt));
+    // Beschriftung an den Kanten: im Zwischenraum rechts neben der Quell-Spalte, je Zwischenraum von oben nach unten entzerrt
+    const labs = es.map((e) => {
+      const bz = bez(e), tx = bz.ax + Math.min(GX - NW, bz.bx - bz.ax) / 2;
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (at(bz, m).x < tx) lo = m; else hi = m; }
+      const p = at(bz, (lo + hi) / 2), gs = gsLines(e);
+      const tier = gs[0].name + (gs[0].n > 1 ? ' ×' + gs[0].n : '') + (gs.length > 1 ? ' +' : '');
+      const txt = fmt(e.rate) + unitOf(e.liquid) + ' · ' + (e.liquid ? 'R ' : '') + tier;
+      return {e, x: tx, y: p.y, txt, w: Math.min(GX - NW - 12, txt.length * 9.6 + 48), h: 32, gap: nodes.get(e.from).x};
+    });
+    const byGap = new Map();
+    labs.forEach((l) => { if (!byGap.has(l.gap)) byGap.set(l.gap, []); byGap.get(l.gap).push(l); });
+    byGap.forEach((list) => {
+      list.sort((a, b) => a.y - b.y);
+      for (let i = 1; i < list.length; i++) if (list[i].y - list[i - 1].y < 36) list[i].y = list[i - 1].y + 36;
+      const shift = (list.reduce((a, l) => a + l.y, 0) - list.reduce((a, l) => a + l.e.outY, 0)) / list.length;   // wieder Richtung Kanten schieben
+      list.forEach((l) => { l.y -= Math.max(0, shift); });
+      for (let i = 1; i < list.length; i++) if (list[i].y - list[i - 1].y < 36) list[i].y = list[i - 1].y + 36;
+    });
+    labs.forEach((l) => {
+      const g = sv('g', {class: 'gw-pv-lbl', transform: 'translate(' + (l.x - l.w / 2) + ',' + (l.y - l.h / 2) + ')'});
+      g.append(sv('rect', {width: l.w, height: l.h, rx: 16}));
+      svgIcon(g, l.e.itemId, l.e.item, 6, 5, 22);
+      g.append(sv('text', {x: 34, y: 22}, cut(l.txt, Math.floor((l.w - 40) / 9.6))));
+      g.append(sv('title', null, l.e.item + ': ' + gsTxt(gsLines(l.e))));
       lg.append(g);
     });
 
@@ -422,7 +463,7 @@
     const end = () => { drag = null; svg.classList.remove('drag'); };
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
-    stage.append(svg, tools);
+    stage.append(svg, tools, mk('span', 'gw-pv-hint', 'Ziehen verschiebt, Mausrad zoomt'));
     box.append(stage);
     made.fit = fit;
     made.stage = stage;
@@ -462,13 +503,11 @@
   bar0.setAttribute('aria-label', 'Ansicht');
   bar0.append(mk('span', 'gw-pv-swl', 'Ansicht'));
   const seg = mk('div', 'gw-seg');
-  VIEWS.forEach(([id, name, preview]) => {
+  VIEWS.forEach(([id, name]) => {
     const l = mk('label');
     const i = mk('input');
     i.type = 'radio'; i.name = 'gw-pv-view'; i.value = id; i.checked = id === view; i.className = 'gw-pv-radio';
-    const s = mk('span', null, name);
-    if (preview) s.append(mk('small', 'gw-pv-tag', 'Vorschau'));
-    l.append(i, s);
+    l.append(i, mk('span', null, name));
     seg.append(l);
   });
   bar0.append(seg);
@@ -480,14 +519,25 @@
   host.dataset.source = 'plan balance';
   oldView.parentNode.insertBefore(host, oldView);
 
-  const sync = () => { oldView.classList.toggle('gw-pv-hide', view !== 'alt'); host.hidden = view === 'alt'; planer.classList.toggle('gw-pv-on', view !== 'alt'); };
-  bar0.addEventListener('change', (ev) => {
-    if (!ev.target.classList.contains('gw-pv-radio')) return;
-    view = ev.target.value;
-    try { localStorage.setItem(KEY, view); } catch (e) { /* egal */ }
+  const setView = (v) => {
+    view = v;
+    host.classList.toggle('dash-skeleton', view !== 'alt' && !host.firstChild);
     sync();
     dash.draw('planviews');
     if (view === 'alt') dash.draw('plangraph');
+  };
+  const sync = () => { oldView.classList.toggle('gw-pv-hide', view !== 'alt'); host.hidden = view === 'alt'; planer.classList.toggle('gw-pv-on', view !== 'alt'); };
+  bar0.addEventListener('change', (ev) => {
+    if (!ev.target.classList.contains('gw-pv-radio')) return;
+    setView(ev.target.value);
+    writeView(view);
+  });
+  // Wahl in den Einstellungen (Anpassen → Planer) wirkt sofort
+  window.addEventListener('gw-planview', (ev) => {
+    const v = ev.detail;
+    if (!okView(v) || v === view) return;
+    setView(v);
+    bar0.querySelectorAll('.gw-pv-radio').forEach((r) => { r.checked = r.value === view; });
   });
   sync();
 
