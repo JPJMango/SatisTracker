@@ -1,6 +1,11 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.6', d: '2026-12-17', items: [
+    'Spieldaten aus eurer Installation: neue Rezepte und deutsche Namen; ohne Spielordner gelten weiter die Daten von 1.0 (Einstellungen → Spieldaten).',
+    'Dedicated Server: die App holt den neuesten Spielstand selbst über die Server-API (Einstellungen → Dedicated Server).',
+    'Planer: Bänder und Rohre nur bis zur freigeschalteten Stufe; unter „Erweitert“ auch von Hand wählbar.'
+  ]},
   {v: '0.1.5', d: '2026-12-16', items: [
     'Karte: Rohstoff und Reinheit der Ressourcenknoten jetzt ohne Mod, aus einer festen Liste der Standardwelt (Filter und Suche inklusive); der Mod ergänzt sie nur noch.',
     'Anpassen: Design, Akzentfarbe, Schriftgröße und Dichte; Tabs ausblenden, ordnen, Start-Tab; Übersicht-Kacheln wählen und Waren als Kennzahl anheften (Einstellungen).',
