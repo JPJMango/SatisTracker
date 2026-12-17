@@ -256,6 +256,13 @@
     if (it.status === 'ok') it.data.forEach((d) => m.set(d.id, d.name));
     return m;
   }
+  // Maschinentypen im Verlauf: Klassenname (Build_…) → Anzeigename; ältere Einträge tragen schon den Namen
+  function typeName(k) {
+    if (!/^Build_/.test(k)) return k;
+    const w = dash.data('wiki'), W = w.status === 'ok' && Array.isArray(w.data) && w.data[0] ? w.data[0] : null;
+    const b = W && W.buildings.find((x) => x.id === k.replace('Build_', 'Desc_'));
+    return b ? b.name : k.replace(/^Build_|_C$/g, '');
+  }
   // Produktion je Ware; Rohstoffe ohne Herstellung zeigen den Verbrauch
   function itemSeries(rows, id) {
     const p = rows.map((h) => (h.items && h.items[id] ? h.items[id][0] : 0));
@@ -497,7 +504,7 @@
     const m = mk('div');
     m.append(mk('h3', null, 'Maschinen nach Typ'));
     const ba = A.builds || {}, bb = B.builds || {};
-    const types = [...new Set([...Object.keys(ba), ...Object.keys(bb)])].map((n) => ({n, a: ba[n] || 0, b: bb[n] || 0})).map((r) => ({...r, d: r.b - r.a}));
+    const types = [...new Set([...Object.keys(ba), ...Object.keys(bb)])].map((n) => ({n: typeName(n), a: ba[n] || 0, b: bb[n] || 0})).map((r) => ({...r, d: r.b - r.a}));
     if (!types.length) m.append(mk('p', 'note', 'Für diese Stände sind keine Maschinenzahlen gespeichert.'));
     else {
       const ch = types.filter((r) => r.d).sort((p, q) => Math.abs(q.d) - Math.abs(p.d) || p.n.localeCompare(q.n, 'de'));

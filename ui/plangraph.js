@@ -3,8 +3,6 @@
   if (!window.dash || !window.gwPU) return;
   const {planRows, fmt, pct, unitOf, mwTxt, mk, calm, colorMap, beltTxt, beltFor, GR, getSel, select, byItem} = window.gwPU;
 
-  const ABBR = {Smelter: 'SM', Foundry: 'FO', Constructor: 'CO', Assembler: 'AS', Manufacturer: 'MA', Refinery: 'RF', Blender: 'BL',
-    Packager: 'PK', 'Particle Accelerator': 'PA', Converter: 'CV', 'Quantum Encoder': 'QE'};
   const cutTo = (t, px, fs) => { const m = Math.max(4, Math.floor(px / (fs * 0.56))); return t.length > m ? t.slice(0, m - 1) + '…' : t; };
   const LG = 6;     // Abstand paralleler Leitungen
   const MAXL = 6;   // höchstens so viele Leitungen je Ware zeichnen
@@ -291,7 +289,7 @@
           const fill = Math.min(1, c / cmax);
           g.append('rect').attr('class', 'det').attr('x', mx(i) + 3).attr('y', n.machY + 3 + (C.MW - 6) * (1 - fill)).attr('width', C.MW - 6).attr('height', (C.MW - 6) * fill)
             .attr('rx', 2).style('fill', col(s.itemId)).style('opacity', 0.45);
-          g.append('text').attr('class', 'mab det').attr('x', cxOf(i)).attr('y', n.machY + C.MW / 2 + 3.5).attr('text-anchor', 'middle').text(ABBR[s.machine] || s.machine.slice(0, 2));
+          g.append('text').attr('class', 'mab det').attr('x', cxOf(i)).attr('y', n.machY + C.MW / 2 + 3.5).attr('text-anchor', 'middle').text(window.gwMach.abbr(s.machine) || s.machine.slice(0, 2));
           g.append('text').attr('class', 'mclk det').attr('x', cxOf(i)).attr('y', n.machY + C.MW + 11).attr('text-anchor', 'middle').text(fmt(Math.round(c * 100)) + '%');
           if (s.boost > 1) g.append('circle').attr('class', 'sloop det').attr('cx', mx(i) + C.MW - 1).attr('cy', n.machY + 1).attr('r', 3.6);
         }

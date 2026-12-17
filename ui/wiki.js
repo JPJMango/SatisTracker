@@ -394,7 +394,7 @@
     if (t === 'i') h.dataset.item = ent.id;
     head.append(h);
     const ext = mk('a', 'gw-wext', 'satisfactory.wiki.gg ↗');
-    ext.href = wikiUrl(ent.name);
+    ext.href = wikiUrl(ent.en || ent.name);   // das Wiki kennt nur englische Namen
     ext.target = '_blank';
     ext.rel = 'noopener noreferrer';
     ext.title = 'Seite im Satisfactory-Wiki öffnen';

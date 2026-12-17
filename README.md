@@ -31,6 +31,15 @@ plus `spielstand.json` (braucht `cargo build --release -p gw-core`). Angezeigt w
 ergeben Verlauf und Vergleich. Sie läuft ohne App im Browser;
 Live-Daten, Overlay, Icons und Updates gibt es dort nicht, die Oberfläche sagt das an den jeweiligen Stellen.
 
+## Spieldaten aus der eigenen Installation
+
+Die App liest Waren, Rezepte, Gebäude und Freischaltungen aus `CommunityResources\Docs\de.json` und `en-US.json` im Spielordner
+(Steam, Epic-Manifeste oder üblicher Epic-Ordner; sonst unter **Einstellungen → Spieldaten** von Hand wählen). Damit stehen neuere Rezepte
+und deutsche Namen zur Verfügung; das Ergebnis liegt zwischengespeichert in `gamedata-cache.json` im App-Datenordner und wird nach einem Spiel-Update neu erzeugt.
+Die Dateien gehören nicht zur App und kommen nicht ins Repo oder in den Installer. Ohne Spielordner gelten die eingebauten Daten von Version 1.0.
+Pläne, Plan-Codes und To-dos speichern Klassennamen (`Desc_…`, `Recipe_…`), nicht die Anzeigenamen. Links ins Wiki nutzen die englischen Namen.
+Die Browser-Version baut mit `--game-docs <Spielordner>` statt der eingebauten Daten die aus der Installation ein (die Seite dann nicht veröffentlichen).
+
 ## Live-Daten, Icons und Overlay
 
 - **Live:** Den Mod [Ficsit Remote Monitoring](https://docs.ficsit.app/ficsitremotemonitoring/latest/index.html)
