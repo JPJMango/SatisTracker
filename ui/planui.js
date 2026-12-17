@@ -283,8 +283,9 @@
   const GROUPS = [['recent', 'Zuletzt gewählt'], ['space', 'Weltraumlift-Teile'], ['ingot', 'Barren'], ['basic', 'Grundteile'],
     ['parts', 'Bauteile'], ['complex', 'Komplexe Teile'], ['fluid', 'Flüssigkeiten und Chemie'], ['pack', 'Verpackt'],
     ['gear', 'Munition und Ausrüstung'], ['end', 'Teilchenbeschleuniger, Konverter, Quantenkodierer'], ['other', 'Sonstiges']];
-  const MGROUP = {Smelter: 'ingot', Foundry: 'ingot', Constructor: 'basic', Assembler: 'parts', Manufacturer: 'complex', Refinery: 'fluid',
-    Blender: 'fluid', Packager: 'pack', 'Particle Accelerator': 'end', Converter: 'end', 'Quantum Encoder': 'end'};
+  // Waren, die nicht in die Maschinengruppen gehören (nach Klassenname, sprachunabhängig)
+  const GEAR = /^Desc_(Rebar|NobeliskExplosive|NobeliskGas|NobeliskNuke|NobeliskShatter|NobeliskCluster|Cartridge|PortableMiner|Filter)/i;
+  const PACKED = /^Desc_(Fuel_C|PackagedWater|PackagedOil|PackagedBiofuel|PackagedAlumina|PackagedSulfuricAcid|PackagedNitricAcid|PackagedNitrogenGas|PackagedOilResidue|PackagedRocketFuel|PackagedIonizedFuel|PackagedTurboFuel|TurboFuel_C|RocketFuel_C|IonizedFuel_C|LiquidBiofuel)/;
   const RECENT = 'gw-plan-recent-v1';
   const getRecent = () => {
     try { const a = JSON.parse(localStorage.getItem(RECENT) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
@@ -302,7 +303,8 @@
     if (hit && hit.items === it.data) return hit;
     const by = new Map();
     rc.data.forEach((r) => {
-      if (r.name.startsWith('Unpackage')) return;
+      window.gwMach.learn(r.machine, r.machineId);
+      if (/^Recipe_Unpackage/.test(r.id)) return;
       const m = parse(r.outs)[0][0];
       if (!by.has(m)) by.set(m, []);
       by.get(m).push(r);
@@ -310,9 +312,9 @@
     const list = it.data.filter((i) => i.producible && !i.raw && by.has(i.id)).map((i) => {
       const rs = by.get(i.id);
       const std = rs.find((r) => r.std) || rs[0];
-      let g = MGROUP[std.machine] || 'other';
+      let g = window.gwMach.group(std.machineId || std.machine) || 'other';
       if (i.id.startsWith('Desc_SpaceElevatorPart')) g = 'space';
-      else if (/Rebar|Nobelisk|Ammo|Portable Miner|Filter/.test(i.name)) g = 'gear';
+      else if (GEAR.test(i.id)) g = 'gear';
       return {id: i.id, name: i.name, g, machine: std.machine, locked: !rs.some((r) => r.unlocked)};
     }).sort((a, b) => a.name.localeCompare(b.name));
     const v = {items: it.data, list, byId: new Map(list.map((x) => [x.id, x]))};
@@ -644,7 +646,7 @@
   });
 
   // ---------- Andere Endprodukte aus denselben Eingängen ----------
-  const SKIP = /Rebar|Nobelisk|Ammo|Portable Miner|Filter|^Packaged /;
+  const skipItem = (i) => GEAR.test(i.id) || PACKED.test(i.id);
   dash.calc('plansugg', {
     inputs: ['recipes', 'items'],
     title: 'Andere Endprodukte',
@@ -654,10 +656,10 @@
       if (p.planMode !== 'input' || !(p.planInputs || []).length) return [];
       const sup = new Set((p.planInputs || []).map((s) => String(s).split('=')[0]).concat((p.planMore || []).map((s) => String(s).split('=')[0])));
       const has = new Set();
-      recipes.forEach((r) => { if (!r.name.startsWith('Unpackage')) has.add(parse(r.outs)[0][0]); });
+      recipes.forEach((r) => { if (!/^Recipe_Unpackage/.test(r.id)) has.add(parse(r.outs)[0][0]); });
       const out = [];
       items.forEach((i) => {
-        if (i.raw || !i.producible || sup.has(i.id) || !has.has(i.id) || SKIP.test(i.name)) return;
+        if (i.raw || !i.producible || sup.has(i.id) || !has.has(i.id) || skipItem(i)) return;
         const rows = window.gwPlan(recipes, items, Object.assign({}, p, {planItem: i.id}));
         const t = rows.find((r) => r.kind === 'total');
         if (!t || !t.limitBy || !(t.rate > 0)) return;
@@ -794,7 +796,7 @@
     const liq = (id) => !!(IT.get(id) || {}).liquid;
     const ideas = [];
     rc.data.forEach((r) => {
-      if (r.name.startsWith('Unpackage')) return;
+      if (/^Recipe_Unpackage/.test(r.id)) return;
       const ins = parse(r.ins), outs = parse(r.outs);
       const me = ins.find((x) => x[0] === itemId);
       if (!me || outs[0][0] === itemId) return;

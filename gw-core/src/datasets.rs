@@ -58,6 +58,14 @@ pub fn match_nodes(nodes: &[crate::world::NodeObj]) -> Vec<Option<(String, u8, f
 
 pub struct Game {
     v: Value,
+    /// Woher die Spieldaten stammen: {"kind": "builtin" | "docs", "lang", "dir", "cached"}
+    pub source: Value,
+    wiki_cache: std::sync::OnceLock<Value>,
+}
+
+fn builtin() -> &'static Value {
+    static B: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    B.get_or_init(|| serde_json::from_str(GAME_DATA).expect("Spieldaten"))
 }
 
 fn empty() -> &'static Map<String, Value> {
@@ -67,7 +75,56 @@ fn empty() -> &'static Map<String, Value> {
 
 impl Game {
     pub fn load() -> Game {
-        Game { v: serde_json::from_str(GAME_DATA).expect("Spieldaten") }
+        Game { v: builtin().clone(), source: json!({"kind": "builtin", "version": "1.0"}), wiki_cache: Default::default() }
+    }
+    /// Spieldaten aus der Installation (`<dir>/CommunityResources/Docs`), zwischengespeichert in `cache_dir`.
+    /// Ohne brauchbare Docs gelten die eingebauten Daten 1.0; `source["error"]` nennt dann den Grund (falls ein Ordner gesetzt war).
+    pub fn load_with(game_dir: Option<&std::path::Path>, cache_dir: Option<&std::path::Path>) -> Game {
+        let Some(gd) = game_dir else { return Game::load() };
+        let dir = crate::gamedocs::docs_dir(gd);
+        let Some(lang) = crate::gamedocs::pick_lang(&dir) else {
+            let mut g = Game::load();
+            g.source["error"] = json!("Keine Docs-Dateien im Spielordner");
+            g.source["dir"] = json!(gd.to_string_lossy());
+            return g;
+        };
+        let key = crate::gamedocs::cache_key(&dir, lang);
+        let cache_file = cache_dir.map(|c| c.join("gamedata-cache.json"));
+        if let Some(f) = &cache_file {
+            if let Ok(b) = std::fs::read(f) {
+                if let Ok(mut c) = serde_json::from_slice::<Value>(&b) {
+                    if c["key"].as_str() == Some(key.as_str()) && c["data"].is_object() {
+                        let data = c["data"].take();
+                        return Game { v: data, source: json!({"kind": "docs", "lang": lang, "dir": gd.to_string_lossy(), "cached": true}), wiki_cache: Default::default() };
+                    }
+                }
+            }
+        }
+        match crate::gamedocs::load_dir(&dir, builtin()) {
+            Ok((data, lang)) => {
+                if let Some(f) = &cache_file {
+                    if let Some(p) = f.parent() {
+                        let _ = std::fs::create_dir_all(p);
+                    }
+                    let tmp = f.with_extension("json.tmp");
+                    if let Ok(b) = serde_json::to_vec(&json!({"key": key, "data": data})) {
+                        if std::fs::write(&tmp, b).is_ok() {
+                            let _ = std::fs::rename(&tmp, f);
+                        }
+                    }
+                }
+                Game { v: data, source: json!({"kind": "docs", "lang": lang, "dir": gd.to_string_lossy(), "cached": false}), wiki_cache: Default::default() }
+            }
+            Err(e) => {
+                let mut g = Game::load();
+                g.source["error"] = json!(e);
+                g.source["dir"] = json!(gd.to_string_lossy());
+                g
+            }
+        }
+    }
+    pub fn raw(&self) -> &Value {
+        &self.v
     }
     fn tab(&self, k: &str) -> &Map<String, Value> {
         self.v.get(k).and_then(|x| x.as_object()).unwrap_or_else(|| empty())
@@ -146,6 +203,14 @@ fn gwnum(v: f64) -> String {
     let t = format!("{:.2}", rn(v, 2));
     let t = t.trim_end_matches('0').trim_end_matches('.');
     t.replace('.', ",")
+}
+fn rk_unpackage(k: &str) -> bool {
+    k.starts_with("Recipe_Unpackage")
+}
+/// Englischer Name (für Wiki-Links); ohne `nameEn` gilt der Anzeigename
+fn en_of(v: &Value) -> String {
+    let e = s(&v["nameEn"]);
+    if e.is_empty() { s(&v["name"]).to_string() } else { e.to_string() }
 }
 fn rec_name(r: &Value) -> String {
     s(&r["name"]).replace("Alternate: ", "Alt: ")
@@ -791,7 +856,7 @@ pub fn build(w: &World, g: &Game) -> Built {
     let mut machines = vec![];
     // gleiche Reihenfolge wie `seeds`, deshalb passt der Index für die Insel-Nummer
     for (idx, b) in bl.iter().filter(|b| matches!(mcat(&b.c), Some("prod" | "extract" | "power"))).enumerate() {
-        let mut v = json!({"x": m(b.x), "y": m(b.y), "k": mcat(&b.c), "b": g.bname(&b.c), "c": rn(b.clock, 3), "p": rn(b.prod, 2), "i": seed_island[idx]});
+        let mut v = json!({"x": m(b.x), "y": m(b.y), "k": mcat(&b.c), "b": g.bname(&b.c), "t": b.c, "c": rn(b.clock, 3), "p": rn(b.prod, 2), "i": seed_island[idx]});
         if let Some(r) = &b.recipe {
             v["r"] = json!(r);
         }
@@ -985,7 +1050,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         .collect();
     let mut std_for: HashMap<String, String> = HashMap::new();
     for (k, r) in &machine_recipes {
-        if r["alternate"].as_bool() == Some(true) || s(&r["name"]).starts_with("Unpackage") || s(&r["producedIn"][0]) == "Desc_Converter_C" {
+        if r["alternate"].as_bool() == Some(true) || rk_unpackage(k) || s(&r["producedIn"][0]) == "Desc_Converter_C" {
             continue;
         }
         let it = s(&r["products"][0]["item"]).to_string();
@@ -1277,8 +1342,7 @@ fn num_after(text: &str, key: &str) -> Option<f64> {
 
 /// Waren, Rezepte, Gebäude, Freischaltungen und Kosten für das Wiki. Einmal berechnet, dann zwischengespeichert.
 pub fn wiki(g: &Game) -> Value {
-    static W: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    W.get_or_init(|| wiki_build(g)).clone()
+    g.wiki_cache.get_or_init(|| wiki_build(g)).clone()
 }
 
 fn wiki_build(g: &Game) -> Value {
@@ -1344,11 +1408,11 @@ fn wiki_build(g: &Game) -> Value {
     // Gebäude: alles, was man in der Liste sucht; Fundamente, Wände und Deko bleiben draußen
     let gens = g.generators();
     let miners = g.tab("miners");
-    let kind = |k: &str, name: &str| -> &'static str {
+    let kind = |k: &str, _name: &str| -> &'static str {
         let has = |xs: &[&str]| xs.iter().any(|x| k.contains(x));
         if machines.contains(k) {
             "machine"
-        } else if gens.contains_key(k) || name.contains("Generator") || k.contains("PowerStorage") {
+        } else if gens.contains_key(k) || k.contains("Generator") || k.contains("PowerStorage") {
             "power"
         } else if miners.contains_key(k) || has(&["WaterPump", "FrackingSmasher", "FrackingExtractor"]) {
             "extract"
@@ -1381,7 +1445,7 @@ fn wiki_build(g: &Game) -> Value {
         if let Some(n) = num_after(desc, "Head Lift:") {
             vals.push(json!(["Förderhöhe", format!("{} m", gwnum(n))]));
         }
-        let mut v = json!({"id": k, "name": name, "k": kd, "mw": num(&md["powerConsumption"]), "exp": num(&md["powerConsumptionExponent"]),
+        let mut v = json!({"id": k, "name": name, "en": en_of(b), "k": kd, "mw": num(&md["powerConsumption"]), "exp": num(&md["powerConsumptionExponent"]),
             "cost": cost.get(k).cloned().unwrap_or_default()});
         if !vals.is_empty() {
             v["vals"] = Value::Array(vals);
@@ -1407,7 +1471,7 @@ fn wiki_build(g: &Game) -> Value {
     let world: HashMap<&str, f64> = WORLD_LIMITS.iter().copied().collect();
     let it: Vec<Value> = items.iter().map(|(k, i)| {
         let liq = i["liquid"].as_bool().unwrap_or(false);
-        let mut v = json!({"id": k, "name": s(&i["name"]), "stack": i["stackSize"].clone(), "sink": if liq { 0 } else { i["sinkPoints"].as_i64().unwrap_or(0) },
+        let mut v = json!({"id": k, "name": s(&i["name"]), "en": en_of(i), "stack": i["stackSize"].clone(), "sink": if liq { 0 } else { i["sinkPoints"].as_i64().unwrap_or(0) },
             "mj": num(&i["energyValue"]), "rad": num(&i["radioactiveDecay"]) > 0.0, "liquid": liq, "raw": res.contains_key(k)});
         if let Some(w_) = world.get(k.as_str()) {
             v["world"] = json!(w_);

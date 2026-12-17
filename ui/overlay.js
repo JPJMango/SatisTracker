@@ -112,7 +112,7 @@
     rcp.items = d.items;
     rcp.ver++;
     const mains = new Set();
-    d.recipes.forEach((r) => { if (!String(r.name).startsWith('Unpackage') && r.outs && r.outs[0]) mains.add(r.outs[0][0]); });
+    d.recipes.forEach((r) => { if (!/^Recipe_Unpackage/.test(r.id) && r.outs && r.outs[0]) mains.add(r.outs[0][0]); });
     rcp.list = d.items.filter((i) => i.producible && !i.raw && mains.has(i.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
     rcp.byId = new Map(rcp.list.map((i) => [i.id, i]));
   }

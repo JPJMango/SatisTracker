@@ -1,5 +1,6 @@
 //! SatisTracker-Kern: Spielstand lesen und Datensätze für das Dashboard aufbereiten.
 pub mod datasets;
+pub mod gamedocs;
 pub mod props;
 pub mod reader;
 pub mod save;
@@ -21,6 +22,7 @@ pub fn analyze(bytes: &[u8], game: &datasets::Game) -> Result<Value, reader::Rea
             "saveVersion": h.save_version, "buildVersion": h.build_version, "modded": h.modded,
             "objects": save.objects.len(), "parseMs": t1.as_millis() as u64, "totalMs": t0.elapsed().as_millis() as u64
         },
+        "game": game.source,
         "datasets": built.datasets
     }))
 }
@@ -46,7 +48,8 @@ pub fn snapshot(v: &Value) -> Value {
     }
     let mut builds = serde_json::Map::new();
     for m in v["datasets"]["machines"].as_array().into_iter().flatten() {
-        if let Some(n) = m["b"].as_str() {
+        // Klassenname als Schlüssel (sprachunabhängig); ältere Verläufe haben den Namen
+        if let Some(n) = m["t"].as_str().or_else(|| m["b"].as_str()) {
             let e = builds.entry(n.to_string()).or_insert(serde_json::json!(0));
             *e = serde_json::json!(e.as_i64().unwrap_or(0) + 1);
         }
