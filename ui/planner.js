@@ -6,6 +6,20 @@
     Desc_Water_C: [120, 'Wasserpumpe'], Desc_LiquidOil_C: [120, 'Ölpumpe (normaler Knoten)'],
     Desc_NitrogenGas_C: [0, 'Ressourcenbrunnen'], Desc_SAM_C: [120, 'Miner Mk.2 (normaler Knoten)']
   };
+  // Maschinen nach Klassenname (Kürzel für Grafiken, Gruppe in der Warenliste). Namen kommen in der Sprache der Spieldaten,
+  // deshalb merkt sich gwMach.learn(Name, Klasse) die Zuordnung und alles Weitere läuft über die Klasse.
+  const MD = {Desc_SmelterMk1_C: ['SM', 'ingot'], Desc_FoundryMk1_C: ['FO', 'ingot'], Desc_ConstructorMk1_C: ['CO', 'basic'], Desc_AssemblerMk1_C: ['AS', 'parts'],
+    Desc_ManufacturerMk1_C: ['MA', 'complex'], Desc_OilRefinery_C: ['RF', 'fluid'], Desc_Blender_C: ['BL', 'fluid'], Desc_Packager_C: ['PK', 'pack'],
+    Desc_HadronCollider_C: ['PA', 'end'], Desc_Converter_C: ['CV', 'end'], Desc_QuantumEncoder_C: ['QE', 'end']};
+  const byName = new Map(), byId = new Map();
+  window.gwMach = {
+    MD,
+    learn: (name, id) => { if (name && id) { byName.set(name, id); byId.set(id, name); } },
+    idOf: (x) => (MD[x] ? x : byName.get(x)),
+    nameOf: (id) => byId.get(id) || id,
+    abbr: (x) => (MD[window.gwMach.idOf(x)] || [])[0],
+    group: (x) => (MD[window.gwMach.idOf(x)] || [])[1]
+  };
   const parse = (v) => (typeof v === 'string' ? JSON.parse(v) : v || []);
 
   const beltFor = (rate, liquid) => {
@@ -67,7 +81,8 @@
     if (CACHE.has(recipes)) return CACHE.get(recipes);
     const byMain = new Map();
     recipes.map((r) => Object.assign({}, r, {ins: parse(r.ins), outs: parse(r.outs)})).forEach((r) => {
-      if (r.name.startsWith('Unpackage')) return;
+      window.gwMach.learn(r.machine, r.machineId);
+      if (/^Recipe_Unpackage/.test(r.id)) return;
       const m = r.outs[0][0];
       if (!byMain.has(m)) byMain.set(m, []);
       byMain.get(m).push(r);

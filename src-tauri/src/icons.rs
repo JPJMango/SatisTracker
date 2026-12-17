@@ -43,9 +43,30 @@ fn steam_libraries(steam: &Path) -> Vec<PathBuf> {
     v
 }
 
-/// Mögliche Icons-Ordner des Mods in üblichen Installationen
-pub fn candidates() -> Vec<PathBuf> {
-    let mut games: Vec<PathBuf> = vec![];
+/// Epic-Manifeste: `InstallLocation` des Eintrags „Satisfactory“
+fn epic_games() -> Vec<PathBuf> {
+    let mut out = vec![];
+    let base = std::env::var("ProgramData").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("C:\\ProgramData"));
+    let dir = base.join("Epic").join("EpicGamesLauncher").join("Data").join("Manifests");
+    let Ok(rd) = std::fs::read_dir(dir) else { return out };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.extension().map(|x| x.eq_ignore_ascii_case("item")).unwrap_or(false) {
+            let Some(v) = std::fs::read(&p).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { continue };
+            let is_sf = |k: &str| v[k].as_str().map(|s| s.starts_with("Satisfactory")).unwrap_or(false);
+            if is_sf("DisplayName") || is_sf("AppName") || is_sf("CatalogNamespace") {
+                if let Some(l) = v["InstallLocation"].as_str().filter(|l| !l.is_empty()) {
+                    out.push(PathBuf::from(l));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Übliche Spielordner (Steam-Bibliotheken, Epic-Manifeste und -Standardorte), nur vorhandene
+pub fn game_dirs() -> Vec<PathBuf> {
+    let mut games: Vec<PathBuf> = epic_games();
     let mut steams: Vec<PathBuf> = vec![];
     for var in ["ProgramFiles(x86)", "ProgramFiles"] {
         if let Ok(pf) = std::env::var(var) {
@@ -53,6 +74,11 @@ pub fn candidates() -> Vec<PathBuf> {
             games.push(PathBuf::from(&pf).join("Epic Games").join("Satisfactory"));
             games.push(PathBuf::from(&pf).join("Epic Games").join("SatisfactoryExperimental"));
         }
+    }
+    // manche Epic-Installationen liegen im Benutzerordner
+    if let Ok(up) = std::env::var("USERPROFILE") {
+        games.push(PathBuf::from(&up).join("Epic Games").join("Satisfactory"));
+        games.push(PathBuf::from(&up).join("Epic Games").join("SatisfactoryExperimental"));
     }
     for d in ['C', 'D', 'E', 'F', 'G'] {
         steams.push(PathBuf::from(format!("{d}:\\SteamLibrary")));
@@ -70,7 +96,13 @@ pub fn candidates() -> Vec<PathBuf> {
         }
     }
     let mut seen = std::collections::HashSet::new();
-    games.into_iter().map(|g| mod_icons(&g)).filter(|p| p.is_dir() && seen.insert(p.clone())).collect()
+    games.into_iter().filter(|p| p.is_dir() && seen.insert(p.clone())).collect()
+}
+
+/// Mögliche Icons-Ordner des Mods in üblichen Installationen
+pub fn candidates() -> Vec<PathBuf> {
+    let mut seen = std::collections::HashSet::new();
+    game_dirs().into_iter().map(|g| mod_icons(&g)).filter(|p| p.is_dir() && seen.insert(p.clone())).collect()
 }
 
 fn scan(dir: &Path, depth: u32, out: &mut HashMap<String, PathBuf>) {

@@ -24,9 +24,7 @@
 
   const BELTS = [[60, 'Mk.1'], [120, 'Mk.2'], [270, 'Mk.3'], [480, 'Mk.4'], [780, 'Mk.5'], [1200, 'Mk.6']];
   const PIPES = [[300, 'Mk.1'], [600, 'Mk.2']];
-  const MACH = {Smelter: 'Desc_SmelterMk1_C', Foundry: 'Desc_FoundryMk1_C', Constructor: 'Desc_ConstructorMk1_C', Assembler: 'Desc_AssemblerMk1_C',
-    Manufacturer: 'Desc_ManufacturerMk1_C', Refinery: 'Desc_OilRefinery_C', Blender: 'Desc_Blender_C', Packager: 'Desc_Packager_C',
-    'Particle Accelerator': 'Desc_HadronCollider_C', Converter: 'Desc_Converter_C', 'Quantum Encoder': 'Desc_QuantumEncoder_C'};
+  const MACH = new Proxy({}, {get: (o, n) => window.gwMach.idOf(n)});
 
   // Leitungen einer Verbindung nach Stufe gruppieren: [{name, n, util, rate}]
   const lineGroups = (lines, liquid, rate) => {
@@ -52,12 +50,10 @@
   // Platzhalter-Baustein für Waren und Maschinen (später durch eigene Symbole ersetzbar): Badge mit Kürzel, Farbe stabil aus der Kennung.
   // Gibt es Spiel-Icons (optional), setzt gwDecorate sie darüber.
   let colOf = () => '';
-  const MABBR = {Smelter: 'SM', Foundry: 'FO', Constructor: 'CO', Assembler: 'AS', Manufacturer: 'MA', Refinery: 'RF', Blender: 'BL',
-    Packager: 'PK', 'Particle Accelerator': 'PA', Converter: 'CV', 'Quantum Encoder': 'QE'};
   const hueOf = (id) => { let h = 7; String(id || '?').split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
   const abbr = (name, kind) => {
     const n = String(name || '?').trim();
-    if (kind === 'mach' && MABBR[n]) return MABBR[n];
+    if (kind === 'mach' && window.gwMach.abbr(n)) return window.gwMach.abbr(n);
     const w = n.split(/[\s-]+/).filter(Boolean);
     return (w.length > 1 ? w[0][0] + w[1][0] : n.slice(0, 2)).replace(/^./, (c) => c.toUpperCase());
   };
@@ -484,10 +480,10 @@
   // Spiel-Icon im SVG, sonst Platzhalter mit Anfangsbuchstabe
   const svgIcon = (g, id, name, x, y, size) => {
     const ph = sv('g', {class: 'gw-pv-sph'});
-    const mach = Object.keys(MACH).some((k) => MACH[k] === id);
+    const mach = !!(id && window.gwMach.MD[id]);
     const c = sv('rect', {x, y, width: size, height: size, rx: mach ? size / 6 : size / 2.6});
     c.style.setProperty('--pv-h', hueOf(id || name));
-    const nm = mach ? Object.keys(MACH).find((k) => MACH[k] === id) : name;
+    const nm = mach ? window.gwMach.nameOf(id) : name;
     const sym = id && window.gwSym && gwSym.has(id) ? gwSym.el(id) : null;
     if (sym) {
       const pad = size * 0.14;

@@ -20,6 +20,8 @@ pip install playwright && python3 -m playwright install chromium
 
 Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 
+Die Skripte erwarten die eingebauten Spieldaten (englische Namen): `ui/dev-data.json` ohne `GW_GAME_DIR` erzeugen. Mit `GW_GAME_DIR=<Spielordner>` nimmt `gwdump` die Daten der Installation (deutsche Namen); dafür taugt nur `tabs_audit.py`.
+
 ## Skripte
 
 | Skript | prüft |
