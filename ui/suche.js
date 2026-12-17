@@ -88,6 +88,7 @@
     const desk = !web();
     [['overlay', 'Overlay im Spiel', 'overlay-einst', 'kacheln deckkraft schrift', true],
       ['icons', 'Spiel-Icons', 'icons-einst', 'bilder ordner', true],
+      ['server', 'Dedicated Server', 'server-einst', 'spielstand holen api token zertifikat adresse port automatisch', true],
       ['updates', 'Updates', 'updates', 'aktualisieren version suchen installieren', true],
       ['anpassen', 'Anpassen', 'anpassen', 'personalisieren design aussehen farbe navigation uebersicht', false],
       ['pe-look', 'Design hell, dunkel, System', 'gw-pe-theme', 'thema dunkelmodus hellmodus darstellung anpassen', false],

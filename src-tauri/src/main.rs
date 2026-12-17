@@ -4,6 +4,7 @@
 // Die Oberfläche (ui/) zeichnet Dashboard, Karte und Planer.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod dedicated;
 mod frm;
 mod icons;
 mod overlay;
@@ -92,9 +93,11 @@ fn scan(dir: &Path, depth: u32, out: &mut Vec<SaveInfo>) {
 }
 
 #[tauri::command]
-fn list_saves(extra: Option<Vec<String>>) -> Vec<SaveInfo> {
+fn list_saves(app: AppHandle, extra: Option<Vec<String>>) -> Vec<SaveInfo> {
     let mut out = vec![];
     let mut roots = default_roots();
+    // vom Dedicated Server geladene Stände
+    roots.extend(dedicated::download_root(&app));
     for x in extra.unwrap_or_default() {
         roots.push(PathBuf::from(x));
     }
@@ -140,6 +143,11 @@ struct SaveChanged {
 fn watch_save(app: AppHandle, state: State<WatchState>, path: String) -> Result<(), String> {
     let p = PathBuf::from(&path);
     let folder = p.parent().ok_or("kein Ordner")?.to_path_buf();
+    // Stände vom Dedicated Server meldet dessen Abfrage selbst; ein zweiter Wächter würde doppelt laden
+    if dedicated::is_download_dir(&app, &folder) {
+        *state.watcher.lock().unwrap() = None;
+        return Ok(());
+    }
     let session = save_info(&p).map(|s| s.session).unwrap_or_default();
     let (tx, rx) = mpsc::channel::<PathBuf>();
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
@@ -277,6 +285,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState { watcher: Mutex::new(None) })
         .manage(frm::FrmState { base: Mutex::new(None) })
+        .manage(dedicated::DedState::default())
         .manage(icons::IconState::default())
         .manage(overlay::OverlayState::default())
         .register_asynchronous_uri_scheme_protocol("gwicon", icons::protocol)
@@ -286,6 +295,7 @@ fn main() {
                 let _ = game();
             });
             let h = app.handle().clone();
+            dedicated::start(&h);
             overlay::restore(&h);
             overlay::register_shortcuts(&h);
             Ok(())
@@ -309,6 +319,12 @@ fn main() {
             history,
             app_info,
             frm::frm_get,
+            dedicated::ded_get,
+            dedicated::ded_set,
+            dedicated::ded_probe,
+            dedicated::ded_trust,
+            dedicated::ded_test,
+            dedicated::ded_check_now,
             icons::icons_set,
             overlay::overlay_show,
             overlay::overlay_status,

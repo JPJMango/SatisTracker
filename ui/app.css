@@ -392,8 +392,12 @@ img.gw-ico.big{width:36px;height:36px;margin:0}
 .gw-settings > div{display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
 .gw-settings > div + div{border-top:1px solid var(--color-border-line);padding-top:var(--cds-gap-lg)}
 .gw-settings h3{margin:0}
-.gw-settings [data-draw=ovset],.gw-settings [data-draw=iconset],.gw-settings [data-draw=updset]{display:flex;flex-direction:column;align-items:flex-start;gap:var(--cds-gap-sm)}
+.gw-settings [data-draw=ovset],.gw-settings [data-draw=iconset],.gw-settings [data-draw=dedset],.gw-settings [data-draw=updset]{display:flex;flex-direction:column;align-items:flex-start;gap:var(--cds-gap-sm)}
 .gw-settings [data-draw] > .note,.gw-settings [data-draw] > p{margin:0}
+.gw-dedfp{display:flex;flex-direction:column;gap:var(--cds-gap-sm);align-items:flex-start}
+.gw-dedfp[hidden]{display:none}
+.gw-dedfpcode{font-size:var(--cds-font-size-caption);word-break:break-all;user-select:all}
+input.gw-dedport{width:84px}
 .gw-settings input[type=range]{vertical-align:middle;width:140px}
 .gw .gw-updbtn,.gw-updbtn{border-color:var(--color-ok);color:var(--color-ok);font-weight:var(--cds-font-weight-medium)}
 /* Kopfzeile bleibt einzeilig: Spielstand-Auswahl und Hinweise werden schmaler statt umzubrechen */
