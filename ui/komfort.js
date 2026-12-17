@@ -82,6 +82,7 @@
       ['Alt+R', 'Rechner und To-dos ein- und ausblenden'], ['Alt+T', 'neue Aufgabe eintippen'],
       ['Alt+1 … Alt+9', 'Tab der Navigation öffnen (von oben nach unten gezählt)'],
       ['Strg+Tab / Strg+Umschalt+Tab', 'nächster und vorheriger Tab'],
+      ['Rechtsklick / Umschalt+F10 auf einem Tab', 'Geteilte Ansicht: Seite rechts daneben öffnen (Tab auch an den rechten Rand ziehen)'],
       ['Strg+Plus / Strg+Minus / Strg+0', 'Schrift und Oberfläche größer, kleiner, normal (auch Strg+Mausrad)'],
       ['Strg+Umschalt+O', 'Overlay ein- und ausblenden, auch im Spiel'], ['Strg+Umschalt+M', 'Overlay bedienen oder Klicks ans Spiel'],
       ['Enter im Rechner', 'rechnen und in den Verlauf schreiben'], ['Esc im Rechner', 'Eingabe leeren, nochmal: Seitenleiste zu'],

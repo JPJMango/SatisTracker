@@ -35,6 +35,7 @@ Die Skripte erwarten die eingebauten Spieldaten (englische Namen): `ui/dev-data.
 | `plaene.py` | Planer: Pläne speichern, umbenennen, kopieren, löschen, öffnen; Plan-Code, Link, Export/Import, Text, kaputte Eingaben, gesperrte Rezepte |
 | `knoten.py [light\|dark] [Breite]` | Ressourcenknoten: Panel mit Zählung, Reinheit- und Rohstoff-Filter, „nur freie“, Klick-Details, Brunnen-Gruppe, Suche nach dem nächsten freien Knoten; einmal ohne und einmal mit dem nachgebauten FRM-Server (startet ihn selbst auf Port 8081); Bilder `k_*.png` |
 | `anpassen.py [Breite]` | Anpassen in den Einstellungen: Design, Akzentfarbe (Kontrastschrift), Schriftgröße, Dichte, Karte scharf bei 130 %; Tabs ausblenden und ordnen (Ziehen und Tastatur), Start-Tab, Suche findet ausgeblendete Tabs; Übersicht-Kacheln, angeheftete Kennzahl; Zurücksetzen je Bereich, Neuladen, kaputter Speicher; Bilder `p*.png` |
+| `split.py` | Geteilte Ansicht: Öffnen per Kontextmenü (Maus, Umschalt+F10) und Ziehen, Trenner mit Maus und Tastatur, Mindestbreite, ✕, Speichern über Neuladen, kaputter Speicher, Tausch, Wiki-Sprung aus dem Planer, schmales Fenster, Karte + Planer; Bilder `s*.png` |
 | `wikilinks.py` | Waren- und Rezeptnamen in Vorschlägen führen ins Wiki |
 | `planrezepte.py` | Planer: Rezeptwahl mit Wirkung je Rezept, automatisch wählen, Standard, gesperrte Alternativen, „im Planer“ aus dem Tab Alternativrezepte |
 | `bandstufe.py` | Planer: höchste Band-/Rohrstufe (freigeschaltet laut Datensatz `transport` oder von Hand), keine Leitung über der Stufe, Auswahl, Zusammenfassung, Zurücksetzen |
