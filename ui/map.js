@@ -985,7 +985,21 @@
       st.canvas.addEventListener('pointercancel', end);
     }
     if ('ResizeObserver' in window) {
-      st.ro = new ResizeObserver(() => { if (el.clientWidth && st.P && size(el, st)) { st.t = st.t || d3.zoomIdentity; request(st); } });
+      // Größe geändert (Fenster, geteilte Ansicht, Trenner): unbewegte Karte neu einpassen, sonst Bildmitte und Maßstab beibehalten
+      st.ro = new ResizeObserver(() => {
+        if (!el.clientWidth || !st.P) return;
+        const had = st.W ? view(st) : null, W0 = st.W, H0 = st.H;
+        if (!size(el, st)) return;
+        st.t = st.t || d3.zoomIdentity;
+        if (had && !st.moved) st.fit(null, null, true);
+        else if (had) {
+          const cx = (W0 / 2 - had.ax) / had.ppm, cy = (H0 / 2 - had.ay) / had.ppm;
+          const k = Math.min(120, Math.max(0.8, had.ppm / st.s)), ppm = st.s * k;
+          const t = d3.zoomIdentity.translate(st.W / 2 - ppm * cx - k * (st.ox - X0 * st.s), st.H / 2 - ppm * cy - k * (st.oy - Y0 * st.s)).scale(k);
+          d3.select(st.canvas).call(st.zoom.transform, t);
+        }
+        request(st);
+      });
       st.ro.observe(el);
     }
     return st;
