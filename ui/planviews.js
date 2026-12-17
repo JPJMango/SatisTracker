@@ -22,13 +22,11 @@
     else if (okView(old)) view = old;
   })();
 
-  const BELTS = [[60, 'Mk.1'], [120, 'Mk.2'], [270, 'Mk.3'], [480, 'Mk.4'], [780, 'Mk.5'], [1200, 'Mk.6']];
-  const PIPES = [[300, 'Mk.1'], [600, 'Mk.2']];
   const MACH = new Proxy({}, {get: (o, n) => window.gwMach.idOf(n)});
 
   // Leitungen einer Verbindung nach Stufe gruppieren: [{name, n, util, rate}]
   const lineGroups = (lines, liquid, rate) => {
-    const list = liquid ? PIPES : BELTS;
+    const list = window.gwBeltTiers.list(liquid);
     const ls = lines && lines.length ? lines : [{rate: rate || 0}];
     const by = new Map();
     ls.forEach((l) => {

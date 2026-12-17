@@ -1,7 +1,30 @@
 // Produktionsplaner: Rechenweg (gwPlan). Die Oberfläche steht in planui.js.
 (function () {
-  const BELTS = [[60, 'Mk.1'], [120, 'Mk.2'], [270, 'Mk.3'], [480, 'Mk.4'], [780, 'Mk.5'], [1200, 'Mk.6']];
-  const PIPES = [[300, 'Mk.1'], [600, 'Mk.2']];
+  const ALL_BELTS = [[60, 'Mk.1'], [120, 'Mk.2'], [270, 'Mk.3'], [480, 'Mk.4'], [780, 'Mk.5'], [1200, 'Mk.6']];
+  const ALL_PIPES = [[300, 'Mk.1'], [600, 'Mk.2']];
+  // Höchste nutzbare Stufe: von Hand gewählt (planBelt/planPipe 1…n) oder freigeschaltet laut Spielstand (Datensatz transport).
+  let BELTS = ALL_BELTS, PIPES = ALL_PIPES;
+  const capTier = (want, have, n) => {
+    const w = Number(want);
+    if (w >= 1 && w <= n) return Math.round(w);
+    const h = Number(have);
+    return h >= 1 && h <= n ? Math.round(h) : n;
+  };
+  const transportOf = () => {
+    const d = window.dash && window.dash.data ? window.dash.data('transport') : null;
+    return d && d.status === 'ok' && d.data && !Array.isArray(d.data) ? d.data : {};
+  };
+  const setTiers = (p) => {
+    const tr = transportOf();
+    BELTS = ALL_BELTS.slice(0, capTier(p.planBelt, tr.belt, ALL_BELTS.length));
+    PIPES = ALL_PIPES.slice(0, capTier(p.planPipe, tr.pipe, ALL_PIPES.length));
+  };
+  window.gwBeltTiers = {
+    all: (liquid) => (liquid ? ALL_PIPES : ALL_BELTS),
+    list: (liquid) => (liquid ? PIPES : BELTS),
+    unlocked: () => { const tr = transportOf(); return {belt: Number(tr.belt) || 0, pipe: Number(tr.pipe) || 0}; },
+    set: setTiers
+  };
   const EXTRACT = {
     Desc_Water_C: [120, 'Wasserpumpe'], Desc_LiquidOil_C: [120, 'Ölpumpe (normaler Knoten)'],
     Desc_NitrogenGas_C: [0, 'Ressourcenbrunnen'], Desc_SAM_C: [120, 'Miner Mk.2 (normaler Knoten)']
@@ -36,7 +59,7 @@
     Desc_Converter_C: 2, Desc_ManufacturerMk1_C: 4, Desc_Blender_C: 4, Desc_HadronCollider_C: 4, Desc_QuantumEncoder_C: 4};
   const shardsFor = (clock) => Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-9));
 
-  // Leitungen: Ströme über der höchsten Stufe (Band Mk.6 1200/min, Rohr Mk.2 600 m³/min) auf mehrere Leitungen verteilen.
+  // Leitungen: Ströme über der höchsten nutzbaren Stufe (höchstens Band Mk.6 1200/min, Rohr Mk.2 600 m³/min) auf mehrere Leitungen verteilen.
   // flows = Durchsatz je Maschine, damit jede Leitung eine ganze Maschinengruppe versorgt.
   const tierOf = (rate, liquid) => { const l = liquid ? PIPES : BELTS; for (let i = 0; i < l.length; i++) if (rate <= l[i][0] + 1e-6) return i; return l.length; };
   const splitLines = (total, flows, liquid, how) => {
@@ -94,6 +117,7 @@
 
   // Rechnet den Plan: Schritte, Eingänge, Verbindungen, Nebenprodukte, Summen.
   window.gwPlan = (recipes, items, p) => {
+    setTiers(p);
     const IT = new Map(items.map((i) => [i.id, i]));
     const nameOf = (id) => (IT.get(id) || {}).name || id;
     const liquidOf = (id) => !!(IT.get(id) || {}).liquid;
