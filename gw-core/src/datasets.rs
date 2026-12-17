@@ -1272,6 +1272,12 @@ pub fn build(w: &World, g: &Game) -> Built {
             "mw": mw, "exp": md.and_then(|m| m["powerConsumptionExponent"].as_f64()).unwrap_or(1.321929)}));
     }
     out.insert("recipes".into(), Value::Array(prows));
+    // Höchste freigeschaltete Band- und Rohrstufe (1-basiert, 0 = keine) für den Planer
+    let top_tier = |ids: &[&str]| ids.iter().rposition(|r| avail.contains(*r)).map(|i| i + 1).unwrap_or(0);
+    out.insert("transport".into(), json!({
+        "belt": top_tier(&["Recipe_ConveyorBeltMk1_C", "Recipe_ConveyorBeltMk2_C", "Recipe_ConveyorBeltMk3_C", "Recipe_ConveyorBeltMk4_C", "Recipe_ConveyorBeltMk5_C", "Recipe_ConveyorBeltMk6_C"]),
+        "pipe": top_tier(&["Recipe_Pipeline_C", "Recipe_PipelineMK2_C"])
+    }));
     let mut irows = vec![];
     for (k, it) in items {
         let liq = it["liquid"].as_bool().unwrap_or(false);

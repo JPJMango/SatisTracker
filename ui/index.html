@@ -297,7 +297,7 @@
       </div>
     </details>
     <details class="gw-plangroup" id="plan-takt" open>
-      <summary><span>Erweitert: Takt und Somersloops</span><span class="gw-sumtxt" data-draw="planadvsum" data-source="plan">—</span></summary>
+      <summary><span>Erweitert: Takt, Somersloops, Leitungen</span><span class="gw-sumtxt" data-draw="planadvsum" data-source="plan">—</span></summary>
       <div class="gw-pgbody">
         <label class="gw-check"><input type="checkbox" class="gw-plan-oc"> Über- oder Untertakten</label>
         <div class="gw-clock">
@@ -307,7 +307,9 @@
         </div>
         <label class="gw-check"><input type="checkbox" class="gw-plan-even"> alle gleich takten, keine Restmaschine</label>
         <label>Somersloops <select class="dash-select gw-plan-sloop" aria-label="Somersloops"><option value="none">keine</option><option value="last">nur im letzten Schritt</option><option value="all">in allen Maschinen</option></select></label>
-        <label>Leitungen teilen <select class="dash-select gw-plan-split" aria-label="Leitungen teilen"><option value="auto">automatisch</option><option value="even">gleichmäßig</option><option value="fill">erst voll, dann Rest</option></select></label><span data-info="Mehr als 1200/min pro Band oder 600 m³/min pro Rohr geht nicht; dann bekommt jede Leitung eine eigene Maschinengruppe. Automatisch teilt gleichmäßig; „erst voll, dann Rest“ erlaubt für den Rest eine kleinere Bandstufe."></span>
+        <label>Leitungen teilen <select class="dash-select gw-plan-split" aria-label="Leitungen teilen"><option value="auto">automatisch</option><option value="even">gleichmäßig</option><option value="fill">erst voll, dann Rest</option></select></label><span data-info="Mehr als die höchste Stufe (Band bis 1200/min, Rohr bis 600 m³/min) geht nicht über eine Leitung; dann bekommt jede Leitung eine eigene Maschinengruppe. Automatisch teilt gleichmäßig; „erst voll, dann Rest“ erlaubt für den Rest eine kleinere Bandstufe."></span>
+        <label>Bänder bis <select class="dash-select gw-plan-belt" aria-label="Höchste Bandstufe"></select></label>
+        <label>Rohre bis <select class="dash-select gw-plan-pipe" aria-label="Höchste Rohrstufe"></select></label><span data-info="Der Planer nutzt nur Bänder und Rohre bis zu dieser Stufe und teilt größere Ströme auf mehrere Leitungen. „Freigeschaltet“ nimmt die höchste Stufe, die ihr im Spielstand habt."></span>
         
       </div>
     </details>

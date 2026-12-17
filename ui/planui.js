@@ -152,6 +152,22 @@
 
   // ---------- Feste Steuerelemente: nur zuhören und Werte setzen ----------
   const q = (s) => Array.from(document.querySelectorAll(s));
+  // Höchste Band-/Rohrstufe: „freigeschaltet“ (aus dem Spielstand) oder fest Mk.1 … Mk.n
+  const syncTiers = () => {
+    const T = window.gwBeltTiers;
+    if (!T) return;
+    const p = dash.params(), have = T.unlocked();
+    [['.gw-plan-belt', false, 'planBelt', have.belt], ['.gw-plan-pipe', true, 'planPipe', have.pipe]].forEach(([sel, liquid, key, h]) => {
+      const all = T.all(liquid);
+      const auto = 'freigeschaltet' + (h >= 1 && h <= all.length ? ' (' + all[h - 1][1] + ')' : '');
+      q(sel).forEach((el) => {
+        const opts = [['', auto]].concat(all.map(([cap, n], i) => [String(i + 1), n + ' · ' + gwFmt(cap, 0) + (liquid ? ' m³' : '') + '/min']));
+        if (el.options.length !== opts.length || el.options[0].text !== auto) el.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
+        const v = Number(p[key]);
+        el.value = v >= 1 && v <= all.length ? String(v) : '';
+      });
+    });
+  };
   const syncCtl = (modeChanged) => {
     const p = dash.params();
     const input = p.planMode === 'input';
@@ -163,6 +179,7 @@
     q('.gw-plan-clock, .gw-plan-clockr').forEach((el) => { el.value = p.planClock || 100; el.disabled = !p.planOC; });
     q('.gw-plan-even').forEach((el) => { el.checked = !!p.planEven; });
     q('.gw-plan-sloop').forEach((el) => { el.value = ['last', 'all'].includes(p.planSloop) ? p.planSloop : 'none'; });
+    syncTiers();
     q('.gw-plan-split').forEach((el) => { el.value = ['even', 'fill'].includes(p.planSplit) ? p.planSplit : 'auto'; });
     if (modeChanged && input) setOpts(true, true);   // im Eingangs-Modus sind die Eingänge die Hauptsache
   };
@@ -228,6 +245,8 @@
   q('.gw-plan-clock').forEach((el) => el.addEventListener('change', () => setClock(el.value)));
   q('.gw-plan-even').forEach((el) => el.addEventListener('change', () => dash.setParams({planEven: el.checked})));
   q('.gw-plan-sloop').forEach((el) => el.addEventListener('change', () => dash.setParams({planSloop: el.value})));
+  q('.gw-plan-belt').forEach((el) => el.addEventListener('change', () => dash.setParams({planBelt: el.value ? Number(el.value) : null})));
+  q('.gw-plan-pipe').forEach((el) => el.addEventListener('change', () => dash.setParams({planPipe: el.value ? Number(el.value) : null})));
   q('.gw-plan-split').forEach((el) => el.addEventListener('change', () => dash.setParams({planSplit: el.value})));
   q('.gw-plan-addin').forEach((b) => b.addEventListener('click', () => {
     const cur = (dash.params().planInputs || []).slice();
@@ -529,6 +548,13 @@
     parts.push({last: 'Sloops im letzten Schritt', all: 'Sloops in allen Maschinen'}[p.planSloop] || 'keine Somersloops');
     if (t && t.shards) parts.push(fmt(t.shards) + ' Power Shards');
     parts.push({even: 'Leitungen gleichmäßig', fill: 'Leitungen voll + Rest'}[p.planSplit] || 'Leitungen automatisch');
+    const T = window.gwBeltTiers;
+    if (T) {
+      T.set(p);
+      const b = T.list(false), r = T.list(true);
+      parts.push('Band bis ' + b[b.length - 1][1], 'Rohr bis ' + r[r.length - 1][1]);
+    }
+    syncTiers();
     el.textContent = parts.join(' · ');
   });
 
