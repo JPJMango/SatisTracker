@@ -44,6 +44,15 @@ Live-Daten, Overlay, Icons und Updates gibt es dort nicht, die Oberfläche sagt 
 - **Overlay:** `Strg+Umschalt+O` blendet es ein und aus, `Strg+Umschalt+M` schaltet zwischen „Klicks ans Spiel“
   und „Overlay bedienen“ um. Satisfactory muss im Fenster oder randlosen Vollbild laufen.
 
+## Dedicated Server
+
+Unter **Einstellungen → Dedicated Server** holt die App den neuesten Spielstand selbst vom Server (offizielle HTTPS-API, Port 7777):
+Adresse, Port und API-Token eintragen (Token erzeugt der Server mit `server.GenerateAPIToken`), „Verbindung testen“. Beim ersten Verbinden zeigt die App
+den SHA-256-Fingerprint des (meist selbst signierten) Zertifikats; nach der Bestätigung akzeptiert sie nur noch genau dieses Zertifikat und verweigert die Verbindung,
+wenn es sich ändert. Im eingestellten Abstand fragt sie `EnumerateSessions` ab und lädt einen neueren Stand nach `server-saves` im App-Datenordner;
+dann läuft alles wie bei einem neuen Autosave. Das Token (Admin-Rechte) liegt unter Windows in der Anmeldeinformationsverwaltung, sonst in einer Datei mit Rechten 0600 im App-Ordner;
+nie in der Oberfläche, in Exporten, Plan-Codes oder Feedback. In der Browser-Version gibt es das nicht.
+
 ## Updates
 
 Die App prüft beim Start das neueste GitHub-Release (`latest.json`) und installiert neue Versionen,
@@ -55,7 +64,7 @@ Wie eine neue Version veröffentlicht wird: [docs/RELEASE.md](docs/RELEASE.md).
 | Teil | Aufgabe |
 |---|---|
 | `gw-core/` (Rust) | liest `.sav`-Dateien (ab Satisfactory 1.0), entpackt sie und bereitet alle Datensätze auf. Ein Spielstand mit 37.000 Objekten braucht etwa 0,15 s. |
-| `src-tauri/` (Rust, Tauri 2) | Fenster, Liste der Spielstände, Ordner-Überwachung (neuer Autosave → Ereignis an die Oberfläche), `frm.rs` (Live-Abfragen an den Mod), `icons.rs` (Schema `gwicon://` für Icons), `overlay.rs` (Overlay-Fenster, globale Tastenkürzel), `update.rs` (Updater) |
+| `src-tauri/` (Rust, Tauri 2) | Fenster, Liste der Spielstände, Ordner-Überwachung (neuer Autosave → Ereignis an die Oberfläche), `frm.rs` (Live-Abfragen an den Mod), `dedicated.rs` (Spielstand vom Dedicated Server: HTTPS mit Fingerprint-Prüfung, Token, Hintergrund-Abfrage), `icons.rs` (Schema `gwicon://` für Icons), `overlay.rs` (Overlay-Fenster, globale Tastenkürzel), `update.rs` (Updater) |
 | `ui/` | Oberfläche ohne Build-Schritt: `runtime.js` (Datenfluss, zeichnet nur sichtbare Abschnitte), `dashboard.js`, `map.js` (Karte auf Canvas), `mapebenen.js` (Färbung nach Höhe/Spieler, Dichte-Wärmebild), `area.js` (Auswahl und Details auf der Karte), `knoten.js` (Ressourcenknoten: Panel, Symbole, Suche), `statistik.js` (Verlauf und Vergleich), `info.js` (Erklärungen hinter ⓘ), `wiki.js` (Nachschlagen), `planner.js` (Rechenkern des Planers), `planui.js`, `planalt.js` (Rezeptwahl im Planer), `plangraph.js` (Manifold-Grafik), `plangame.js` (Abgleich mit dem Spielstand, Defizite), `logistik.js`, `rechner.js` + `calc.js`, `live.js`, `icons.js`, `settings.js`, `bus.js` (Nachrichten zwischen den Fenstern), `overlay.html/js/css` |
 
 Neu in der Desktop-App:

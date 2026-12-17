@@ -37,6 +37,8 @@ Läuft der Server woanders, die Adresse mit `GW_TEST_URL=http://…` setzen.
 | `planrezepte.py` | Planer: Rezeptwahl mit Wirkung je Rezept, automatisch wählen, Standard, gesperrte Alternativen, „im Planer“ aus dem Tab Alternativrezepte |
 | `planviews.py` | Planer-Prototyp: Ansichten Bisher, Karten, Fluss, Bauliste je Plan (Heavy Modular Frame, Turbo Fuel), Merken der Auswahl, Zoom, keine JS-Fehler; Bilder hell/dunkel bei 1440 und 820 px nach `GW_TEST_OUT` |
 | `statistik.py [light\|dark]` | Verlauf und Vergleich (rechnet den Verlauf im Test auf 14 Stände hoch), Etagen-Filter und Inselnamen auf der Karte |
+| `dedicated.py` | Einstellungen → Dedicated Server: Token nie im Klartext zurück, Fingerprint bestätigen, geändertes Zertifikat, falsches Token, Browser-Version blendet aus. Startet `fakededicated/server.py` (HTTPS, selbst signiert, Spielstand aus dem Spielordner) und prüft dessen Protokoll; die `ded_*`-Befehle ersetzt eine Attrappe im Browser. Braucht `ui/dev-data.json` |
+| `fakededicated/server.py [--port 8443] [--token T] [--newcert] [--pascal]` | nachgebauter Dedicated Server für die App selbst: in den Einstellungen Adresse `127.0.0.1`, Port 8443, Token `TEST-TOKEN`; mit `--newcert` ein anderes Zertifikat, um die Fingerprint-Warnung zu sehen |
 | `fakefrm/server.py ui/dev-data.json 8080` | nachgebauter FRM-Server für Live-Daten ohne laufendes Spiel (Icons sind einfarbige Platzhalter; Rohstoff und Reinheit der Knoten sind aus der Lage abgeleitet, nicht die echten) |
 
 Ein Befund ist gewollt: `tabs_audit.py` meldet im Planer, dass Eingabefeld und Knopf der Auswahlliste (`gw-combo`) überlappen.

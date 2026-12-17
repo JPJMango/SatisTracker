@@ -20,5 +20,14 @@ tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-opener = "2"
-# nur http zum lokalen Mod-Webserver, daher ohne TLS
-ureq = { version = "2", default-features = false }
+# http zum lokalen Mod-Webserver, https (rustls, ring) zum Dedicated Server mit eigener Zertifikatsprüfung (dedicated.rs)
+ureq = { version = "2", default-features = false, features = ["tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sha2 = "0.11"
+
+# API-Token des Dedicated Servers: Windows-Anmeldeinformationsverwaltung (anderswo Datei im App-Ordner, siehe dedicated.rs)
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+
+[dev-dependencies]
+rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
