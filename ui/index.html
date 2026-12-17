@@ -237,14 +237,14 @@
 <section id="verlauf" class="card gw-sec" hidden aria-labelledby="h-verlauf">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-verlauf"/></svg><h2 id="h-verlauf" tabindex="-1">Verlauf</h2><span class="gw-sum">Kennzahlen über die Spielzeit</span></div>
 <div class="sec">
-  <div data-draw="verlauf" data-source="overview items"></div>
+  <div data-draw="verlauf" data-source="overview items wiki"></div>
 </div>
 </section>
 
 <section id="vergleich" data-wikify class="card gw-sec" hidden aria-labelledby="h-vergleich">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-vergleich"/></svg><h2 id="h-vergleich" tabindex="-1">Vergleich</h2><span class="gw-sum">Zwei Spielstände nebeneinander</span></div>
 <div class="sec">
-  <div data-draw="vergleich" data-source="overview items"></div>
+  <div data-draw="vergleich" data-source="overview items wiki"></div>
 </div>
 </section>
 
@@ -451,11 +451,12 @@
 </section>
 
 <section id="einstellungen" class="card gw-sec" hidden aria-labelledby="h-einstellungen">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Anpassen, Overlay, Icons, Updates, Tasten</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Anpassen, Overlay, Icons, Spieldaten, Updates, Tasten</span></div>
 <div class="sec gw-settings">
   <div id="anpassen"><h3>Anpassen</h3><div id="gw-pe-root"></div></div>
   <div id="overlay-einst"><h3>Overlay im Spiel</h3><div data-draw="ovset"></div></div>
   <div id="icons-einst"><h3>Spiel-Icons</h3><div data-draw="iconset"></div></div>
+  <div id="spieldaten-einst"><h3>Spieldaten</h3><div data-draw="gamedata"></div></div>
   <div id="updates"><h3>Updates</h3><div data-draw="updset"></div></div>
   <div id="tour-einst"><h3>Einführung</h3><button class="gw-btn" id="gw-tour-again" type="button">Einführung noch einmal zeigen</button></div>
   <div id="feedback-einst"><h3>Feedback</h3><div class="gw-fb-btns"><button class="gw-btn" type="button" data-fb="idee">Idee vorschlagen</button><button class="gw-btn" type="button" data-fb="fehler">Fehler melden</button></div></div>
@@ -492,6 +493,7 @@
 <script src="extras.js"></script>
 <script src="live.js"></script>
 <script src="icons.js"></script>
+<script src="spieldaten.js"></script>
 <script src="logistik.js"></script>
 <script src="area.js"></script>
 <script src="knoten.js"></script>

@@ -240,6 +240,7 @@
       else v = await (await fetch(path)).json();
       datasets = v.datasets;
       datasets.__save = [v.save];
+      datasets.__game = [v.game || {kind: 'builtin', version: '1.0'}];
       loadError = null;
       current = path;
       try { localStorage.setItem(LAST, path); } catch (e) { /* egal */ }
@@ -307,5 +308,5 @@
     }
   }
   window.gwStart = start;
-  window.gwApp = {desktop: !!invoke, invoke, current: () => current, toast};
+  window.gwApp = {desktop: !!invoke, invoke, current: () => current, toast, reload: () => load(current)};
 })();

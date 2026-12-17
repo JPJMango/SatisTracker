@@ -18,9 +18,72 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-fn game() -> &'static Game {
-    static G: OnceLock<Game> = OnceLock::new();
-    G.get_or_init(Game::load)
+static GAME: Mutex<Option<std::sync::Arc<Game>>> = Mutex::new(None);
+static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
+
+/// Aktuelle Spieldaten. Beim ersten Zugriff aus dem gemerkten oder gefundenen Spielordner gelesen, sonst eingebaut (1.0).
+fn game() -> std::sync::Arc<Game> {
+    let mut g = GAME.lock().unwrap_or_else(|e| e.into_inner());
+    if g.is_none() {
+        *g = Some(std::sync::Arc::new(load_game()));
+    }
+    g.clone().unwrap()
+}
+
+fn gamedir_file() -> Option<PathBuf> {
+    DATA_DIR.get().map(|d| d.join("gamedir.json"))
+}
+
+/// Von Hand gewählter Spielordner (leer = automatisch suchen)
+fn chosen_game_dir() -> Option<PathBuf> {
+    let b = std::fs::read(gamedir_file()?).ok()?;
+    let v: serde_json::Value = serde_json::from_slice(&b).ok()?;
+    v["dir"].as_str().filter(|s| !s.trim().is_empty()).map(PathBuf::from)
+}
+
+/// Spielordner mit Docs-Dateien: der gewählte, sonst der erste gefundene
+fn resolve_game_dir() -> Option<PathBuf> {
+    if let Some(d) = chosen_game_dir() {
+        return Some(d);
+    }
+    icons::game_dirs().into_iter().find(|d| gw_core::gamedocs::docs_dir(d).is_dir())
+}
+
+fn load_game() -> Game {
+    Game::load_with(resolve_game_dir().as_deref(), DATA_DIR.get().map(|p| p.as_path()))
+}
+
+/// Spieldaten neu einlesen (nach Wechsel des Ordners). Liefert Herkunft und gefundene Ordner.
+#[tauri::command]
+async fn game_data_set(dir: Option<String>) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(f) = gamedir_file() {
+            if let Some(p) = f.parent() {
+                let _ = std::fs::create_dir_all(p);
+            }
+            let _ = std::fs::write(&f, serde_json::json!({"dir": dir.clone().unwrap_or_default()}).to_string());
+        }
+        let g = std::sync::Arc::new(load_game());
+        let src = g.source.clone();
+        *GAME.lock().unwrap_or_else(|e| e.into_inner()) = Some(g);
+        Ok(game_data_status(Some(src)))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn game_data_status(src: Option<serde_json::Value>) -> serde_json::Value {
+    let src = src.unwrap_or_else(|| game().source.clone());
+    serde_json::json!({
+        "source": src,
+        "manual": chosen_game_dir().map(|d| d.to_string_lossy().into_owned()),
+        "found": icons::game_dirs().iter().filter(|d| gw_core::gamedocs::docs_dir(d).is_dir()).map(|d| d.to_string_lossy().into_owned()).collect::<Vec<_>>()
+    })
+}
+
+#[tauri::command]
+async fn game_data_info() -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(|| game_data_status(None)).await.map_err(|e| e.to_string())
 }
 
 #[derive(Serialize, Clone)]
@@ -116,7 +179,7 @@ fn list_saves(extra: Option<Vec<String>>) -> Vec<SaveInfo> {
 async fn read_save(path: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let bytes = std::fs::read(&path).map_err(|e| format!("Datei konnte nicht gelesen werden: {e}"))?;
-        let v = gw_core::analyze(&bytes, game()).map_err(|e| e.to_string())?;
+        let v = gw_core::analyze(&bytes, &game()).map_err(|e| e.to_string())?;
         serde_json::to_string(&v).map_err(|e| e.to_string())
     })
     .await
@@ -229,7 +292,7 @@ async fn history(app: AppHandle, path: String) -> Result<Vec<serde_json::Value>,
                 continue;
             }
             if let Ok(bytes) = std::fs::read(&c.path) {
-                if let Ok(v) = gw_core::analyze(&bytes, game()) {
+                if let Ok(v) = gw_core::analyze(&bytes, &game()) {
                     match old {
                         Some(i) => arr[i] = snapshot(c, &v),
                         None => arr.push(snapshot(c, &v)),
@@ -281,6 +344,9 @@ fn main() {
         .manage(overlay::OverlayState::default())
         .register_asynchronous_uri_scheme_protocol("gwicon", icons::protocol)
         .setup(|app| {
+            if let Ok(d) = app.path().app_data_dir() {
+                let _ = DATA_DIR.set(d);
+            }
             // Spieldaten im Hintergrund vorbereiten, damit der erste Spielstand schneller da ist
             std::thread::spawn(|| {
                 let _ = game();
@@ -307,6 +373,8 @@ fn main() {
             read_save,
             watch_save,
             history,
+            game_data_set,
+            game_data_info,
             app_info,
             frm::frm_get,
             icons::icons_set,

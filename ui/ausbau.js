@@ -27,7 +27,7 @@
     if (PREP.has(recipes)) return PREP.get(recipes);
     const parse = (v) => (typeof v === 'string' ? JSON.parse(v) : v || []);
     const recs = recipes.map((r) => Object.assign({}, r, {ins: parse(r.ins), outs: parse(r.outs)}))
-      .filter((r) => !r.name.startsWith('Unpackage') && r.outs.length)
+      .filter((r) => !/^Recipe_Unpackage/.test(r.id) && r.outs.length)
       .sort((a, b) => (b.std - a.std) || (b.unlocked - a.unlocked));
     const byMain = new Map();
     recs.forEach((r) => { const m = r.outs[0][0]; if (!byMain.has(m)) byMain.set(m, []); byMain.get(m).push(r); });
