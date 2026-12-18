@@ -228,8 +228,12 @@
     i.classList.toggle('bad', !!bad);
   }
 
+  // Nur der zuletzt angeforderte Spielstand zählt: Kommt ein langsamerer, früher angeforderter danach an, wird er verworfen
+  // (z. B. von Hand gewählt, während ein Autosave noch eingelesen wird).
+  let loadSeq = 0;
   async function load(path, why) {
     if (!path) return;
+    const my = ++loadSeq;
     const first = !datasets;
     setInfo('lädt …');
     document.body.classList.add('gw-loading');
@@ -238,6 +242,7 @@
       let v;
       if (invoke) v = JSON.parse(await invoke('read_save', {path}));
       else v = await (await fetch(path)).json();
+      if (my !== loadSeq) return;
       datasets = v.datasets;
       datasets.__save = [v.save];
       datasets.__game = [v.game || {kind: 'builtin', version: '1.0'}];
@@ -252,12 +257,15 @@
       if (why === 'auto') toast('Neuer Autosave geladen: ' + s.name);
       if (invoke) invoke('watch_save', {path}).catch(() => {});
     } catch (err) {
+      if (my !== loadSeq) return;
       console.error(err);
       if (first) { loadError = String(err); runAll(); }
       setInfo('Fehler: ' + String(err), true);
     } finally {
-      document.body.classList.remove('gw-loading');
-      fillPicker();
+      if (my === loadSeq) {
+        document.body.classList.remove('gw-loading');
+        fillPicker();
+      }
     }
   }
 
