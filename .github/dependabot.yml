@@ -1,0 +1,28 @@
+# Wöchentlich nach neuen Versionen der Abhängigkeiten sehen. Die Aktionen im Windows-Build sind auf Commits gepinnt;
+# Dependabot hebt den Pin samt Versionskommentar an.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      aktionen:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      rust-klein:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "Abhängigkeiten"
