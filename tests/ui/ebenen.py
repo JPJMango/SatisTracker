@@ -51,7 +51,9 @@ with sync_playwright() as p:
     pg.click('[data-cmode=spieler]'); time.sleep(0.4)
     out['spieler ms'] = ms()
     t = leg('.gw-farbleg-m')
-    check('Spieler: Legende', 'PJM.Mango' in t or 'makinuhappier' in t, t)
+    # Namen aus dem eigenen Spielstand, nicht fest im Test
+    names = pg.evaluate("dash.data('players').data.map((p) => p.name)")
+    check('Spieler: Legende', any(n and n in t for n in names), [t, names])
     pg.screenshot(path=os.path.join(OUT, 'e2_spieler.png'))
     # Tooltip nennt den Bauenden
     tip = pg.evaluate("""() => { const s = gwMainMap, d = s.P.find(d => d.cat === 'prod' && d.u != null); if (!d) return ''; const [x, y] = s.toScreen(d.x, d.y); return JSON.stringify([x, y, d.u]); }""")
