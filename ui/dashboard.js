@@ -217,11 +217,15 @@
       tip: (d) => (kind === 'Erzeugung' ? 'läuft ' : 'beim Speichern ') + gwFmt(d.v) + ' MW von ' + gwFmt(d.v2) + ' MW' + (d.fuel ? ' · ' + gwFmt(d.fpm, 1) + ' ' + d.fuel + '/min' : '')});
   });
 
+  // Rohstoffe: Bedarf (farbig) vor der Förderung (grau). Reicht die Förderung nicht, ist der Balken rot.
   dash.draw('raw', (el) => {
     if (!gwReady(el, 'balance')) return;
-    const rows = dash.data('balance').data.filter((d) => d.raw && d.consumed > 0).sort((a, b) => b.consumed - a.consumed)
-      .map((d) => ({label: d.item, item: d.itemId, v: d.consumed, unit: d.unit}));
-    gwBars(el, rows, {aria: 'Balken: Rohstoffbedarf pro Minute', text: (d) => gwFmt(d.v) + ' ' + d.unit, color: () => dash.colors[1 % dash.colors.length]});
+    const rows = dash.data('balance').data.filter((d) => d.raw && (d.consumed > 0 || d.produced > 0)).sort((a, b) => b.consumed - a.consumed)
+      .map((d) => ({label: d.item, item: d.itemId, v: d.consumed, v2: d.produced, unit: d.unit, by: d.madeBy}));
+    gwBars(el, rows, {aria: 'Balken: Rohstoffbedarf und Förderung pro Minute',
+      text: (d) => gwFmt(d.v) + ' / ' + gwFmt(d.v2) + ' ' + d.unit,
+      color: (d) => d.v > d.v2 + 0.5 ? 'var(--color-bad)' : dash.colors[1 % dash.colors.length],
+      tip: (d) => 'Bedarf ' + gwFmt(d.v) + ' · Förderung ' + gwFmt(d.v2) + ' ' + d.unit + (d.by ? ' (' + d.by + ')' : '')});
   });
 
   dash.draw('net', (el) => {

@@ -56,6 +56,43 @@ pub fn match_nodes(nodes: &[crate::world::NodeObj]) -> Vec<Option<(String, u8, f
     out.into_iter().map(|o| o.map(|j| { let e = &list[j]; (e.1.clone(), e.2, e.3, e.4) })).collect()
 }
 
+/// Förderung je Extraktor auf einem Knoten mit bekannter Reinheit (feste Liste der Standardwelt, `known` aus match_nodes):
+/// (Ware, Gebäudename, Menge pro Minute). Grundrate laut Spieldaten (normaler Knoten) × Reinheit (unrein 0,5, normal 1, rein 2) × Takt.
+/// Brunnen-Satelliten laufen mit dem Takt des Druckerzeugers am nächsten Kern. Knoten ohne bekannte Reinheit (zufällige Welten ab
+/// Spiel 1.2) fehlen; Wasserpumpen zählt die Bilanz eigens. Die Bandkapazität begrenzt hier nichts.
+pub fn extraction(w: &World, g: &Game, known: &[Option<(String, u8, f64, f64)>]) -> Vec<(String, String, f64)> {
+    let miners = g.tab("miners");
+    let base = |c: &str| -> f64 {
+        miners.get(&c.replace("Build_", "Desc_")).map(|md| {
+            let liq = md["allowLiquids"].as_bool() == Some(true);
+            num(&md["itemsPerCycle"]) / if liq { 1000.0 } else { 1.0 } / num(&md["extractCycleTime"]).max(1e-9) * 60.0
+        }).unwrap_or(0.0)
+    };
+    let on: HashMap<&str, &Building> = w.buildings.iter().filter_map(|b| b.res.as_deref().map(|r| (r, b))).collect();
+    // Takt des Druckerzeugers je Kern
+    let cores: Vec<(f64, f64, f64)> = w.nodes.iter().filter(|n| n.c.starts_with("BP_FrackingCore"))
+        .map(|n| (n.x, n.y, on.get(n.inst.as_str()).map(|b| b.clock).unwrap_or(1.0))).collect();
+    let mut out = vec![];
+    for (i, n) in w.nodes.iter().enumerate() {
+        let Some(b) = on.get(n.inst.as_str()) else { continue };
+        let Some((res, pur, _, _)) = known.get(i).and_then(|k| k.as_ref()) else { continue };
+        let rate = base(&b.c);
+        if rate <= 0.0 {
+            continue;   // Druckerzeuger am Kern und Geysire fördern selbst nichts
+        }
+        let clock = if n.c == "BP_FrackingSatellite_C" {
+            cores.iter().min_by(|a, c| (a.0 - n.x).hypot(a.1 - n.y).partial_cmp(&(c.0 - n.x).hypot(c.1 - n.y)).unwrap_or(std::cmp::Ordering::Equal))
+                .map(|c| c.2).unwrap_or(b.clock)
+        } else {
+            b.clock
+        };
+        let item = if b.c == "Build_OilPump_C" { "Desc_LiquidOil_C".to_string() } else { res.clone() };
+        let mult = [0.5, 1.0, 2.0].get(*pur as usize).copied().unwrap_or(1.0);
+        out.push((item, g.bname(&b.c), rate * mult * clock));
+    }
+    out
+}
+
 pub struct Game {
     v: Value,
     /// Woher die Spieldaten stammen: {"kind": "builtin" | "docs", "lang", "dir", "cached"}
@@ -415,9 +452,19 @@ pub fn build(w: &World, g: &Game) -> Built {
         "capacityMW": r0(rest.iter().map(|x| x.1).sum()), "runningMW": r0(rest.iter().map(|(c, _)| snap.get(c)).sum()), "fuelPerMin": 0, "fuel": ""}));
     out.insert("power".into(), Value::Array(power));
 
+    // ---------- Förderung: Miner, Ölpumpen und Brunnen auf Knoten mit bekannter Reinheit ----------
+    let known = match_nodes(&w.nodes);
+    for (it, by, r) in extraction(w, g, &known) {
+        item_prod.add(&it, r);
+        makers.entry(it).or_default().add(&by, r);
+    }
+
     // ---------- Warenbilanz ----------
     let water: f64 = bl.iter().filter(|b| b.c == "Build_WaterPump_C").map(|b| 120.0 * b.clock).sum();
     item_prod.add("Desc_Water_C", water);
+    if water > 0.0 {
+        makers.entry("Desc_Water_C".to_string()).or_default().add(&g.bname("Build_WaterPump_C"), water);
+    }
     let mut all_items: Vec<String> = item_prod.keys.clone();
     for k in &item_cons.keys {
         if !item_prod.keys.contains(k) {
@@ -717,7 +764,6 @@ pub fn build(w: &World, g: &Game) -> Built {
     let ext_on: HashMap<&str, &Building> = bl.iter().filter_map(|b| b.res.as_deref().map(|r| (r, b))).collect();
     let mut nrows: Vec<Value> = vec![];
     let mut cores: Vec<(usize, f64, f64)> = vec![];
-    let known = match_nodes(&w.nodes);
     let put_known = |v: &mut Value, k: &str, kn: &Option<(String, u8, f64, f64)>| {
         if let Some((r, p, _, _)) = kn {
             if k != "g" {
@@ -1326,6 +1372,29 @@ mod tests {
         assert_eq!(gwnum(12.5), "12,5");
         assert_eq!(r0(2.5), 2);
         assert_eq!(rn(1.25, 1), 1.2);
+    }
+
+    #[test]
+    fn foerderung() {
+        use crate::world::NodeObj;
+        let g = Game::load();
+        let node = |inst: &str, c: &str, x: f64| NodeObj { inst: inst.into(), c: c.into(), x, y: 0.0, z: 0.0 };
+        let mut w = World::default();
+        w.nodes = vec![node("A", "BP_ResourceNode_C", 0.0), node("B", "BP_ResourceNode_C", 1e5), node("K", "BP_FrackingCore_C", 5e5),
+            node("S", "BP_FrackingSatellite_C", 5.1e5), node("C", "BP_ResourceNode_C", 9e5), node("D", "BP_ResourceNode_C", 9.5e5)];
+        let ext = |c: &str, res: &str, clock: f64| Building { c: c.into(), res: Some(res.into()), clock, ..Default::default() };
+        w.buildings = vec![ext("Build_MinerMk2_C", "A", 1.5), ext("Build_MinerMk1_C", "B", 1.0), ext("Build_FrackingSmasher_C", "K", 2.0),
+            ext("Build_FrackingExtractor_C", "S", 1.0), ext("Build_OilPump_C", "C", 1.0)];
+        let k = |r: &str, p: u8| Some((r.to_string(), p, 0.0, 0.0));
+        // D hat keinen Extraktor, B keine bekannte Reinheit
+        let known = vec![k("Desc_OreIron_C", 2), None, None, k("Desc_NitrogenGas_C", 0), k("Desc_Coal_C", 1), k("Desc_OreCopper_C", 2)];
+        let got = extraction(&w, &g, &known);
+        let rate = |it: &str| got.iter().filter(|x| x.0 == it).map(|x| x.2).sum::<f64>();
+        assert_eq!(got.len(), 3);
+        assert!((rate("Desc_OreIron_C") - 360.0).abs() < 1e-6);     // Mk.2 120 × rein 2 × 150 %
+        assert!((rate("Desc_NitrogenGas_C") - 60.0).abs() < 1e-6);  // Extraktor 60 × unrein 0,5 × Druckerzeuger 200 %
+        assert!((rate("Desc_LiquidOil_C") - 120.0).abs() < 1e-6);   // Ölpumpe auf normalem Knoten, Ware immer Rohöl
+        assert_eq!(got.iter().find(|x| x.0 == "Desc_OreIron_C").unwrap().1, "Miner Mk.2");
     }
 
     #[test]

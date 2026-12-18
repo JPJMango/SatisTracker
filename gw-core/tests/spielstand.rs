@@ -33,6 +33,12 @@ fn echter_spielstand() {
     assert!(nodes.iter().filter(|n| n["k"] == "n").all(|n| n["r"].is_string() && n["p"].is_number()));
     assert!(nodes.iter().filter(|n| n["k"] == "s").all(|n| n["r"].is_string() && n["p"].is_number()));
     assert!(nodes.iter().filter(|n| n["k"] == "g").all(|n| n["p"].is_number()));
+    // Förderung: belegte Knoten mit bekannter Reinheit tragen zur Bilanz bei, jede Förderung hat einen Erzeuger
+    let bal = ds["balance"].as_array().unwrap();
+    if nodes.iter().any(|n| n["k"] == "n" && n["o"] == 1 && n["p"].is_number()) {
+        assert!(bal.iter().any(|b| b["raw"] == true && b["itemId"] != "Desc_Water_C" && b["produced"].as_f64().unwrap_or(0.0) > 0.0), "keine Förderung in der Bilanz");
+    }
+    assert!(bal.iter().filter(|b| b["produced"].as_f64().unwrap_or(0.0) > 0.0).all(|b| !b["madeBy"].as_str().unwrap_or("").is_empty()));
     // Inseln: nach Größe sortiert, jede mit Mitte und mindestens einer Maschine
     let isl = ds["islands"].as_array().unwrap();
     assert!(!isl.is_empty());
