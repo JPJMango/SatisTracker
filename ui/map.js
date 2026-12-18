@@ -34,7 +34,10 @@
   const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', crate: 'hex', pod: 'cross', podx: 'cross', node: 'ring', well: 'ring', geyser: 'diamond'};
   const shapeOf = (cat) => SHAPE[cat] || 'circle';
 
-  function addShape(ctx, sh, x, y, r) {
+  // Teilpfad für ein Symbol. closePath nur, wenn der Pfad danach auch einen Rand bekommt (close): Chrome und WebView2
+  // brauchen für jedes closePath länger, je mehr Teilpfade schon im Pfad stehen. Bei Tausenden Symbolen wurde das Zeichnen
+  // dadurch quadratisch langsam. fill() schließt offene Teilpfade ohnehin, das Bild bleibt gleich.
+  function addShape(ctx, sh, x, y, r, close) {
     if (sh === 'circle' || sh === 'ring' || r < 1.4) {
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, TAU);
@@ -43,7 +46,7 @@
     const p = POLY[sh];
     ctx.moveTo(x + p[0][0] * r, y + p[0][1] * r);
     for (let i = 1; i < p.length; i++) ctx.lineTo(x + p[i][0] * r, y + p[i][1] * r);
-    ctx.closePath();
+    if (close) ctx.closePath();
   }
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -542,7 +545,7 @@
         bins.forEach((a, b) => {
           if (!a.length) return;
           ctx.beginPath();
-          for (const d of a) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && (!fl || inFloor(st, d))) addShape(ctx, sh, sx(d.x), sy(d.y), r);
+          for (const d of a) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && (!fl || inFloor(st, d))) addShape(ctx, sh, sx(d.x), sy(d.y), r, r >= 4.5);
           ctx.fillStyle = mm.cols[b];
           ctx.fill();
           if (r >= 4.5) { ctx.strokeStyle = C.bg; ctx.lineWidth = 1; ctx.stroke(); }
@@ -557,8 +560,9 @@
         ctx.fill();
         ctx.globalAlpha = 1;
       }
+      const edge = r >= 4.5 || cat === 'player' || cat === 'crate';   // bekommt unten einen Rand
       ctx.beginPath();
-      for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && (!zf || !FLOOR.has(cat) || inFloor(st, d))) addShape(ctx, sh, sx(d.x), sy(d.y), r);
+      for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && (!zf || !FLOOR.has(cat) || inFloor(st, d))) addShape(ctx, sh, sx(d.x), sy(d.y), r, edge);
       if (sh === 'ring') {
         ctx.strokeStyle = C[cat];
         ctx.lineWidth = Math.max(1, r * 0.5);
@@ -566,7 +570,7 @@
       } else {
         ctx.fillStyle = C[cat];
         ctx.fill();
-        if (r >= 4.5 || cat === 'player' || cat === 'crate') {
+        if (edge) {
           ctx.strokeStyle = C.bg;
           ctx.lineWidth = 1;
           ctx.stroke();
