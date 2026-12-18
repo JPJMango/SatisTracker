@@ -364,9 +364,10 @@
     const w = c.offsetWidth || 260, h = c.offsetHeight || 160;
     const off = x < -20 || y < -20 || x > st.W + 20 || y > st.H + 20;
     c.style.visibility = off ? 'hidden' : '';
+    const R = st.rightEdge ? st.rightEdge(w) : st.W;   // nicht unter die offene Ebenen-Leiste
     let left = x + 18;
-    if (left + w > st.W - 8) left = x - 18 - w;
-    left = Math.max(8, Math.min(left, st.W - w - 8));
+    if (left + w > R - 8) left = x - 18 - w;
+    left = Math.max(8, Math.min(left, R - w - 8));
     const top = Math.max(8, Math.min(y - 24, st.H - h - 8));
     c.style.left = Math.round(left) + 'px';
     c.style.top = Math.round(top) + 'px';

@@ -901,6 +901,14 @@
     st.toScreen = (x, y) => { const v = view(st); return [v.ax + v.ppm * x, v.ay + v.ppm * y]; };
     st.toWorld = (mx, my) => toWorld(st, mx, my);
     st.ppm = () => view(st).ppm;
+    // Rechter Rand für Karten über der Karte (Maschine, Knoten): links der offenen Ebenen-Leiste, sofern daneben Platz ist (w = Breite der Karte)
+    st.rightEdge = (w) => {
+      const stage = st.canvas.closest('.gw-kstage.gw-kopen');
+      const panel = stage && stage.querySelector('.gw-kpanel');
+      if (!panel) return st.W;
+      const free = panel.getBoundingClientRect().left - st.canvas.getBoundingClientRect().left;
+      return free >= w + 16 ? Math.min(st.W, free) : st.W;
+    };
     st.setExtra = (arr) => { st.extra = arr || []; retree(st); request(st); };
     // user: vom Nutzer gewählt, dann bleibt der Ausschnitt auch beim nächsten Autosave
     st.fit = (box, pad, still, user) => {
@@ -952,7 +960,7 @@
     const NAMES = {slug: 'Power Slugs', mercer: 'Mercer-Sphären', sloop: 'Somersloops'};
     const showTip = (mx, my, title, sub) => {
       st.tip.style.display = '';
-      st.tip.style.left = Math.max(0, Math.min(mx + 12, st.W - 270)) + 'px';
+      st.tip.style.left = Math.max(0, Math.min(mx + 12, st.rightEdge(270) - 270)) + 'px';
       st.tip.style.top = Math.min(my + 12, st.H - 60) + 'px';
       st.tip.replaceChildren();
       const a = document.createElement('div');
