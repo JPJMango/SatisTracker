@@ -67,6 +67,8 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errs.append(str(e)))
         if SCALE > 1:
             pg.route('**/dev-data.json', scaled)
+        # Einführung und „Was ist neu“ vor dem ersten Skript als gesehen markieren, sonst liegt die Einführung manchmal über der Karte
+        pg.add_init_script("localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '9.9.9')")
         pg.goto(BASE + '/index.html#karte')
         pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '9.9.9')")
         pg.goto(BASE + '/index.html#karte')
