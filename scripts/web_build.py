@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser-Version von SatisTracker bauen: die App-Oberfläche plus ein Spielstand als JSON.
+r"""Browser-Version von SatisTracker bauen: die App-Oberfläche plus ein Spielstand als JSON.
 
 Aufruf: python3 scripts/web_build.py <spielstand.sav> [weitere.sav ...] [--out zielordner] [--game-docs <Spielordner>]
 Standard sind die eingebauten Spieldaten (Version 1.0). Mit --game-docs liest gwdump stattdessen Waren, Rezepte und
