@@ -3218,7 +3218,7 @@ dependencies = [
 
 [[package]]
 name = "satistracker"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "gw-core",
  "keyring",
