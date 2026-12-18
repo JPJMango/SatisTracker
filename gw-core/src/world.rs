@@ -68,6 +68,8 @@ pub struct Building {
     pub wire_len: f64,
     /// Handle des Bauenden (Feld BuiltBy), None wenn der Spielstand keins nennt
     pub built_by: Option<i32>,
+    /// im Spiel angehalten (mIsProductionPaused)
+    pub paused: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -152,6 +154,7 @@ pub fn extract(save: &Save) -> World {
             if let Some(r) = p.s("mCurrentRecipe") {
                 b.recipe = Some(last(r).to_string());
             }
+            b.paused = matches!(p.get("mIsProductionPaused"), Some(V::Bool(true)));
             if let Some(v) = f(p, "mCurrentPotential") {
                 b.clock = v;
             }

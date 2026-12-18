@@ -33,6 +33,9 @@ fn echter_spielstand() {
     assert!(nodes.iter().filter(|n| n["k"] == "n").all(|n| n["r"].is_string() && n["p"].is_number()));
     assert!(nodes.iter().filter(|n| n["k"] == "s").all(|n| n["r"].is_string() && n["p"].is_number()));
     assert!(nodes.iter().filter(|n| n["k"] == "g").all(|n| n["p"].is_number()));
+    // angehaltene Maschinen: Grund „Pausiert“, nur bei Maschinen, die auch stillstehen
+    let prod = ds["production"].as_array().unwrap();
+    assert!(prod.iter().filter(|p| p["reason"] == "Pausiert").all(|p| p["idle"].as_u64().unwrap_or(0) > 0));
     // Förderung: belegte Knoten mit bekannter Reinheit tragen zur Bilanz bei, jede Förderung hat einen Erzeuger
     let bal = ds["balance"].as_array().unwrap();
     if nodes.iter().any(|n| n["k"] == "n" && n["o"] == 1 && n["p"].is_number()) {

@@ -71,11 +71,14 @@ pub fn extraction(w: &World, g: &Game, known: &[Option<(String, u8, f64, f64)>])
     let on: HashMap<&str, &Building> = w.buildings.iter().filter_map(|b| b.res.as_deref().map(|r| (r, b))).collect();
     // Takt des Druckerzeugers je Kern
     let cores: Vec<(f64, f64, f64)> = w.nodes.iter().filter(|n| n.c.starts_with("BP_FrackingCore"))
-        .map(|n| (n.x, n.y, on.get(n.inst.as_str()).map(|b| b.clock).unwrap_or(1.0))).collect();
+        .map(|n| (n.x, n.y, on.get(n.inst.as_str()).map(|b| if b.paused { 0.0 } else { b.clock }).unwrap_or(1.0))).collect();
     let mut out = vec![];
     for (i, n) in w.nodes.iter().enumerate() {
         let Some(b) = on.get(n.inst.as_str()) else { continue };
         let Some((res, pur, _, _)) = known.get(i).and_then(|k| k.as_ref()) else { continue };
+        if b.paused {
+            continue;
+        }
         let rate = base(&b.c);
         if rate <= 0.0 {
             continue;   // Druckerzeuger am Kern und Geysire fördern selbst nichts
@@ -291,6 +294,9 @@ pub fn build(w: &World, g: &Game) -> Built {
     // ---------- Produktion ----------
     let mut missid: HashMap<String, String> = HashMap::new();
     let idle_reason = |b: &Building, rec: &Value, missid: &mut HashMap<String, String>| -> String {
+        if b.paused {
+            return "Pausiert".into();
+        }
         for (it, _) in amounts(&rec["products"]) {
             let liq = g.liquid(&it);
             let have = b.output_inv.get(&it);
@@ -323,15 +329,18 @@ pub fn build(w: &World, g: &Game) -> Built {
     for b in bl {
         let Some(r) = b.recipe.as_deref() else { continue };
         let Some(rec) = recipes.get(r) else { continue };
-        let f = 60.0 / num(&rec["time"]) * b.clock;
-        let rn_ = rec_name(rec);
-        for (it, a) in amounts(&rec["ingredients"]) {
-            item_cons.add(&it, a * f);
-            users.entry(it.clone()).or_default().add(&rn_, a * f);
-        }
-        for (it, a) in amounts(&rec["products"]) {
-            item_prod.add(&it, a * f * b.boost);
-            makers.entry(it.clone()).or_default().add(&rn_, a * f * b.boost);
+        // angehaltene Maschinen zählen nicht zur Soll-Bilanz (in der Produktionsliste stehen sie als „Pausiert“)
+        if !b.paused {
+            let f = 60.0 / num(&rec["time"]) * b.clock;
+            let rn_ = rec_name(rec);
+            for (it, a) in amounts(&rec["ingredients"]) {
+                item_cons.add(&it, a * f);
+                users.entry(it.clone()).or_default().add(&rn_, a * f);
+            }
+            for (it, a) in amounts(&rec["products"]) {
+                item_prod.add(&it, a * f * b.boost);
+                makers.entry(it.clone()).or_default().add(&rn_, a * f * b.boost);
+            }
         }
         let key = (r.to_string(), b.c.clone());
         let i = *gidx.entry(key.clone()).or_insert_with(|| {
@@ -460,7 +469,7 @@ pub fn build(w: &World, g: &Game) -> Built {
     }
 
     // ---------- Warenbilanz ----------
-    let water: f64 = bl.iter().filter(|b| b.c == "Build_WaterPump_C").map(|b| 120.0 * b.clock).sum();
+    let water: f64 = bl.iter().filter(|b| b.c == "Build_WaterPump_C" && !b.paused).map(|b| 120.0 * b.clock).sum();
     item_prod.add("Desc_Water_C", water);
     if water > 0.0 {
         makers.entry("Desc_Water_C".to_string()).or_default().add(&g.bname("Build_WaterPump_C"), water);
@@ -1395,6 +1404,12 @@ mod tests {
         assert!((rate("Desc_NitrogenGas_C") - 60.0).abs() < 1e-6);  // Extraktor 60 × unrein 0,5 × Druckerzeuger 200 %
         assert!((rate("Desc_LiquidOil_C") - 120.0).abs() < 1e-6);   // Ölpumpe auf normalem Knoten, Ware immer Rohöl
         assert_eq!(got.iter().find(|x| x.0 == "Desc_OreIron_C").unwrap().1, "Miner Mk.2");
+        // angehalten: Miner fördert nichts, Brunnen mit angehaltenem Druckerzeuger auch nicht
+        w.buildings[0].paused = true;
+        w.buildings[2].paused = true;
+        let got = extraction(&w, &g, &known);
+        assert!(got.iter().all(|x| x.0 != "Desc_OreIron_C"));
+        assert!(got.iter().filter(|x| x.0 == "Desc_NitrogenGas_C").all(|x| x.2 == 0.0));
     }
 
     #[test]
