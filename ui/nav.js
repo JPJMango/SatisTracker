@@ -13,7 +13,7 @@
   const personalStart = () => { try { return JSON.parse(localStorage.getItem('gw-personal-v1') || '{}').nav.start || 'last'; } catch (e) { return 'last'; } };
   const shell = document.querySelector('.gw-shell');
   const toggleBtn = document.querySelector('.gw-navtoggle');
-  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = () => (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const isTab = (id) => ids.includes(id);
 
   // ---------- gemerkter Zustand ----------

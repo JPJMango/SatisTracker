@@ -5,7 +5,7 @@
   const mini = () => { const s = document.querySelector('.gw-shell'); return !!(s && s.classList.contains('gw-navmini')); };
   const q = (s) => document.querySelector(s);
   const navLink = (id) => q('.gw-nav a[data-nav="' + id + '"]');
-  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = () => (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const seen = () => { try { return !!(JSON.parse(localStorage.getItem(KEY) || '{}').done); } catch (e) { return false; } };
   const markDone = () => { try { localStorage.setItem(KEY, JSON.stringify({done: true})); } catch (e) { /* egal */ } };
 

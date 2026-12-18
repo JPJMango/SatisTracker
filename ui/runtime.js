@@ -44,6 +44,7 @@
         if (!mades.has(el)) mades.set(el, d.mount ? d.mount(el) : {});
         d.update(el, mades.get(el));
       }
+      if (window.gwMotion) window.gwMotion.after(el, name);
       if (window.gwDecorate) window.gwDecorate(el);
       labelCells(el);
       // Diagramme messen beim Zeichnen ihre Breite: bei Größenänderung neu zeichnen

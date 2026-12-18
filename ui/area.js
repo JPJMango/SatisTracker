@@ -641,7 +641,7 @@
         g.list.forEach((m) => { a = Math.min(a, m.x); b = Math.max(b, m.x); c = Math.min(c, m.y); d = Math.max(d, m.y); });
         fitTo([a, b, c, d], 50);
         const k = document.getElementById('karte-svg');
-        if (k) k.scrollIntoView({block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        if (k) k.scrollIntoView({block: 'nearest', behavior: (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth'});
       };
       tr.addEventListener('click', go);
       tr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

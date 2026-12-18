@@ -52,7 +52,7 @@
   topBtn.title = 'Nach oben (Pos1)';
   topBtn.setAttribute('aria-label', 'Nach oben');
   topBtn.hidden = true;
-  topBtn.addEventListener('click', () => window.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
+  topBtn.addEventListener('click', () => window.scrollTo({top: 0, behavior: (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth'}));
   document.body.append(topBtn);
 
   // ---------- Kein Browser-Kontextmenü in der App (außer in Eingabefeldern) ----------

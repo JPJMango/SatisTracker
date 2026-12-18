@@ -2,6 +2,7 @@
 (function () {
   if (!window.dash || !window.gwPlan) return;
   const beltFor = window.gwBelt;
+  const KPI_LAST = new Map();   // letzter Wert der großen Kennzahlen (für das Hochzählen)
   const parse = (v) => (typeof v === 'string' ? JSON.parse(v) : v || []);
   dash.calc('plan', {
     inputs: ['recipes', 'items'],
@@ -24,7 +25,7 @@
     if (txt != null) e.textContent = txt;
     return e;
   };
-  const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const calm = () => (window.gwMotion ? gwMotion.calm() : !!(window.matchMedia && (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches)));
   // Band- oder Rohrstufe, bei mehreren Leitungen mit Aufteilung
   const beltTxt = (lines, liquid, rate) => {
     if (!lines || lines.length < 2) return beltFor(lines && lines[0] ? lines[0].rate : rate || 0, liquid);
@@ -592,10 +593,14 @@
     const rawSum = planRows('raw').filter((r) => r.raw).reduce((a, r) => a + r.rate, 0);
     const kpis = mk('div', 'gw-kpis');
     const kpi = (v, l, title) => {
-      const k = mk('div', 'gw-kpi');
-      k.append(mk('b', 'gw-kpi-v', v), mk('span', 'gw-kpi-l', l));
+      const k = mk('div', 'gw-kpi'), b = mk('b', 'gw-kpi-v', v);
+      k.append(b, mk('span', 'gw-kpi-l', l));
       if (title) k.title = title;
       kpis.append(k);
+      // nach einer Änderung (Rezept, Menge, Ziel) vom alten zum neuen Wert zählen
+      const prev = KPI_LAST.get(l);
+      KPI_LAST.set(l, v);
+      if (prev != null && window.gwMotion) requestAnimationFrame(() => gwMotion.count(b, prev, v));
     };
     kpi(fmt(t.machines), 'Maschinen', t.mix);
     kpi(mwTxt(t.mw), 'Strom', 'Fertigung ohne Miner und Pumpen');

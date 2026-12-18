@@ -95,6 +95,7 @@
       ['pe-look', 'Design hell, dunkel, System', 'gw-pe-theme', 'thema dunkelmodus hellmodus darstellung anpassen', false],
       ['pe-accent', 'Akzentfarbe', 'gw-pe-accent', 'farbe farben akzent anpassen', false],
       ['pe-scale', 'Schriftgröße', 'gw-pe-scale', 'zoom groesser kleiner text anpassen', false],
+      ['pe-motion', 'Bewegung und Animationen', 'gw-pe-motion', 'animation animationen bewegung reduzieren ruhig anpassen', false],
       ['pe-density', 'Dichte kompakt, luftig', 'gw-pe-density', 'abstaende kompakt luftig anpassen', false],
       ['pe-nav', 'Tabs ein- und ausblenden, ordnen', 'gw-pe-nav', 'navigation leiste reihenfolge verschieben sortieren verstecken anpassen', false],
       ['pe-start', 'Start-Tab', 'gw-pe-start', 'startseite beim start oeffnen anpassen', false],

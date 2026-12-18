@@ -466,7 +466,7 @@
     flashRec = null;
     if (!tr) return;
     tr.classList.add('gw-wflash');
-    tr.scrollIntoView({block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    tr.scrollIntoView({block: 'center', behavior: (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth'});
     setTimeout(() => tr.classList.remove('gw-wflash'), 2200);
   }
   const SKIP = 'button, a, input, select, textarea, label, summary, [role=button], tr[tabindex], .gw-planview, .gw-wiki, .gw-mtools, svg';

@@ -1,6 +1,6 @@
 // Anpassen: Aussehen, Navigation und Übersicht nach eigenem Geschmack. Alles liegt in localStorage ('gw-personal-v1'),
 // wirkt sofort und lässt sich je Bereich zurücksetzen. Die Bedienung steht in den Einstellungen („Anpassen“).
-// Format: {v:1, look:{theme, accent, scale, density}, nav:{order:[tab-ids], hidden:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
+// Format: {v:1, look:{theme, accent, scale, density, motion}, nav:{order:[tab-ids], hidden:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
 (function () {
   if (!window.dash || !document.querySelector('.gw-nav')) return;
   const KEY = 'gw-personal-v1';
@@ -34,7 +34,7 @@
   // ---------- Zustand ----------
   const defaults = () => ({
     v: 1,
-    look: {theme: 'system', accent: '', scale: 100, density: 'normal'},
+    look: {theme: 'system', accent: '', scale: 100, density: 'normal', motion: 'system'},
     nav: {order: allTabs.slice(), hidden: [], start: 'last'},
     home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))},
     plan: {view: 'alt'}
@@ -60,6 +60,7 @@
     d.look.accent = /^#[0-9a-f]{6}$/i.test(lk.accent || '') ? lk.accent.toLowerCase() : '';
     d.look.scale = Number.isFinite(s) ? Math.min(130, Math.max(90, Math.round(s / 5) * 5)) : 100;
     d.look.density = DENS[lk.density] ? lk.density : 'normal';
+    d.look.motion = lk.motion === 'calm' ? 'calm' : 'system';
     const seen = new Set();
     const ord = (Array.isArray(nv.order) ? nv.order : []).filter((id) => allTabs.includes(id) && !seen.has(id) && seen.add(id));
     d.nav.order = ord.concat(allTabs.filter((id) => !seen.has(id)));
@@ -99,6 +100,8 @@
     const f = L.scale / 100;
     Object.keys(BASE).forEach((k) => { if (f === 1) root.style.removeProperty(k); else root.style.setProperty(k, Math.round(BASE[k] * f * 100) / 100 + 'px'); });
     if (f === 1) document.body.style.removeProperty('font-size'); else document.body.style.fontSize = Math.round(14 * f * 100) / 100 + 'px';
+    // Bewegung „wenig“: keine Übergänge und Animationen (wie „Bewegung reduzieren“ im System)
+    root.classList.toggle('gw-calm', L.motion === 'calm');
     const d = DENS[L.density];
     Object.keys(GAPS).forEach((k) => { if (d === 1) root.style.removeProperty(k); else root.style.setProperty(k, Math.round(GAPS[k] * d * 10) / 10 + 'px'); });
   }
@@ -265,7 +268,7 @@
   function sums() {
     if (!window.gwSet) return;
     const L = P.look, tabs = allTabs.filter((id) => !P.nav.hidden.includes(id)).length;
-    gwSet.sum('look', [{system: 'System', light: 'Hell', dark: 'Dunkel'}[L.theme], {compact: 'Kompakt', normal: 'Normal', airy: 'Luftig'}[L.density], L.scale + ' %'].join(' · '));
+    gwSet.sum('look', [{system: 'System', light: 'Hell', dark: 'Dunkel'}[L.theme], {compact: 'Kompakt', normal: 'Normal', airy: 'Luftig'}[L.density], L.scale + ' %'].concat(L.motion === 'calm' ? ['wenig Bewegung'] : []).join(' · '));
     gwSet.sum('nav', tabs + ' von ' + allTabs.length + ' Tabs');
     gwSet.sum('home', P.home.cards.filter((t) => t.on).length + ' von ' + P.home.cards.length + ' Kacheln');
     gwSet.sum('plan', (PLANVIEWS.find((v) => v[0] === P.plan.view) || ['', ''])[1]);
@@ -324,8 +327,14 @@
     [['compact', 'Kompakt'], ['normal', 'Normal'], ['airy', 'Luftig']].forEach(([v, t]) => de.append(new Option(t, v)));
     de.value = P.look.density;
     de.addEventListener('change', () => { P.look.density = de.value; save(); applyLook(); });
+    const mo = mk('select', 'dash-select');
+    mo.id = 'gw-pe-motion';
+    mo.setAttribute('aria-label', 'Bewegung');
+    [['system', 'Wie im System'], ['calm', 'Wenig']].forEach(([v, t]) => mo.append(new Option(t, v)));
+    mo.value = P.look.motion;
+    mo.addEventListener('change', () => { P.look.motion = mo.value; save(); applyLook(); });
     const r1 = row(), r2 = row(), r3 = row();
-    r1.append(lab('Design', th), lab('Dichte', de));
+    r1.append(lab('Design', th), lab('Dichte', de), lab('Bewegung', mo));
     r2.append(mk('span', null, 'Akzent'), sw, custom, hint);
     r3.append(lab('Schriftgröße', sc), scv);
     box.append(r1, r2, r3, gwNote('Strg+Plus/Minus zoomt weiter die ganze Seite.', 'Die Schriftgröße ändert Texte und Abstände, die Karte bleibt scharf. Der Zoom mit Strg+Plus/Minus (nur Desktop-App) vergrößert alles zusammen.', 'Zoom und Schrift'));

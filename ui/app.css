@@ -197,12 +197,29 @@ input, select, button { color: inherit; }
 .gw .gw-sum{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
 .gw-sec>.sec{margin-top:0}
 .gw .gw-sec .tiles .card{background:var(--color-bg)}
+/* Bewegung nur als Antwort auf eine Aktion oder neue Daten (dazu bewegung.js). Aus bei „Bewegung reduzieren“ im System
+   und unter Einstellungen → Aussehen → Bewegung „wenig“ (Klasse gw-calm). */
 @media (prefers-reduced-motion: no-preference){
 .gw-nav a,.gw-nav .gw-navtoggle{transition:background-color .15s ease,color .15s ease}
 .gw-nav a::before{transition:opacity .15s ease,transform .2s var(--cds-ease-out)}
 .gw-sec:not([hidden]){animation:gw-tabin .18s ease-out}
 @keyframes gw-tabin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* geänderter Wert leuchtet kurz auf */
+.gw-chg{animation:gw-chg 1.6s ease-out;border-radius:3px}
+@keyframes gw-chg{from{background-color:color-mix(in srgb,var(--gw-accent,#2a78b5) 26%,transparent)}to{background-color:transparent}}
+/* Meldung unten rechts gleitet herein und hinaus */
+.gw-toast{transition:opacity .2s ease,transform .25s var(--cds-ease-out),display .25s allow-discrete}
+.gw-toast[hidden]{opacity:0;transform:translateY(8px)}
+@starting-style{.gw-toast:not([hidden]){opacity:0;transform:translateY(8px)}}
+/* Knöpfe geben beim Drücken nach, Pfeile der Themen drehen mit */
+.gw .gw-btn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .08s ease}
+.gw .gw-btn:active:not(:disabled){transform:translateY(1px)}
+.gw-set > summary::before{transition:transform .2s var(--cds-ease-out)}
+/* geteilte Ansicht: die rechte Seite kommt von rechts */
+.gw-main.gw-split>.gw-sec.gw-pr:not([hidden]){animation:gw-panein .22s var(--cds-ease-out)}
+@keyframes gw-panein{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
 }
+:root.gw-calm *,:root.gw-calm *::before,:root.gw-calm *::after{animation:none !important;transition:none !important}
 @container (max-width: 760px){
 .gw-shell,.gw-shell.gw-navmini{grid-template-columns:minmax(0,1fr);gap:var(--cds-gap-md)}
 .gw-nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;height:auto;top:44px;z-index:6;background:var(--color-page);padding:4px 0;border-bottom:1px solid var(--color-border-line)}

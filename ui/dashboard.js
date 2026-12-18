@@ -56,10 +56,17 @@
         .attr('x', lw - iw - 2).attr('y', 2).attr('width', 18).attr('height', 18)
         .on('error', function () { this.remove(); });
     }
-    row.filter((d) => d.v2 != null).append('rect').attr('x', lw).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
-      .attr('width', (d) => x(d.v2)).style('fill', 'var(--cds-chart-grid)');
-    row.append('rect').attr('x', lw).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
-      .attr('width', (d) => Math.max(d.v > 0 ? 1 : 0, x(d.v))).style('fill', (d) => o.color ? o.color(d) : dash.colors[0]);
+    // nach einem neuen Spielstand wachsen die Balken vom alten Wert aus (bewegung.js), sonst stehen sie gleich
+    const from = window.gwMotion ? gwMotion.barsFrom(el, rows) : null;
+    const grow = (sel, w, i) => {
+      if (!from) return sel.attr('width', w);
+      return sel.attr('width', (d) => { const o = from.get(d.label); return o ? Math.max(0, x(o[i] || 0)) : 0; })
+        .transition().duration(450).ease(d3.easeCubicOut).attr('width', w);
+    };
+    grow(row.filter((d) => d.v2 != null).append('rect').attr('x', lw).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
+      .style('fill', 'var(--cds-chart-grid)'), (d) => x(d.v2), 1);
+    grow(row.append('rect').attr('x', lw).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
+      .style('fill', (d) => o.color ? o.color(d) : dash.colors[0]), (d) => Math.max(d.v > 0 ? 1 : 0, x(d.v)), 0);
     row.append('text').attr('class', 'bv').attr('x', (d) => lw + x(Math.max(d.v, d.v2 || 0)) + 6).attr('y', rowH / 2)
       .attr('dominant-baseline', 'middle').text((d) => o.text(d));
     const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');

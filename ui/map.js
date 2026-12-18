@@ -788,7 +788,7 @@
     return [(mx - v.ax) / v.ppm, (my - v.ay) / v.ppm];
   }
 
-  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = () => (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const fmtM = (v) => gwFmt(Math.round(v)) + ' m';
   function floorPanel(st, fl, list) {
