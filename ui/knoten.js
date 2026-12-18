@@ -28,6 +28,18 @@
   } catch (e) { /* Standard */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({pur: S.pur, free: S.free, hide: S.hide})); } catch (e) { /* egal */ } };
 
+  // Markierte Knoten (für den Ausbau, #30). Schlüssel aus Art und Lage: Knoten liegen fest, die Markierung übersteht neue Spielstände.
+  const MKEY = 'gw-knmark-v1';
+  const MARK = new Set();
+  try {
+    const a = JSON.parse(localStorage.getItem(MKEY) || '[]');
+    if (Array.isArray(a)) a.filter((k) => typeof k === 'string').slice(0, 500).forEach((k) => MARK.add(k));
+  } catch (e) { /* Standard: keine */ }
+  const saveMarks = () => { try { localStorage.setItem(MKEY, JSON.stringify([...MARK])); } catch (e) { /* voll oder gesperrt */ } };
+  const markKey = (r) => r.k + ':' + Math.round(r.x) + ':' + Math.round(r.y);
+  const markable = (r) => r.k === 'n' || r.k === 's';   // Knoten und Brunnen-Satelliten; Kerne und Geysire fördern nichts für den Ausbau
+  const isMarked = (r) => MARK.has(markKey(r));
+
   const mk = (tag, cls, txt) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -212,6 +224,12 @@
 
   function draw(ctx, C, sx, sy, k, st, v) {
     const on = st.on;
+    // Ebenen oder Filter geändert: die Auswahl unter der Karte zählt die sichtbaren Knoten neu („… Knoten markieren“)
+    const sig = ['node', 'well', 'geyser'].map((n) => +on.has(n)).join('') + S.free + S.pur.join() + S.hide.join();
+    if (sig !== N.sig) {
+      if (N.sig != null && window.gwArea && gwArea.ops().length) setTimeout(() => dash.draw('areastats'), 0);
+      N.sig = sig;
+    }
     if (!on.has('node') && !on.has('well') && !on.has('geyser')) return;
     const m = model();
     if (!m) return;
@@ -267,6 +285,22 @@
         ctx.stroke();
       }
     });
+    // markierte Knoten: gestrichelter Ring in der Akzentfarbe
+    if (MARK.size) {
+      ctx.save();
+      ctx.strokeStyle = C.accent || C.fg;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 2.5]);
+      ctx.beginPath();
+      for (const r of view) {
+        if (!isMarked(r)) continue;
+        const x = sx(r.x), y = sy(r.y), rr = r0 * 1.55 + 3;
+        ctx.moveTo(x + rr, y);
+        ctx.arc(x, y, rr, 0, TAU);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
     const h = N.hover;
     if (h && visible(h, on)) { ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y), r0 * 1.7 + 2, 0, TAU); ctx.stroke(); }
     if (N.card && N.card.row && visible(N.card.row, on)) { ctx.strokeStyle = C.fg; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx(N.card.row.x), sy(N.card.row.y), r0 * 1.8 + 4, 0, TAU); ctx.stroke(); }
@@ -293,7 +327,7 @@
   }
 
   // ---------- Karte: Zeiger, Klick, Karte mit Details ----------
-  const N = {hover: null, card: null, st: null, cardEl: null};
+  const N = {hover: null, card: null, st: null, cardEl: null, sig: null};
   function pickRow(st, mx, my, px) {
     const vis = st.knVis;
     if (!vis || !vis.length) return null;
@@ -430,6 +464,19 @@
     b.type = 'button';
     b.addEventListener('click', () => zoomTo(r, false));
     acts.append(b);
+    // Brunnen: Kern und Satelliten markieren immer den ganzen Brunnen (alle Satelliten eines Kerns)
+    const gi = groupInfo(r);
+    const targets = gi ? gi.sats.filter(markable) : markable(r) ? [r] : [];
+    if (targets.length) {
+      const mb = mk('button', 'gw-btn gw-kn-markbtn');
+      mb.type = 'button';
+      const all = () => targets.every(isMarked);
+      const lab = () => { mb.textContent = all() ? 'Markierung entfernen' : gi ? 'Brunnen markieren' : 'Markieren'; mb.setAttribute('aria-pressed', String(all())); };
+      mb.title = 'Für den Ausbau merken';
+      mb.addEventListener('click', () => { setMarked(targets, !all()); lab(); });
+      lab();
+      acts.append(mb);
+    }
     c.append(acts);
     c.hidden = false;
     placeCard();
@@ -533,14 +580,17 @@
     P.tab = mk('div', 'tw gw-kn-tw');
     P.sum = mk('p', 'gw-kn-sum');
     P.form = mk('div', 'gw-kn-find');
+    P.marks = mk('div', 'gw-knm');
+    P.marks.hidden = true;
     // Die Suche sitzt kompakt über der Karte (el = #gw-kfind, immer sichtbar), Filter und Tabelle im Panel (#gw-kn-body)
     const body = document.getElementById('gw-kn-body');
     if (body && el.id === 'gw-kfind') {
       body.replaceChildren(top, P.note, P.tab, P.sum);
-      el.append(P.form);
+      el.append(P.form, P.marks);
       P.form.classList.add('gw-kn-compact');
-    } else el.append(top, P.note, P.tab, P.sum, P.form);
+    } else el.append(top, P.note, P.tab, P.sum, P.form, P.marks);
     buildFind();
+    drawMarks();
   }
 
   function fillTable(m) {
@@ -719,7 +769,112 @@
     fillSearchOptions(m);
     fillFrom();
     runSearch();
+    drawMarks();
     request();
+  }
+
+  // ---------- Markieren und in den Ausbau übernehmen ----------
+  const markedRows = () => { const m = model(); return m ? m.rows.filter((r) => markable(r) && isMarked(r)) : []; };
+  // on: true markiert, false entfernt; gibt die Zahl der geänderten Knoten zurück
+  function setMarked(list, on) {
+    let n = 0;
+    list.forEach((r) => {
+      if (!markable(r)) return;
+      const k = markKey(r);
+      if (on === MARK.has(k)) return;
+      if (on) MARK.add(k); else MARK.delete(k);
+      n++;
+    });
+    if (n) {
+      saveMarks();
+      drawMarks();
+      request();
+      if (window.dash) dash.draw('areastats');
+    }
+    return n;
+  }
+  // Knoten in der aktuellen Auswahl (Rechteck, Lasso, Insel), die gerade auf der Hauptkarte zu sehen sind
+  function inArea() {
+    const st = map(), m = model();
+    if (!st || !m || !window.gwArea || !gwArea.ops().length) return [];
+    return m.rows.filter((r) => markable(r) && visible(r, st.on) && gwArea.inside(r.x, r.y));
+  }
+  // Ausbau-Zeilen: Erze je Rohstoff und Reinheit (Anzahl = Knoten, Miner Mk.2, 100 %), Öl und Stickstoff als Menge bei 100 %
+  function toAusbau(list) {
+    const A = window.gwAusbau, PK = ['impure', 'normal', 'pure'];
+    const rows = new Map();
+    const skip = {unknown: 0, other: 0};
+    list.forEach((r) => {
+      if (!r.res || r.pur < 0) { skip.unknown++; return; }
+      if (A && A.FIXED.includes(r.res)) {
+        const amt = (r.k === 's' ? BASE.well : BASE.oil) * MULT[r.pur];
+        const e = rows.get(r.res);
+        if (e) e.amt += amt; else rows.set(r.res, {res: r.res, amt});
+      } else if (A && A.ORES.includes(r.res) && r.k === 'n') {
+        const key = r.res + '|' + r.pur, e = rows.get(key);
+        if (e) e.n++; else rows.set(key, {res: r.res, pur: PK[r.pur], miner: 2, clock: 100, n: 1});
+      } else skip.other++;   // z. B. Wasser aus Brunnen: rechnet der Ausbau ohnehin
+    });
+    return {rows: [...rows.values()], skip};
+  }
+  function takeToAusbau(replace) {
+    const A = window.gwAusbau;
+    if (!A || !A.take) return;
+    const {rows, skip} = toAusbau(markedRows());
+    if (!rows.length) {
+      if (window.gwApp && gwApp.toast) gwApp.toast('Unter den markierten Knoten ist nichts für den Ausbau (Wasser rechnet der Ausbau selbst).');
+      return;
+    }
+    const res = A.take(rows, replace);
+    const parts = [res.added + (res.added === 1 ? ' Zeile' : ' Zeilen') + (replace ? ' im Ausbau' : ' zum Ausbau hinzugefügt')];
+    if (res.dropped) parts.push(res.dropped + ' passten nicht mehr (höchstens 30 Zeilen)');
+    if (skip.unknown) parts.push(skip.unknown + ' ohne bekannte Reinheit');
+    if (skip.other) parts.push(skip.other + ' nicht übernommen (Wasser rechnet der Ausbau selbst)');
+    if (window.gwApp && gwApp.toast) gwApp.toast(parts.join(', ') + '.');
+    if (window.gwNav) gwNav.show('ausbau');
+  }
+  function drawMarks() {
+    const box = P.marks;
+    if (!box) return;
+    const list = markedRows();
+    box.replaceChildren();
+    box.hidden = !list.length;
+    if (!list.length) return;
+    const head = mk('div', 'gw-knm-head');
+    head.append(mk('b', null, gwFmt(list.length) + ' Knoten markiert'));
+    const busy = list.filter((r) => r.o).length;
+    if (busy) head.append(mk('span', 'gw-knm-warn', busy + ' davon inzwischen belegt'));
+    const btn = (cls, t, f, title) => { const b = mk('button', cls, t); b.type = 'button'; if (title) b.title = title; b.addEventListener('click', f); return b; };
+    const acts = mk('div', 'gw-knm-acts');
+    acts.append(btn('gw-btn gw-knm-go', 'In den Ausbau', () => takeToAusbau(false), 'Als Vorkommen zum Ausbau hinzufügen'),
+      btn('gw-btn', 'Ausbau ersetzen', () => takeToAusbau(true), 'Bisherige Vorkommen im Ausbau durch die markierten ersetzen'),
+      btn('gw-btn', 'Alle entfernen', () => { MARK.clear(); saveMarks(); drawMarks(); request(); if (window.dash) dash.draw('areastats'); }, 'Alle Markierungen entfernen'));
+    head.append(acts);
+    // Liste je Rohstoff und Reinheit, einzeln entfernbar
+    const det = mk('details', 'gw-knm-list');
+    det.append(mk('summary', null, 'Liste'));
+    const groups = new Map();
+    list.forEach((r) => {
+      const key = (r.res || '?') + '|' + r.pur + '|' + r.k;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    });
+    const ul = mk('ul');
+    [...groups.values()].sort((a, b) => b.length - a.length).forEach((g) => {
+      const f = g[0], li = mk('li');
+      const sw = mk('span', 'gw-kn-sw');
+      sw.append(symbol(f.pur, colorOf(f.res), true));
+      const name = mk('button', 'gw-knm-name', g.length + ' × ' + resName(f.res) + (f.pur >= 0 ? ' ' + PUR[f.pur] : '') + (f.k === 's' ? ' (Brunnen)' : ''));
+      name.type = 'button';
+      name.title = 'Hinzoomen';
+      name.addEventListener('click', () => zoomTo(f, false));
+      const x = btn('gw-x', '✕', () => setMarked(g, false));
+      x.setAttribute('aria-label', 'Markierung entfernen: ' + name.textContent);
+      li.append(sw, name, x);
+      ul.append(li);
+    });
+    det.append(ul);
+    box.append(head, det);
   }
 
   dash.draw('nodepanel', {
@@ -740,6 +895,8 @@
     live: () => LIVE.ok,
     rows: () => (model() || {rows: []}).rows,
     open: openCard, close: closeCard, zoomTo,
-    state: () => S
+    state: () => S,
+    // Markieren für den Ausbau (#30)
+    mark: setMarked, marked: markedRows, inArea, isMarked, toAusbau, take: takeToAusbau
   };
 })();

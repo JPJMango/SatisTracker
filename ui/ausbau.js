@@ -198,6 +198,26 @@
     if (typeof o.q === 'string') S.q = o.q;
   } catch (e) { /* Standard */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* egal */ } };
+  // Vorkommen von außen übernehmen (markierte Knoten auf der Karte). Gleiche Zeilen werden zusammengezählt, höchstens 30 Zeilen.
+  window.gwAusbau.take = (rows, replace) => {
+    if (replace) S.rows = [];
+    let added = 0, dropped = 0;
+    rows.forEach((r) => {
+      const fixed = FIXED.includes(r.res);
+      const same = S.rows.find((x) => x.res === r.res && (fixed || (x.pur === r.pur && Number(x.miner) === Number(r.miner) && Number(x.clock == null ? 100 : x.clock) === Number(r.clock))));
+      if (same) {
+        if (fixed) same.amt = (Number(same.amt) || 0) + r.amt;
+        else same.n = Math.min(99, (Number(same.n) || 1) + r.n);
+        added++;
+      } else if (S.rows.length < 30) {
+        S.rows.push(Object.assign({}, r));
+        added++;
+      } else dropped++;
+    });
+    changed();
+    if (ST) drawRows();
+    return {added, dropped};
+  };
 
   const fmt = (v, d) => (window.gwFmt ? gwFmt(v, d == null ? (Math.abs(v - Math.round(v)) < 1e-9 ? 0 : Math.abs(v) < 10 ? 2 : 1) : d) : String(Math.round(v * 100) / 100));
   const mk = (tag, cls, txt) => {

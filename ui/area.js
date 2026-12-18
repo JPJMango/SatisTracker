@@ -551,6 +551,11 @@
       focusMe = inp;
     } else {
       acts.append(btn('gw-btn', 'Hinzoomen', () => fitTo(extent(A.ops))));
+      // Ressourcenknoten in der Auswahl für den Ausbau markieren (knoten.js)
+      const kn = window.gwNodes && gwNodes.inArea ? gwNodes.inArea() : [];
+      const fresh = kn.filter((r) => !gwNodes.isMarked(r));
+      if (fresh.length) acts.append(btn('gw-btn', fresh.length + ' Knoten markieren', () => gwNodes.mark(fresh, true), 'Ressourcenknoten in der Auswahl für den Ausbau markieren'));
+      else if (kn.length) acts.append(btn('gw-btn', kn.length + ' Markierungen entfernen', () => gwNodes.mark(kn, false), 'Markierung der Knoten in der Auswahl entfernen'));
       acts.append(btn('gw-btn', 'Merken …', () => { naming = true; dash.draw('areastats'); }, 'Mit Namen merken'));
       acts.append(btn('gw-btn', 'Aufheben', clear, 'Auswahl aufheben (Entf)'));
     }

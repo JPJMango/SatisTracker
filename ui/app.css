@@ -945,6 +945,18 @@ th[aria-sort=descending] .gw-alt-sort::after{border-top:5px solid currentColor;b
 .gw-kfind .gw-kn-frow{align-items:flex-end;gap:6px 8px}
 .gw-kfind .gw-kn-fld select{min-width:0;max-width:128px;padding-inline:6px}
 .gw-kfind .gw-kn-fld{gap:1px}
+/* markierte Knoten für den Ausbau (#30) */
+.gw-knm{margin-top:8px;padding-top:8px;border-top:1px solid var(--color-border-line)}
+.gw-knm-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.gw-knm-warn{color:var(--color-warn)}
+.gw-knm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.gw .gw-btn.gw-knm-go{border-color:var(--gw-accent,var(--color-fg));color:var(--gw-accent,var(--color-fg))}
+.gw-knm-list summary{cursor:pointer;color:var(--color-fg-muted);margin-top:4px;width:max-content}
+.gw-knm-list ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.gw-knm-list li{display:flex;align-items:center;gap:4px}
+.gw-knm-list .gw-kn-sw svg{width:12px;height:12px}
+.gw-knm-name{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.gw-knm-name:hover{text-decoration:underline}
 .gw-kbar{align-items:flex-end}
 .gw-kn-find{position:relative}
 .gw-kn-pop{position:absolute;z-index:30;left:0;top:100%;margin-top:4px;width:min(440px,calc(100vw - 32px));padding:8px;background:var(--cds-surface-popover);border:1px solid var(--cds-border);border-radius:var(--cds-radius);box-shadow:var(--cds-shadow-popover)}
