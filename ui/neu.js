@@ -1,6 +1,15 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.7', d: '2026-12-18', items: [
+    'Geteilte Ansicht: zwei Tabs nebeneinander, z. B. Planer und Wiki. Rechtsklick auf einen Tab → „Rechts daneben öffnen“ oder den Tab an den rechten Rand ziehen.',
+    'Karte: Ressourcenknoten markieren (einzeln oder per Auswahl) und mit „In den Ausbau“ als Vorkommen übernehmen.',
+    'Warenbilanz: Miner, Ölpumpen und Brunnen zählen jetzt mit. „Rohstoffe: Bedarf / Förderung“ zeigt rot, wo die Förderung nicht reicht.',
+    'Engpässe: im Spiel angehaltene Maschinen stehen als „Pausiert“ da und zählen nicht mehr zur Bilanz.',
+    'Einstellungen neu geordnet: Themen zum Aufklappen, Version und Updates oben.',
+    'Dezente Bewegung: Aufklappen gleitet, geänderte Werte zählen nach einem neuen Autosave hoch. Abschaltbar unter Einstellungen → Aussehen → Bewegung.',
+    'Karte bei großen Fabriken deutlich flüssiger; Maschinenkarte nicht mehr unter der Ebenen-Leiste.'
+  ]},
   {v: '0.1.6', d: '2026-12-17', items: [
     'Spieldaten aus eurer Installation: neue Rezepte und deutsche Namen; ohne Spielordner gelten weiter die Daten von 1.0 (Einstellungen → Spieldaten).',
     'Dedicated Server: die App holt den neuesten Spielstand selbst über die Server-API (Einstellungen → Dedicated Server).',
