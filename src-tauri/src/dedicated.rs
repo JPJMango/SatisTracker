@@ -146,6 +146,50 @@ pub fn norm_fp(s: &str) -> String {
     s.chars().filter(|c| c.is_ascii_hexdigit()).collect::<String>().to_ascii_lowercase()
 }
 
+/// SubjectPublicKeyInfo (ganzes DER-Element) aus einem X.509-Zertifikat. Geht auch bei Version 1 (ohne [0]-Versionsfeld),
+/// wie sie der Dedicated Server ausliefert; webpki lehnt solche Zertifikate ab.
+pub fn spki_of(cert: &[u8]) -> Option<&[u8]> {
+    // (Tag, Kopflänge, Gesamtlänge) des ersten DER-Elements
+    fn tlv(b: &[u8]) -> Option<(u8, usize, usize)> {
+        let tag = *b.first()?;
+        let l0 = *b.get(1)? as usize;
+        let (hl, len) = if l0 < 0x80 {
+            (2, l0)
+        } else {
+            let n = l0 & 0x7f;
+            if n == 0 || n > 4 {
+                return None;
+            }
+            let mut len = 0usize;
+            for i in 0..n {
+                len = (len << 8) | *b.get(2 + i)? as usize;
+            }
+            (2 + n, len)
+        };
+        let total = hl.checked_add(len)?;
+        (total <= b.len()).then_some((tag, hl, total))
+    }
+    let (t, h, n) = tlv(cert)?;
+    if t != 0x30 {
+        return None;
+    }
+    let (t, h2, n2) = tlv(&cert[h..n])?;
+    if t != 0x30 {
+        return None;
+    }
+    let mut rest = &cert[h..n][h2..n2];
+    let mut parts: Vec<(u8, &[u8])> = vec![];
+    while !rest.is_empty() && parts.len() < 8 {
+        let (t, _, n) = tlv(rest)?;
+        parts.push((t, &rest[..n]));
+        rest = &rest[n..];
+    }
+    // [0] Version (fehlt bei v1), Seriennummer, Signaturverfahren, Aussteller, Gültigkeit, Inhaber, SubjectPublicKeyInfo
+    let i = if parts.first()?.0 == 0xa0 { 6 } else { 5 };
+    let (t, spki) = *parts.get(i)?;
+    (t == 0x30).then_some(spki)
+}
+
 /// Nimmt genau ein Zertifikat an (Fingerprint des Endzertifikats). Ohne festgelegten Fingerprint (`expected` leer)
 /// nimmt er alles an, aber nur im Probe-Modus, um den Fingerprint anzuzeigen; dabei wird nichts Geheimes gesendet.
 #[derive(Debug)]
@@ -190,7 +234,12 @@ impl rustls::client::danger::ServerCertVerifier for PinVerifier {
         cert: &rustls::pki_types::CertificateDer<'_>,
         dss: &rustls::DigitallySignedStruct,
     ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls13_signature(message, cert, dss, &self.algs)
+        // Signatur mit dem Schlüssel aus genau diesem (per Fingerprint bestätigten) Zertifikat prüfen. Über den Schlüssel statt über
+        // webpki, weil der Dedicated Server ein X.509-v1-Zertifikat schickt, das webpki nicht annimmt.
+        match spki_of(cert.as_ref()) {
+            Some(spki) => rustls::crypto::verify_tls13_signature_with_raw_key(message, &rustls::pki_types::SubjectPublicKeyInfoDer::from(spki), dss, &self.algs),
+            None => rustls::crypto::verify_tls13_signature(message, cert, dss, &self.algs),
+        }
     }
 
     fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
@@ -202,6 +251,7 @@ impl rustls::client::danger::ServerCertVerifier for PinVerifier {
 
 pub struct Api {
     url: String,
+    port: u16,
     agent: ureq::Agent,
     token: Option<String>,
     pub seen: Arc<Mutex<Option<String>>>,
@@ -261,7 +311,7 @@ impl Api {
             .timeout_write(Duration::from_secs(30))
             .redirects(0)
             .build();
-        Ok(Api { url: format!("https://{host}:{port}/api/v1"), agent, token: token.filter(|t| !t.is_empty()), seen, mismatch, expected: fingerprint.to_string() })
+        Ok(Api { url: format!("https://{host}:{port}/api/v1"), port, agent, token: token.filter(|t| !t.is_empty()), seen, mismatch, expected: fingerprint.to_string() })
     }
 
     fn transport_err(&self, e: ureq::Transport) -> DedError {
@@ -269,7 +319,7 @@ impl Api {
             let seen = self.seen.lock().unwrap().clone().unwrap_or_default();
             return DedError::new("cert", format!("Das Zertifikat des Servers hat sich geändert (jetzt {seen}, bestätigt war {}). Verbindung verweigert.", self.expected));
         }
-        DedError::new("net", format!("Keine Verbindung zum Server ({}). Läuft er, und ist der Port 7777 erreichbar?", e.kind()))
+        DedError::new("net", format!("Keine Verbindung zum Server ({e}). Läuft er, und ist der Port {} erreichbar?", self.port))
     }
 
     fn status_err(code: u16, resp: ureq::Response) -> DedError {
@@ -959,6 +1009,69 @@ mod tests {
         // Schreibweise des Fingerprints egal
         let api2 = Api::new("127.0.0.1", port, &norm_fp(&fp), false, Some(TOKEN.into())).unwrap();
         assert!(api2.call("HealthCheck", json!({})).is_ok());
+    }
+
+    fn der(tag: u8, content: &[u8]) -> Vec<u8> {
+        let n = content.len();
+        let mut o = vec![tag];
+        if n < 0x80 {
+            o.push(n as u8);
+        } else if n < 0x100 {
+            o.extend([0x81, n as u8]);
+        } else {
+            o.extend([0x82, (n >> 8) as u8, n as u8]);
+        }
+        o.extend_from_slice(content);
+        o
+    }
+
+    /// Selbst signiertes X.509-Zertifikat der Version 1 (ohne Versionsfeld und Erweiterungen), wie es der Dedicated Server nutzt.
+    fn make_v1_cert() -> (Vec<u8>, Vec<u8>, String, Arc<rustls::ServerConfig>) {
+        let kp = rcgen::KeyPair::generate().unwrap();
+        let spki = kp.public_key_der();
+        let key = rustls::pki_types::PrivateKeyDer::try_from(kp.serialize_der()).unwrap();
+        let skey = rustls::crypto::ring::sign::any_supported_type(&key).unwrap();
+        let alg = der(0x30, &der(0x06, &[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02])); // ecdsa-with-SHA256
+        let name = der(0x30, &der(0x31, &der(0x30, &[der(0x06, &[0x55, 0x04, 0x03]), der(0x0c, b"FactoryGame")].concat())));
+        let validity = der(0x30, &[der(0x17, b"250101000000Z"), der(0x17, b"491231235959Z")].concat());
+        let tbs = der(0x30, &[der(0x02, &[0x01]), alg.clone(), name.clone(), validity, name, spki.clone()].concat());
+        let sig = skey.choose_scheme(&[rustls::SignatureScheme::ECDSA_NISTP256_SHA256]).unwrap().sign(&tbs).unwrap();
+        let cert = der(0x30, &[tbs, alg, der(0x03, &[&[0u8][..], &sig[..]].concat())].concat());
+        let ck = rustls::sign::CertifiedKey::new(vec![rustls::pki_types::CertificateDer::from(cert.clone())], skey);
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let cfg = rustls::ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_cert_resolver(Arc::new(rustls::sign::SingleCertAndKey::from(ck)));
+        let fp = fingerprint_of(&cert);
+        (cert, spki, fp, Arc::new(cfg))
+    }
+
+    #[test]
+    fn spki_of_reads_v1_and_v3_certificates() {
+        let (cert, spki, _, _) = make_v1_cert();
+        assert_eq!(spki_of(&cert), Some(&spki[..]));
+        let ck = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        assert_eq!(spki_of(ck.cert.der()), Some(&ck.key_pair.public_key_der()[..]));
+        assert_eq!(spki_of(b"\x30\x03\x02\x01"), None);
+        assert_eq!(spki_of(&[]), None);
+    }
+
+    #[test]
+    fn v1_certificate_of_dedicated_server_connects() {
+        let (_, _, fp, cfg) = make_v1_cert();
+        let port = serve(cfg, None, sessions_json());
+        // erstes Verbinden: Fingerprint holen
+        let probe = Api::new("127.0.0.1", port, "", true, None).unwrap();
+        let h = probe.call("HealthCheck", json!({})).unwrap();
+        assert_eq!(field(&h, "Health").unwrap(), "healthy");
+        assert_eq!(probe.seen.lock().unwrap().clone().unwrap(), fp);
+        // danach mit bestätigtem Fingerprint und Token
+        let api = Api::new("127.0.0.1", port, &fp, false, Some(TOKEN.into())).unwrap();
+        let (o, _) = poll_once(&api, &tmp("v1"), "", false).unwrap();
+        assert_eq!(o.sessions, 4);
+        assert_eq!(o.server.unwrap()["tier"], 5);
     }
 
     #[test]
