@@ -1,6 +1,9 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.8', d: '2026-12-18', items: [
+    'Dedicated Server: Einstellungen lassen sich wieder speichern (vorher Fehler „missing required key args“).'
+  ]},
   {v: '0.1.7', d: '2026-12-18', items: [
     'Geteilte Ansicht: zwei Tabs nebeneinander, z. B. Planer und Wiki. Rechtsklick auf einen Tab → „Rechts daneben öffnen“ oder den Tab an den rechten Rand ziehen.',
     'Karte: Ressourcenknoten markieren (einzeln oder per Auswahl) und mit „In den Ausbau“ als Vorkommen übernehmen.',
