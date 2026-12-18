@@ -124,19 +124,18 @@
     return d._s;
   }
 
-  function prepare(st) {
-    const P = dash.data('mappoints').data, L = dash.data('maplines').data;
-    st.P = P;
-    st.L = L;
-    st.mi = null;
-    st.mm = null; // Färbemodi und Dichte werden neu vorberechnet
-    st.byCat = new Map();
-    P.forEach((d) => { if (!st.byCat.has(d.cat)) st.byCat.set(d.cat, []); st.byCat.get(d.cat).push(d); });
+  // Aufbereitung je Spielstand. Sie hängt nur an den Daten, alle Karten (Karte, Logistik, …) teilen sie sich.
+  const PREP = new WeakMap();
+  let prepN = 0;
+  function shared(P, L) {
+    const old = PREP.get(P);
+    if (old && old.L === L) return old;
+    const s = {L, byCat: new Map(), lines: new Map()};
+    P.forEach((d) => { if (!s.byCat.has(d.cat)) s.byCat.set(d.cat, []); s.byCat.get(d.cat).push(d); });
     // Linienstücke, die aneinander anschließen, zu Zügen verbinden: weniger Teilpfade, weniger Arbeit beim Zeichnen
-    st.lines = new Map();
     L.forEach((d) => {
-      let arr = st.lines.get(d.cat);
-      if (!arr) st.lines.set(d.cat, arr = []);
+      let arr = s.lines.get(d.cat);
+      if (!arr) s.lines.set(d.cat, arr = []);
       const c = arr[arr.length - 1];
       if (c && c.p[c.p.length - 2] === d.x1 && c.p[c.p.length - 1] === d.y1) {
         c.p.push(d.x2, d.y2);
@@ -148,25 +147,49 @@
       }
     });
     // Fundamente nach Deckkraft gruppieren; ohne Stockwerk-Filter je Zelle zusammengelegt (gleich viele Punkte wie früher)
-    const F = st.byCat.get('found') || [];
+    const F = s.byCat.get('found') || [];
     const flat = new Map();
     F.forEach((d) => { const k = d.x + '|' + d.y, e = flat.get(k); if (e) e.n += d.n; else flat.set(k, {x: d.x, y: d.y, n: d.n}); });
-    st.found = d3.groups([...flat.values()], (d) => foundAlpha(d.n));
-    st.found3 = F;
-    retree(st);
+    s.found = d3.groups([...flat.values()], (d) => foundAlpha(d.n));
+    s.found3 = F;
     const box = P.filter((d) => ['found', 'prod', 'extract', 'power', 'storage', 'special'].includes(d.cat));
-    st.fab = box.length ? [d3.min(box, (d) => d.x), d3.max(box, (d) => d.x), d3.min(box, (d) => d.y), d3.max(box, (d) => d.y)] : null;
+    s.fab = box.length ? [d3.min(box, (d) => d.x), d3.max(box, (d) => d.x), d3.min(box, (d) => d.y), d3.max(box, (d) => d.y)] : null;
+    // Suchbaum der zeigbaren Kartenobjekte; Zusatzpunkte einer Ansicht bekommen einen eigenen (retree)
+    s.tree = d3.quadtree().x((d) => d.x).y((d) => d.y).addAll(P.filter((d) => d.label != null));
+    // so viele Teile zeichnet die Karte als Fundamente und Linien (entscheidet über das Zwischenbild)
+    s.statN = flat.size + L.length;
+    PREP.set(P, s);
+    return s;
+  }
+
+  function prepare(st) {
+    const P = dash.data('mappoints').data, L = dash.data('maplines').data;
+    const s = shared(P, L);
+    st.P = P;
+    st.L = L;
+    st.mi = null;
+    st.mm = null; // Färbemodi und Dichte werden neu vorberechnet
+    st.byCat = s.byCat;
+    st.lines = s.lines;
+    st.found = s.found;
+    st.found3 = s.found3;
+    st.fab = s.fab;
+    st.base = s.tree;
+    st.statN = s.statN;
+    st.prepN = ++prepN;
+    st.sc = null;
+    retree(st);
     const isl = dash.data('islands');
     st.isles = st.cfg.islands && isl.status === 'ok' && Array.isArray(isl.data) ? isl.data : [];
   }
 
   const foundAlpha = (n) => Math.round(Math.min(0.9, 0.35 + n / 30) * 10) / 10;
 
-  // Zeigbare Punkte: Kartenobjekte plus die Zusatzpunkte einer Ansicht (Routenstopps, Inseln)
+  // Zeigbare Punkte: Kartenobjekte (geteilter Baum) plus die Zusatzpunkte dieser Ansicht (Routenstopps, Inseln) im eigenen Baum
   function retree(st) {
     const extra = st.extra || [];
-    st.tree = d3.quadtree().x((d) => d.x).y((d) => d.y)
-      .addAll(st.P ? st.P.filter((d) => d.label != null).concat(extra) : extra);
+    st.xtree = extra.length ? d3.quadtree().x((d) => d.x).y((d) => d.y).addAll(extra) : null;
+    st.tree = (st.P && st.base) || st.xtree || d3.quadtree();
   }
 
   function size(el, st) {
@@ -367,43 +390,10 @@
     ctx.stroke();
   }
 
-  function draw(st) {
-    const t0 = performance.now();
-    const {ctx, W, H, dpr} = st;
-    const {k, ppm, ax, ay} = view(st);
-    const sx = (x) => ax + ppm * x, sy = (y) => ay + ppm * y;
-    const mg = 24 / ppm;
-    const vx0 = -ax / ppm - mg, vx1 = (W - ax) / ppm + mg, vy0 = -ay / ppm - mg, vy1 = (H - ay) / ppm + mg;
-    const C = pal();
-    const on = st.on;
-    // Färbemodus (Höhe, Spieler): einmal je Spielstand vorberechnet, im Standard (Art) gar nicht
-    const mm = st.mode && st.mode !== 'art' && window.gwMapModes ? gwMapModes.prep(st, st.mode) : null;
-    const far = ppm < PPM_FAR;
-    const calmNow = !st.busy;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.textBaseline = 'middle';
-    // Weltfläche und Raster, nur sichtbare Linien
-    ctx.fillStyle = C.panel;
-    ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * ppm, (Y1 - Y0) * ppm);
-    // eigenes Kartenbild (nur vom Rechner des Nutzers) als unterste Ebene
-    if (window.gwMapBg && gwMapBg.draw(ctx, sx, sy, ppm, W, H) && lum(C.bg) < 0.2) {
-      // dunkles Design: Bild abdunkeln, damit Linien und Punkte lesbar bleiben
-      ctx.globalAlpha = 0.4;
-      ctx.fillStyle = C.bg;
-      ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * ppm, (Y1 - Y0) * ppm);
-      ctx.globalAlpha = 1;
-    }
-    ctx.strokeStyle = C.grid;
-    ctx.lineWidth = 0.5;
-    ctx.beginPath();
-    for (let gx = -3000; gx <= 4000; gx += 500) if (gx >= vx0 && gx <= vx1) { ctx.moveTo(sx(gx), sy(Math.max(Y0, vy0))); ctx.lineTo(sx(gx), sy(Math.min(Y1, vy1))); }
-    for (let gy = -3500; gy <= 3500; gy += 500) if (gy >= vy0 && gy <= vy1) { ctx.moveTo(sx(Math.max(X0, vx0)), sy(gy)); ctx.lineTo(sx(Math.min(X1, vx1)), sy(gy)); }
-    ctx.stroke();
-    // Dichte als Wärmebild (fertig gerastert, hier nur ein drawImage)
-    if (st.dens && window.gwMapModes) gwMapModes.drawDens(ctx, st, sx, sy, ppm, vx0, vx1, vy0, vy1);
-    // Fundamente
+  // Fundamente und Linien. Ändern sich beim Verschieben nicht, deshalb auch fürs Zwischenbild (statics).
+  function paintStatic(st, ctx, C, mm, on, ppm, sx, sy, vx0, vx1, vy0, vy1) {
     const zf = st.zf;
+    // Fundamente
     if (on.has('found')) {
       const sz = Math.max(1, 16 * ppm), h = sz / 2;
       ctx.fillStyle = C.found;
@@ -500,6 +490,91 @@
       strokeTrains(arr, cat !== 'wire');
     });
     ctx.lineJoin = 'miter';
+  }
+
+  // Ab vielen Fundamenten und Linienstücken zeichnet die Karte beides einmal in ein Zwischenbild mit Rand.
+  // Beim Verschieben im selben Maßstab wird nur noch dieses Bild versetzt. Beim Zoomen (Maßstab ändert sich) wird direkt
+  // gezeichnet; danach entsteht das Zwischenbild neu. In Ruhe liegt es auf ganzen Gerätepixeln; bis auf Rundung an Kantenpixeln ist das Bild
+  // dasselbe wie direkt gezeichnet (tests/ui/kartecache.py).
+  const CACHE_MIN = 10000;   // ab so vielen Teilen lohnt es sich
+  const CACHE_PAD = 320;     // Rand in CSS-Pixeln; bei üblichen Skalierungen (100 bis 200 %) ganze Gerätepixel
+  function statics(st, ctx, C, mm, on, ppm, sx, sy, vx0, vx1, vy0, vy1, W, H, dpr) {
+    const zooming = st.busy && st.lastPpm !== ppm;
+    st.lastPpm = ppm;
+    if ((st.statN || 0) < CACHE_MIN) {
+      st.sc = null;
+      paintStatic(st, ctx, C, mm, on, ppm, sx, sy, vx0, vx1, vy0, vy1);
+      return;
+    }
+    const key = [st.prepN, ppm, W, H, dpr, [...on].sort().join(), st.mode || '', st.zf ? st.zf.join() : '', JSON.stringify(C)].join('|');
+    const ox = sx(0), oy = sy(0);   // wo der Weltursprung gerade auf dem Schirm liegt
+    let sc = st.sc;
+    if (sc && sc.key === key) {
+      const x = ox - sc.ox - CACHE_PAD, y = oy - sc.oy - CACHE_PAD;
+      if (x <= 0 && y <= 0 && x + sc.w >= W && y + sc.h >= H) {
+        const rx = Math.round(x * dpr) / dpr, ry = Math.round(y * dpr) / dpr;
+        // beim Ziehen auf ganze Gerätepixel gerundet (höchstens ein halbes Pixel daneben), in Ruhe nur, wenn es genau passt
+        if (st.busy || (Math.abs(rx - x) < 1e-3 && Math.abs(ry - y) < 1e-3)) {
+          ctx.drawImage(sc.canvas, rx, ry, sc.w, sc.h);
+          return;
+        }
+      }
+    }
+    if (zooming) {
+      paintStatic(st, ctx, C, mm, on, ppm, sx, sy, vx0, vx1, vy0, vy1);
+      return;
+    }
+    const w = W + 2 * CACHE_PAD, h = H + 2 * CACHE_PAD;
+    const cv = sc ? sc.canvas : document.createElement('canvas');
+    const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const c2 = cv.getContext('2d');
+    c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c2.clearRect(0, 0, w, h);
+    const pad = CACHE_PAD / ppm;
+    paintStatic(st, c2, C, mm, on, ppm, (x) => sx(x) + CACHE_PAD, (y) => sy(y) + CACHE_PAD, vx0 - pad, vx1 + pad, vy0 - pad, vy1 + pad);
+    st.sc = sc = {canvas: cv, key, ox, oy, w, h};
+    ctx.drawImage(cv, -CACHE_PAD, -CACHE_PAD, w, h);
+  }
+
+  function draw(st) {
+    const t0 = performance.now();
+    const {ctx, W, H, dpr} = st;
+    const {k, ppm, ax, ay} = view(st);
+    const sx = (x) => ax + ppm * x, sy = (y) => ay + ppm * y;
+    const mg = 24 / ppm;
+    const vx0 = -ax / ppm - mg, vx1 = (W - ax) / ppm + mg, vy0 = -ay / ppm - mg, vy1 = (H - ay) / ppm + mg;
+    const C = pal();
+    const on = st.on;
+    // Färbemodus (Höhe, Spieler): einmal je Spielstand vorberechnet, im Standard (Art) gar nicht
+    const mm = st.mode && st.mode !== 'art' && window.gwMapModes ? gwMapModes.prep(st, st.mode) : null;
+    const far = ppm < PPM_FAR;
+    const calmNow = !st.busy;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.textBaseline = 'middle';
+    // Weltfläche und Raster, nur sichtbare Linien
+    ctx.fillStyle = C.panel;
+    ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * ppm, (Y1 - Y0) * ppm);
+    // eigenes Kartenbild (nur vom Rechner des Nutzers) als unterste Ebene
+    if (window.gwMapBg && gwMapBg.draw(ctx, sx, sy, ppm, W, H) && lum(C.bg) < 0.2) {
+      // dunkles Design: Bild abdunkeln, damit Linien und Punkte lesbar bleiben
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(sx(X0), sy(Y0), (X1 - X0) * ppm, (Y1 - Y0) * ppm);
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    for (let gx = -3000; gx <= 4000; gx += 500) if (gx >= vx0 && gx <= vx1) { ctx.moveTo(sx(gx), sy(Math.max(Y0, vy0))); ctx.lineTo(sx(gx), sy(Math.min(Y1, vy1))); }
+    for (let gy = -3500; gy <= 3500; gy += 500) if (gy >= vy0 && gy <= vy1) { ctx.moveTo(sx(Math.max(X0, vx0)), sy(gy)); ctx.lineTo(sx(Math.min(X1, vx1)), sy(gy)); }
+    ctx.stroke();
+    // Dichte als Wärmebild (fertig gerastert, hier nur ein drawImage)
+    if (st.dens && window.gwMapModes) gwMapModes.drawDens(ctx, st, sx, sy, ppm, vx0, vx1, vy0, vy1);
+    // Fundamente und Linien (bei großen Fabriken aus dem Zwischenbild)
+    const zf = st.zf;
+    statics(st, ctx, C, mm, on, ppm, sx, sy, vx0, vx1, vy0, vy1, W, H, dpr);
     // Inseln als Blasen (weit draußen)
     st.bubbles = [];
     const isleOn = far && st.isles && st.isles.length && (on.has('prod') || on.has('extract') || on.has('power'));
@@ -842,7 +917,7 @@
       const grouped = (st.groups && st.groups.length) ? new Set(st.groups.map((g) => g.cat)) : null;
       let best = null;
       let bd = radius;
-      st.tree.visit((node, x0, y0, x1, y1) => {
+      const look = (node, x0, y0, x1, y1) => {
         if (!node.length) {
           let d = node;
           do {
@@ -854,7 +929,9 @@
           } while ((d = d.next));
         }
         return x0 > wx + radius || x1 < wx - radius || y0 > wy + radius || y1 < wy - radius;
-      });
+      };
+      st.tree.visit(look);
+      if (st.xtree && st.xtree !== st.tree) st.xtree.visit(look);
       return best;
     };
     st.near = near;
