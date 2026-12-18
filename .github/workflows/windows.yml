@@ -33,6 +33,9 @@ jobs:
       - name: Rust-Kern prüfen
         run: cargo test -p gw-core --release
 
+      - name: Dedicated Server prüfen (TLS, Zertifikate, API)
+        run: cargo test -p satistracker --release dedicated::tests
+
       - name: Tauri-CLI installieren
         run: npm ci
 
