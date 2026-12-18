@@ -53,7 +53,10 @@ SHIM = r"""
   const handlers = {
     list_saves: () => [{path: 'x.sav', folder: '', session: 'S', name: 'n', savedMs: 1, modifiedMs: 1, playSeconds: 1, size: 1}], read_save: () => fetch('dev-data.json').then((r) => r.text()), watch_save: () => null, history: () => [], app_info: () => ({version: '0.0.0', roots: []}), overlay_status: () => ({visible: false, interactive: false, shortcuts: true}),
     ded_get: () => view(),
-    ded_set: (a) => {
+    ded_set: (w) => {
+      // wie Tauri: die Werte kommen im Argument „args“ (Rust: ded_set(…, args: SetArgs))
+      if (!w || !w.args) throw 'invalid args `args` for command `ded_set`: command ded_set missing required key args';
+      const a = w.args;
       if (a.token !== null && a.token !== undefined) { S.token = a.token; S.cfg.tokenSet = !!a.token; }
       let host = a.host, port = a.port;
       const m = /^([^:]+):(\d+)$/.exec(host);
