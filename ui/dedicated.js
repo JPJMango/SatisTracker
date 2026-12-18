@@ -79,7 +79,7 @@
       const test = btn('gw-btn', 'Verbindung testen', () => act(testConn));
       const now = btn('gw-btn', 'Jetzt prüfen', async () => { try { await app.invoke('ded_check_now'); ui.msg = ''; } catch (e) { /* egal */ } });
       const forget = btn('gw-btn', 'Zertifikat vergessen', () => act(async () => { setCfg(await app.invoke('ded_trust', {fingerprint: ''})); ui.pending = null; ui.msg = 'Zertifikat vergessen.'; ui.bad = false; }));
-      const clear = btn('gw-btn', 'Token löschen', () => act(async () => { tok.value = ''; setCfg(await app.invoke('ded_set', Object.assign(args(), {token: ''}))); ui.msg = 'Token gelöscht.'; ui.bad = false; }));
+      const clear = btn('gw-btn', 'Token löschen', () => act(async () => { tok.value = ''; setCfg(await app.invoke('ded_set', {args: Object.assign(args(), {token: ''})})); ui.msg = 'Token gelöscht.'; ui.bad = false; }));
       row3.append(save, test, now, forget, clear);
       // neues oder geändertes Zertifikat: Fingerprint zeigen, erst nach Bestätigung merken
       const fpBox = mk('div', 'gw-dedfp');
@@ -153,7 +153,7 @@
   }
   async function store() {
     const el = document.querySelector('[data-draw="dedset"]');
-    setCfg(await app.invoke('ded_set', args()));
+    setCfg(await app.invoke('ded_set', {args: args()}));
     el.querySelector('input[type=password]').value = '';   // Token nicht in der Oberfläche halten
   }
   async function act(fn) {
