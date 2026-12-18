@@ -831,7 +831,12 @@
     if (skip.unknown) parts.push(skip.unknown + ' ohne bekannte Reinheit');
     if (skip.other) parts.push(skip.other + ' nicht übernommen (Wasser rechnet der Ausbau selbst)');
     if (window.gwApp && gwApp.toast) gwApp.toast(parts.join(', ') + '.');
-    if (window.gwNav) gwNav.show('ausbau');
+    if (!window.gwNav) return;
+    // geteilte Ansicht: den Ausbau in der anderen Hälfte öffnen, damit die Karte stehen bleibt
+    const sp = gwNav.split();
+    const mapSide = sp.left === 'karte' ? 'l' : sp.right === 'karte' ? 'r' : null;
+    if (sp.on && mapSide && sp.left !== 'ausbau' && sp.right !== 'ausbau') gwNav.openSide('ausbau', mapSide === 'l' ? 'r' : 'l');
+    else gwNav.show('ausbau');
   }
   function drawMarks() {
     const box = P.marks;

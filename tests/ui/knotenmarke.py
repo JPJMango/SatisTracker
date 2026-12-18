@@ -253,6 +253,21 @@ with sync_playwright() as p:
       return {a, b, n: JSON.parse(localStorage.getItem('gw-ausbau-v1')).rows.map(r => r.n)}; }""")
     check('ueber_99_aufgeteilt', big['n'] == [99, 99, 12] and big['b'] == {'added': 1, 'dropped': 0}, big)
 
+    # 8c) geteilte Ansicht: der Ausbau geht in die andere Hälfte, die Karte bleibt
+    if pg.evaluate("() => { gwNav.show('karte', {activate: true}); return gwNav.openSide('wiki', 'r'); }"):
+        pg.evaluate("() => gwNav.show('karte', {activate: true})")
+        time.sleep(0.4)
+        pg.evaluate("() => gwNodes.mark([gwNodes.rows().find(r => r.k === 'n' && r.res === 'Desc_Coal_C' && r.pur >= 0)], true)")
+        time.sleep(0.2)
+        pg.locator('.gw-knm-go').click()
+        time.sleep(0.5)
+        sp = pg.evaluate("gwNav.split()")
+        check('geteilt_karte_bleibt', sp['on'] and sp['left'] == 'karte' and sp['right'] == 'ausbau', sp)
+        pg.evaluate("() => gwNav.closeSplit()")
+        time.sleep(0.3)
+    else:
+        check('geteilt_karte_bleibt', W < 1300, 'Fenster zu schmal für die geteilte Ansicht')
+
     # 9) Alle entfernen
     pg.evaluate("() => gwNav.show('karte')")
     time.sleep(0.3)
