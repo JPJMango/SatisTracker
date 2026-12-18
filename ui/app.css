@@ -853,7 +853,8 @@ th[aria-sort=descending] .gw-alt-sort::after{border-top:5px solid currentColor;b
 .gw-alt-dl dd{margin:0;white-space:normal;overflow-wrap:anywhere}
 .gw-alt-dl .gw-alt-note{grid-column:1/-1}
 .gw-alt-dl .gw-alt-dm{display:none}
-@container (max-width: 640px){
+/* ab dieser Breite passt die Spalte Maschine nicht mehr ohne seitliches Scrollen (Tabelle braucht etwa 675 px) */
+@container (max-width: 700px){
   .gw-alt-tbl th.gw-alt-m,.gw-alt-tbl td.gw-alt-m{display:none}
   .gw-alt-dl .gw-alt-dm{display:block}
   .gw-alt-tbl td.gw-alt-c{width:auto}
