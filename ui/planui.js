@@ -25,7 +25,7 @@
     if (txt != null) e.textContent = txt;
     return e;
   };
-  const calm = () => (window.gwMotion ? gwMotion.calm() : !!(window.matchMedia && (window.gwMotion ? gwMotion.calm() : window.matchMedia('(prefers-reduced-motion: reduce)').matches)));
+  const calm = () => (window.gwMotion ? gwMotion.calm() : !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
   // Band- oder Rohrstufe, bei mehreren Leitungen mit Aufteilung
   const beltTxt = (lines, liquid, rate) => {
     if (!lines || lines.length < 2) return beltFor(lines && lines[0] ? lines[0].rate : rate || 0, liquid);
