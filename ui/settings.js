@@ -165,6 +165,7 @@
     update: (el, st) => {
       if (!st.checks) return;
       st.checks.forEach((c, k) => { c.checked = !!(O.tiles.find((t) => t.id === k) || {}).on; });
+      if (window.gwSet) gwSet.sum('overlay', ovState.visible ? 'an' : 'aus');
       st.show.textContent = app.desktop ? (ovState.visible ? 'Overlay ausblenden' : 'Overlay einblenden') : 'Overlay in neuem Fenster öffnen (Test)';
       st.inter.hidden = !app.desktop;
       st.inter.textContent = ovState.interactive ? 'Klicks wieder ans Spiel' : 'Overlay bedienen';
@@ -240,8 +241,10 @@
   dash.draw('updset', {
     mount: (el) => {
       el.replaceChildren();
+      // steht immer oben in den Einstellungen: Version, Stand, Knöpfe
+      const ver = mk('h3', 'gw-ver');
+      const st = mk('p', 'gw-livestatus');
       const row = mk('div', 'gw-lrow');
-      const ver = mk('span', null);
       const now = btn('gw-btn', 'Nach Updates suchen', () => check(false));
       const neu = btn('gw-btn', 'Was ist neu', () => { if (window.gwNav) gwNav.show('aenderungen'); else if (window.gwNeu) gwNeu.open(); });
       const go = btn('gw-btn gw-updbtn', 'Jetzt installieren', install);
@@ -251,17 +254,21 @@
       c.checked = U.auto;
       c.addEventListener('change', () => { U.auto = c.checked; try { localStorage.setItem(UKEY, JSON.stringify(U)); } catch (e) { /* egal */ } });
       l.append(c, document.createTextNode('beim Start automatisch suchen'));
-      row.append(ver, now, go, neu, l);
-      const st = mk('p', 'gw-livestatus');
-      el.append(row, st, gwNote('', 'Neue Versionen kommen als GitHub-Release. Die App prüft die Signatur, installiert und startet neu. Einstellungen, Verlauf und To-dos bleiben.', 'Wie Updates laufen'));
+      // im Browser gibt es nichts zu suchen oder zu installieren
+      now.hidden = l.hidden = !app.desktop;
+      row.append(go, now, neu, l);
+      if (app.desktop) row.append(gwNote('', 'Neue Versionen kommen als GitHub-Release. Die App prüft die Signatur, installiert und startet neu. Einstellungen, Verlauf und To-dos bleiben.', 'Wie Updates laufen'));
+      el.append(ver, st, row);
       return {ver, now, go, st};
     },
     update: (el, st) => {
-      st.ver.textContent = 'Installiert: ' + (upd.version || (window.gwAppVersion || '–'));
+      const v = upd.version || window.gwAppVersion || (!app.desktop && window.GW_NEU && GW_NEU[0] ? GW_NEU[0].v : '');
+      st.ver.textContent = 'SatisTracker' + (v ? ' ' + v : '');
+      el.classList.toggle('new', upd.state === 'available');
       st.now.disabled = !app.desktop || upd.state === 'checking' || upd.state === 'installing';
       st.go.hidden = upd.state !== 'available';
       if (upd.state === 'available') st.go.textContent = 'Version ' + upd.info.version + ' installieren';
-      const t = {idle: app.desktop ? 'Noch nicht gesucht.' : 'Updates gibt es nur in der Desktop-App.', checking: 'Suche …', current: 'Ihr habt die neueste Version.',
+      const t = {idle: app.desktop ? 'Noch nicht gesucht.' : 'Browser-Version. Updates gibt es nur in der Desktop-App.', checking: 'Suche …', current: 'Ihr habt die neueste Version.',
         available: 'Version ' + (upd.info && upd.info.version) + ' ist da.' + (upd.info && upd.info.notes ? ' ' + upd.info.notes : ''), installing: 'Lädt und installiert …', error: upd.err}[upd.state];
       st.st.textContent = t;
       st.st.className = 'gw-livestatus ' + (upd.state === 'error' ? 'error' : upd.state === 'available' ? 'warn' : 'ok');

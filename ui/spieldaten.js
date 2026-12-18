@@ -65,6 +65,7 @@
       if (src && src.error) t += ' · ' + src.error;
       s.st.textContent = src ? t : 'Spieldaten: wird geladen …';
       s.st.className = 'gw-livestatus ' + (src && src.kind === 'docs' ? 'ok' : 'off');
+      if (window.gwSet) gwSet.sum('spieldaten', label(src));
     }
   });
 

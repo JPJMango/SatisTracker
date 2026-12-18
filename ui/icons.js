@@ -101,6 +101,7 @@
       else if (S.dir) t = 'Keine passenden Bilder im Ordner.';
       else t = 'Kein Icons-Ordner gefunden.';
       st.st.textContent = t;
+      if (window.gwSet) gwSet.sum('icons', !S.on ? 'aus' : s.count ? gwFmt(s.count) + ' Icons' : live() ? 'vom Mod' : 'nicht gefunden');
       st.st.className = 'gw-livestatus ' + (active() ? 'ok' : 'off');
       st.prev.replaceChildren();
       if (active()) ['Desc_IronPlate_C', 'Desc_ModularFrameHeavy_C', 'Desc_Motor_C', 'Desc_Computer_C', 'Desc_SpaceElevatorPart_7_C', 'Desc_LiquidFuel_C'].forEach((id) => {

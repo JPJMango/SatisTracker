@@ -453,17 +453,21 @@
 </section>
 
 <section id="einstellungen" class="card gw-sec" hidden aria-labelledby="h-einstellungen">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Anpassen, Overlay, Icons, Spieldaten, Server, Updates, Tasten</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-einstellungen"/></svg><h2 id="h-einstellungen" tabindex="-1">Einstellungen</h2><span class="gw-sum">Version, Aussehen, Spieldaten, Server, Overlay, Icons, Tasten</span><button class="gw-btn gw-mini gw-set-all" type="button">Alle zuklappen</button></div>
 <div class="sec gw-settings">
-  <div id="anpassen"><h3>Anpassen</h3><div id="gw-pe-root"></div></div>
-  <div id="overlay-einst"><h3>Overlay im Spiel</h3><div data-draw="ovset"></div></div>
-  <div id="icons-einst"><h3>Spiel-Icons</h3><div data-draw="iconset"></div></div>
-  <div id="spieldaten-einst"><h3>Spieldaten</h3><div data-draw="gamedata"></div></div>
-  <div id="server-einst" class="gw-desk"><h3>Dedicated Server</h3><div data-draw="dedset"></div></div>
-  <div id="updates"><h3>Updates</h3><div data-draw="updset"></div></div>
-  <div id="tour-einst"><h3>Einführung</h3><button class="gw-btn" id="gw-tour-again" type="button">Einführung noch einmal zeigen</button></div>
-  <div id="feedback-einst"><h3>Feedback</h3><div class="gw-fb-btns"><button class="gw-btn" type="button" data-fb="idee">Idee vorschlagen</button><button class="gw-btn" type="button" data-fb="fehler">Fehler melden</button></div></div>
-  <div id="tasten"><h3>Tastenkürzel</h3><div data-draw="keyhelp"></div></div>
+  <div id="updates"><div data-draw="updset"></div></div>
+  <div class="gw-set-cols" id="gw-set-cols">
+    <details class="gw-set" id="gw-pe-look" data-topic="look" data-w="5"><summary><h3>Aussehen</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"></div></details>
+    <details class="gw-set" id="gw-pe-nav" data-topic="nav" data-w="3"><summary><h3>Navigation</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"></div></details>
+    <details class="gw-set" id="gw-pe-home" data-topic="home" data-w="7"><summary><h3>Übersicht</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"></div></details>
+    <details class="gw-set" id="gw-pe-plan" data-topic="plan" data-w="2"><summary><h3>Planer</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"></div></details>
+    <details class="gw-set" id="spieldaten-einst" data-topic="spieldaten" data-w="2"><summary><h3>Spieldaten</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"><div data-draw="gamedata"></div></div></details>
+    <details class="gw-set gw-desk" id="server-einst" data-topic="server" data-w="5" data-desktop><summary><h3>Dedicated Server</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"><div data-draw="dedset"></div></div></details>
+    <details class="gw-set" id="overlay-einst" data-topic="overlay" data-w="5" data-desktop><summary><h3>Overlay im Spiel</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"><div data-draw="ovset"></div></div></details>
+    <details class="gw-set" id="icons-einst" data-topic="icons" data-w="3" data-desktop><summary><h3>Spiel-Icons</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"><div data-draw="iconset"></div></div></details>
+    <details class="gw-set" id="hilfe-einst" data-topic="hilfe" data-w="2"><summary><h3>Hilfe und Feedback</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"><div class="gw-fb-btns"><button class="gw-btn" id="gw-tour-again" type="button">Einführung noch einmal zeigen</button><button class="gw-btn" type="button" data-fb="idee">Idee vorschlagen</button><button class="gw-btn" type="button" data-fb="fehler">Fehler melden</button></div></div></details>
+  </div>
+  <details class="gw-set" id="tasten" data-topic="tasten"><summary><h3>Tastenkürzel</h3><span class="gw-set-sum"></span></summary><div class="gw-set-body"><div data-draw="keyhelp"></div></div></details>
 </div>
 </section>
 <div hidden data-draw="ovsync" data-source="overview balance elevator storage"></div>
@@ -481,6 +485,7 @@
 <script src="calc.js"></script>
 <script src="dashboard.js"></script>
 <script src="info.js"></script>
+<script src="einst.js"></script>
 <script src="map.js"></script>
 <script src="mapebenen.js"></script>
 <script src="mapbg.js"></script>

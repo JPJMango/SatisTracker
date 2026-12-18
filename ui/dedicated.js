@@ -133,6 +133,7 @@
       s.srv.textContent = srvLine(ui.server || (c.on && status.state === 'ok' ? status.server : null));
       s.srv.hidden = !s.srv.textContent;
       s.now.hidden = !c.on;
+      if (window.gwSet) gwSet.sum('server', !c.on ? 'aus' : status.state === 'error' ? 'Fehler' : 'an');
     }
   });
 

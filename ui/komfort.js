@@ -103,7 +103,9 @@
       });
       const dd = document.createElement('dd');
       dd.textContent = t;
-      dl.append(dt, dd);
+      const pair = document.createElement('div');
+      pair.append(dt, dd);
+      dl.append(pair);
     });
     el.append(dl);
   });

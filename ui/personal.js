@@ -73,7 +73,7 @@
   }
   let P = defaults();
   try { P = norm(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* Standard */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* egal */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* egal */ } sums(); };
 
   // ---------- Aussehen anwenden ----------
   const hexOk = (h) => /^#[0-9a-f]{6}$/i.test(h || '');
@@ -86,9 +86,12 @@
   const onAccent = (a) => (ratio('#ffffff', a) >= 4.5 || ratio('#ffffff', a) >= ratio('#1c1b19', a) ? '#ffffff' : '#1c1b19');
   const BASE = {'--cds-font-size-caption': 12.5, '--cds-font-size-body': 14, '--cds-font-size-heading': 17, '--cds-font-size-title': 28};
   const GAPS = {'--cds-gap-xs': 4, '--cds-gap-sm': 8, '--cds-gap-md': 12, '--cds-gap-lg': 20, '--cds-gap-xl': 28, '--cds-pad-md': 12, '--cds-pad-lg': 18};
+  let ownTheme = false, hostTheme;
   function applyLook() {
     const L = P.look, gw = document.querySelector('.gw');
-    if (L.theme === 'light' || L.theme === 'dark') root.dataset.theme = L.theme; else delete root.dataset.theme;
+    // „System“ lässt ein vorgegebenes Thema (claude.ai setzt data-theme) stehen und nimmt nur das eigene zurück
+    if (L.theme === 'light' || L.theme === 'dark') { if (!ownTheme) { hostTheme = root.dataset.theme; ownTheme = true; } root.dataset.theme = L.theme; }
+    else if (ownTheme) { ownTheme = false; if (hostTheme) root.dataset.theme = hostTheme; else delete root.dataset.theme; }
     if (gw) {
       if (L.accent) { gw.style.setProperty('--gw-accent', L.accent); gw.style.setProperty('--gw-on-accent', onAccent(L.accent)); }
       else { gw.style.removeProperty('--gw-accent'); gw.style.removeProperty('--gw-on-accent'); }
@@ -248,18 +251,24 @@
   }
 
   // ---------- Einstellungen: Aufbau ----------
-  const host = document.getElementById('gw-pe-root');
   const groupEls = {};
-  function group(id, title, reset, build) {
-    const g = mk('div', 'gw-pe-grp');
-    g.id = id;
-    const hd = mk('div', 'gw-pe-head');
-    hd.append(mk('b', null, title), btn('gw-btn gw-mini gw-pe-reset', 'Zurücksetzen', reset));
+  // füllt das Thema mit dieser id (Gerüst in index.html, Auf- und Zuklappen in einst.js)
+  function group(id, reset, build) {
+    const host = document.querySelector('#' + id + ' > .gw-set-body');
+    if (!host) return;
     const body = mk('div', 'gw-pe-body');
-    g.append(hd, body);
+    host.append(body, btn('gw-btn gw-mini gw-pe-reset', 'Zurücksetzen', reset));
     groupEls[id] = {body, build};
     body.append(build());
-    return g;
+  }
+  // Kurzstand für die zugeklappten Themen
+  function sums() {
+    if (!window.gwSet) return;
+    const L = P.look, tabs = allTabs.filter((id) => !P.nav.hidden.includes(id)).length;
+    gwSet.sum('look', [{system: 'System', light: 'Hell', dark: 'Dunkel'}[L.theme], {compact: 'Kompakt', normal: 'Normal', airy: 'Luftig'}[L.density], L.scale + ' %'].join(' · '));
+    gwSet.sum('nav', tabs + ' von ' + allTabs.length + ' Tabs');
+    gwSet.sum('home', P.home.cards.filter((t) => t.on).length + ' von ' + P.home.cards.length + ' Kacheln');
+    gwSet.sum('plan', (PLANVIEWS.find((v) => v[0] === P.plan.view) || ['', ''])[1]);
   }
   const rebuild = (id) => { const g = groupEls[id]; if (g) g.body.replaceChildren(g.build()); };
   const row = () => mk('div', 'gw-lrow');
@@ -427,13 +436,11 @@
   }
   function renderHome() { rebuild('gw-pe-home'); }
 
-  if (host) {
-    host.append(
-      group('gw-pe-look', 'Aussehen', () => { P.look = defaults().look; save(); applyLook(); window.dispatchEvent(new Event('gw-theme')); rebuild('gw-pe-look'); }, buildLook),
-      group('gw-pe-nav', 'Navigation', () => { P.nav = defaults().nav; save(); applyNav(); rebuild('gw-pe-nav'); }, buildNav),
-      group('gw-pe-home', 'Übersicht', () => { P.home = defaults().home; save(); applyHome(); rebuild('gw-pe-home'); }, buildHome),
-      group('gw-pe-plan', 'Planer', () => { setPlanView(defaults().plan.view); rebuild('gw-pe-plan'); }, buildPlan));
-  }
+  group('gw-pe-look', () => { P.look = defaults().look; save(); applyLook(); window.dispatchEvent(new Event('gw-theme')); rebuild('gw-pe-look'); }, buildLook);
+  group('gw-pe-nav', () => { P.nav = defaults().nav; save(); applyNav(); rebuild('gw-pe-nav'); }, buildNav);
+  group('gw-pe-home', () => { P.home = defaults().home; save(); applyHome(); rebuild('gw-pe-home'); }, buildHome);
+  group('gw-pe-plan', () => { setPlanView(defaults().plan.view); rebuild('gw-pe-plan'); }, buildPlan);
+  sums();
 
   // ---------- Planer: Standard-Ansicht ----------
   function setPlanView(v) {

@@ -88,9 +88,10 @@
     const desk = !web();
     [['overlay', 'Overlay im Spiel', 'overlay-einst', 'kacheln deckkraft schrift', true],
       ['icons', 'Spiel-Icons', 'icons-einst', 'bilder ordner', true],
+      ['spieldaten', 'Spieldaten', 'spieldaten-einst', 'rezepte installation spielordner deutsch namen docs version', false],
       ['server', 'Dedicated Server', 'server-einst', 'spielstand holen api token zertifikat adresse port automatisch', true],
       ['updates', 'Updates', 'updates', 'aktualisieren version suchen installieren', true],
-      ['anpassen', 'Anpassen', 'anpassen', 'personalisieren design aussehen farbe navigation uebersicht', false],
+      ['anpassen', 'Anpassen', 'gw-pe-look', 'personalisieren design aussehen farbe navigation uebersicht', false],
       ['pe-look', 'Design hell, dunkel, System', 'gw-pe-theme', 'thema dunkelmodus hellmodus darstellung anpassen', false],
       ['pe-accent', 'Akzentfarbe', 'gw-pe-accent', 'farbe farben akzent anpassen', false],
       ['pe-scale', 'Schriftgröße', 'gw-pe-scale', 'zoom groesser kleiner text anpassen', false],
@@ -100,7 +101,7 @@
       ['pe-home', 'Übersicht anpassen', 'gw-pe-home', 'kacheln abschnitte reihenfolge anpassen', false],
       ['pe-pin', 'Kennzahl anheften', 'gw-pe-pin', 'ware warenbilanz kachel saldo pinnen uebersicht', false],
       ['pe-plan', 'Planer-Ansicht (Karten, Fluss, Bauliste)', 'gw-pe-planview', 'planer ansicht darstellung karten fluss bauliste standard anpassen', false],
-      ['tour', 'Einführung', 'tour-einst', 'tour hilfe erste schritte', false],
+      ['tour', 'Einführung', 'hilfe-einst', 'tour hilfe erste schritte', false],
       ['tasten', 'Tastenkürzel', 'tasten', 'tastatur kurzbefehle shortcuts', false]].forEach(([k, t, id, kw, dk]) => {
       if (dk && !desk) return;
       const e = entry('set:' + k, G.set, t, 'Einstellungen');
