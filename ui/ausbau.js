@@ -204,15 +204,19 @@
     let added = 0, dropped = 0;
     rows.forEach((r) => {
       const fixed = FIXED.includes(r.res);
-      const same = S.rows.find((x) => x.res === r.res && (fixed || (x.pur === r.pur && Number(x.miner) === Number(r.miner) && Number(x.clock == null ? 100 : x.clock) === Number(r.clock))));
-      if (same) {
-        if (fixed) same.amt = (Number(same.amt) || 0) + r.amt;
-        else same.n = Math.min(99, (Number(same.n) || 1) + r.n);
-        added++;
-      } else if (S.rows.length < 30) {
-        S.rows.push(Object.assign({}, r));
-        added++;
-      } else dropped++;
+      // gleiche Zeile: bei Öl und Stickstoff derselbe Rohstoff, bei Erzen auch Reinheit, Miner und Takt (und noch Platz bis 99)
+      const same = S.rows.find((x) => x.res === r.res && (fixed || (x.pur === r.pur && Number(x.miner) === Number(r.miner)
+        && Number(x.clock == null ? 100 : x.clock) === Number(r.clock) && (Number(x.n) || 1) < 99)));
+      if (fixed) {
+        if (same) { same.amt = (Number(same.amt) || 0) + r.amt; added++; } else if (S.rows.length < 30) { S.rows.push(Object.assign({}, r)); added++; } else dropped++;
+        return;
+      }
+      // Anzahl je Zeile höchstens 99 (wie im Eingabefeld): der Rest kommt in eine weitere gleiche Zeile
+      let rest = r.n;
+      if (same) { const take = Math.min(rest, 99 - (Number(same.n) || 1)); if (take > 0) { same.n = (Number(same.n) || 1) + take; rest -= take; } }
+      while (rest > 0 && S.rows.length < 30) { const n = Math.min(99, rest); S.rows.push(Object.assign({}, r, {n})); rest -= n; }
+      if (rest < r.n) added++;
+      if (rest > 0) dropped++;
     });
     changed();
     if (ST) drawRows();

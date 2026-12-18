@@ -247,6 +247,12 @@ with sync_playwright() as p:
       return {a, b, len: JSON.parse(localStorage.getItem('gw-ausbau-v1')).rows.length}; }""")
     check('grenze_30', lim['a'] == {'added': 30, 'dropped': 0} and lim['b'] == {'added': 1, 'dropped': 1} and lim['len'] == 30, lim)
 
+    # 8b) mehr als 99 gleiche Miner: der Rest kommt in eine weitere Zeile
+    big = pg.evaluate("""() => { const a = gwAusbau.take([{res: 'Desc_OreIron_C', pur: 'normal', miner: 2, clock: 100, n: 60}], true);
+      const b = gwAusbau.take([{res: 'Desc_OreIron_C', pur: 'normal', miner: 2, clock: 100, n: 150}], false);
+      return {a, b, n: JSON.parse(localStorage.getItem('gw-ausbau-v1')).rows.map(r => r.n)}; }""")
+    check('ueber_99_aufgeteilt', big['n'] == [99, 99, 12] and big['b'] == {'added': 1, 'dropped': 0}, big)
+
     # 9) Alle entfernen
     pg.evaluate("() => gwNav.show('karte')")
     time.sleep(0.3)
@@ -256,13 +262,18 @@ with sync_playwright() as p:
     # nur Wasser markiert: „Ausbau ersetzen“ leert den Ausbau nicht
     pg.evaluate("() => gwNodes.mark([gwNodes.rows().find(r => r.k === 's' && r.res === 'Desc_Water_C')], true)")
     time.sleep(0.2)
+    keep_rows = ausbau_rows(pg)
     pg.locator('.gw-knm button:has-text("Ausbau ersetzen")').click()
     time.sleep(0.3)
-    check('nur_wasser_bleibt', len(ausbau_rows(pg)) == 30 and pg.evaluate("() => gwNav.current()") == 'karte', len(ausbau_rows(pg)))
+    check('nur_wasser_bleibt', len(keep_rows) > 0 and ausbau_rows(pg) == keep_rows and pg.evaluate("() => gwNav.current()") == 'karte', len(ausbau_rows(pg)))
     pg.locator('.gw-knm button:has-text("Alle entfernen")').click()
     time.sleep(0.2)
 
     # 10) kaputter gespeicherter Wert
+    # viele Markierungen: alle markierbaren Knoten der Welt überstehen das Neuladen
+    nall = pg.evaluate("() => { const all = gwNodes.rows().filter(r => r.k === 'n' || r.k === 's'); gwNodes.mark(all, true); return all.length; }")
+    open_map(pg, keep=True)
+    check('alle_knoten_gemerkt', nall > 500 and pg.evaluate("() => gwNodes.marked().length") == nall, [nall, pg.evaluate("() => gwNodes.marked().length")])
     pg.evaluate("() => localStorage.setItem('gw-knmark-v1', '{kaputt')")
     open_map(pg, keep=True)
     check('kaputt_ohne_fehler', pg.evaluate("() => gwNodes.marked().length") == 0 and bar(pg) == '')

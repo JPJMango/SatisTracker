@@ -33,7 +33,7 @@
   const MARK = new Set();
   try {
     const a = JSON.parse(localStorage.getItem(MKEY) || '[]');
-    if (Array.isArray(a)) a.filter((k) => typeof k === 'string').slice(0, 500).forEach((k) => MARK.add(k));
+    if (Array.isArray(a)) a.filter((k) => typeof k === 'string').slice(0, 5000).forEach((k) => MARK.add(k));   // Standardwelt: knapp 600 markierbare
   } catch (e) { /* Standard: keine */ }
   const saveMarks = () => { try { localStorage.setItem(MKEY, JSON.stringify([...MARK])); } catch (e) { /* voll oder gesperrt */ } };
   const markKey = (r) => r.k + ':' + Math.round(r.x) + ':' + Math.round(r.y);
