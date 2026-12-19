@@ -1,6 +1,10 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.9', d: '2026-12-19', items: [
+    'Dedicated Server: Verbindung klappt jetzt auch mit dem Zertifikat, das der Server selbst erzeugt (vorher „Connection Failed“).',
+    'Fehlermeldungen beim Verbinden nennen den eingestellten Port und die Ursache.'
+  ]},
   {v: '0.1.8', d: '2026-12-18', items: [
     'Dedicated Server: Einstellungen lassen sich wieder speichern (vorher Fehler „missing required key args“).'
   ]},
