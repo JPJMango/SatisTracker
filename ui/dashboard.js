@@ -36,8 +36,8 @@
       .attr('role', 'img').attr('aria-label', o.aria).style('display', 'block');
     const meas = svg.append('g');
     const wOf = (s, cls) => { const t = meas.append('text').attr('class', cls).text(s); const w = t.node().getComputedTextLength(); t.remove(); return w; };
-    // Spiel-Icons links neben dem Namen, wenn vorhanden
-    const iw = window.gwIcon && rows.some((r) => r.item && gwIcon(r.item)) ? 22 : 0;
+    // Bild links neben dem Namen
+    const iw = window.gwBild && rows.some((r) => r.item) ? 24 : 0;
     const lw = Math.min(W * 0.42, (d3.max(rows, (r) => wOf(r.label, 'bl')) || 0) + 10 + iw);
     const vw = (d3.max(rows, (r) => wOf(o.text(r), 'bv')) || 0) + 10;
     // zu lange Namen kürzen, damit sie nicht links aus der Grafik laufen (schmale Spalten)
@@ -52,9 +52,7 @@
     row.append('text').attr('class', 'bl').attr('x', lw - 8 - iw).attr('y', rowH / 2).attr('text-anchor', 'end').attr('dominant-baseline', 'middle')
       .text((d) => d.short);
     if (iw) {
-      row.filter((d) => d.item && gwIcon(d.item)).append('image').attr('class', 'gw-ico').attr('href', (d) => gwIcon(d.item))
-        .attr('x', lw - iw - 2).attr('y', 2).attr('width', 18).attr('height', 18)
-        .on('error', function () { this.remove(); });
+      row.filter((d) => d.item).each(function (d) { gwBild.svg(this, d.item, d.label, lw - iw - 2, 2, 18); });
     }
     // nach einem neuen Spielstand wachsen die Balken vom alten Wert aus (bewegung.js), sonst stehen sie gleich
     const from = window.gwMotion ? gwMotion.barsFrom(el, rows) : null;

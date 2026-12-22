@@ -179,12 +179,10 @@
       g.append('text').attr('class', 'fl fl1').attr('x', n.w / 2).attr('text-anchor', 'middle').datum({n, text: a, line: 1});
       g.append('text').attr('class', 'fl fl2').attr('x', n.w / 2).attr('text-anchor', 'middle').datum({n, text: b, line: 2});
     };
-    // Spiel-Icon im Block, wenn vorhanden
+    // Bild im Block: Spiel-Icon oder eigene Zeichnung
     const icon = (g, id, x, y, size) => {
-      const u = window.gwIcon ? gwIcon(id) : '';
-      if (!u) return false;
-      g.append('image').attr('class', 'gw-ico det').attr('href', u).attr('x', x).attr('y', y).attr('width', size).attr('height', size)
-        .on('error', function () { this.remove(); });
+      if (!id) return false;
+      gwBild.svg(g.node(), id, '', x, y, size, 'det');
       return true;
     };
     const label = (g, x, y, txt, maxW, anchor, cls) => g.append('text').attr('class', (cls || 'tl') + ' det').attr('x', x).attr('y', y)

@@ -1,6 +1,7 @@
 //! Spiel-Icons von eurem eigenen Rechner. Die App liefert selbst keine Icons mit.
 //! Quellen, in dieser Reihenfolge:
-//! 1. ein Ordner mit Bildern, die nach dem Klassennamen der Ware heißen (z. B. Desc_IronPlate_C.png),
+//! 1. ein Ordner mit Bildern, die nach dem Klassennamen (Desc_IronPlate_C.png) oder dem englischen Namen (Iron Plate.png)
+//!    heißen; welche Datei zu welcher Ware gehört, entscheidet die Oberfläche (icons.js) anhand der Liste `names`,
 //!    etwa der Icons-Ordner, den Ficsit Remote Monitoring beim ersten Spielstart anlegt;
 //! 2. der Webserver von Ficsit Remote Monitoring (http://localhost:8080/Icons/<Klasse>.png).
 //! Die Oberfläche lädt Icons über das eigene Schema gwicon://localhost/<Klasse>.
@@ -105,6 +106,24 @@ pub fn candidates() -> Vec<PathBuf> {
     game_dirs().into_iter().map(|g| mod_icons(&g)).filter(|p| p.is_dir() && seen.insert(p.clone())).collect()
 }
 
+/// Dateiname ohne Endung, vereinheitlicht: „Desc_IronPlate_C_256“, „desc-ironplate-c“ und „Iron Plate“ werden zu
+/// `desc_ironplate_c` und `iron_plate`. Nur Zeichen, die auch `protocol` durchlässt.
+fn stem_key(stem: &str) -> String {
+    let mut s = String::with_capacity(stem.len());
+    for c in stem.chars() {
+        if c.is_ascii_alphanumeric() {
+            s.push(c.to_ascii_lowercase());
+        } else if !s.is_empty() && !s.ends_with('_') {
+            s.push('_');
+        }
+    }
+    let mut t = s.trim_end_matches('_');
+    for size in ["_64", "_128", "_256", "_512", "_1024"] {
+        t = t.strip_suffix(size).unwrap_or(t);
+    }
+    t.to_string()
+}
+
 fn scan(dir: &Path, depth: u32, out: &mut HashMap<String, PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for e in rd.flatten() {
@@ -120,10 +139,10 @@ fn scan(dir: &Path, depth: u32, out: &mut HashMap<String, PathBuf>) {
             continue;
         }
         if let Some(stem) = p.file_stem() {
-            // auch „Desc_IronPlate_C_256.png“ oder „desc-ironplate-c_256“ wiederfinden
-            let s = stem.to_string_lossy().to_ascii_lowercase().replace('-', "_");
-            let s = s.trim_end_matches("_256").trim_end_matches("_64").trim_end_matches("_512").to_string();
-            out.entry(s).or_insert(p);
+            let s = stem_key(&stem.to_string_lossy());
+            if !s.is_empty() {
+                out.entry(s).or_insert(p);
+            }
         }
     }
 }
@@ -148,6 +167,8 @@ pub fn icons_set(state: tauri::State<'_, IconState>, dir: Option<String>) -> ser
         scan(d, 2, &mut files);
     }
     let count = files.len();
+    let mut names: Vec<String> = files.keys().cloned().collect();
+    names.sort();
     *state.files.lock().unwrap() = files;
     *state.dir.lock().unwrap() = chosen.clone();
     state.cache.lock().unwrap().clear();
@@ -155,6 +176,7 @@ pub fn icons_set(state: tauri::State<'_, IconState>, dir: Option<String>) -> ser
         "dir": chosen.map(|d| d.to_string_lossy().into_owned()),
         "auto": auto,
         "count": count,
+        "names": names,
         "found": candidates().iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>()
     })
 }
@@ -202,4 +224,19 @@ pub fn protocol<R: Runtime>(ctx: UriSchemeContext<'_, R>, request: tauri::http::
             None => respond(responder, StatusCode::NOT_FOUND, "text/plain", vec![]),
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stem_key;
+
+    #[test]
+    fn dateinamen() {
+        assert_eq!(stem_key("Desc_IronPlate_C"), "desc_ironplate_c");
+        assert_eq!(stem_key("desc-ironplate-c_256"), "desc_ironplate_c");
+        assert_eq!(stem_key("Iron Plate"), "iron_plate");
+        assert_eq!(stem_key("High-Speed Connector_64"), "high_speed_connector");
+        assert_eq!(stem_key("Factory Cart™"), "factory_cart");
+        assert_eq!(stem_key("__"), "");
+    }
 }

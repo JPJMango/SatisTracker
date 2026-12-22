@@ -46,7 +46,7 @@
   const takt = (s) => s.groups.map((g) => g.n + '× ' + pct(g.clock)).join(' + ');
 
   // Platzhalter-Baustein für Waren und Maschinen (später durch eigene Symbole ersetzbar): Badge mit Kürzel, Farbe stabil aus der Kennung.
-  // Gibt es Spiel-Icons (optional), setzt gwDecorate sie darüber.
+  // Sind Spiel-Icons hinterlegt, legt gwBild sie darüber (icons.js).
   let colOf = () => '';
   const hueOf = (id) => { let h = 7; String(id || '?').split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; };
   const abbr = (name, kind) => {
@@ -67,7 +67,7 @@
       s.setAttribute('aria-label', name || '');
       s.append(sym);
     } else s.append(mk('span', 'gw-pv-ch', abbr(name, kind)));
-    return s;
+    return id ? gwBild.echt(s, id) : s;
   };
   window.gwPV = {glyph, abbr, hueOf};
   const ic = (id, name, cls) => glyph(id, cls === 'mach' ? 'mach' : 'item', name, cls === 'mach' ? '' : cls);
@@ -476,30 +476,7 @@
     }
     fit();
   }
-  // Spiel-Icon im SVG, sonst Platzhalter mit Anfangsbuchstabe
-  const svgIcon = (g, id, name, x, y, size) => {
-    const ph = sv('g', {class: 'gw-pv-sph'});
-    const mach = !!(id && window.gwMach.MD[id]);
-    const c = sv('rect', {x, y, width: size, height: size, rx: mach ? size / 6 : size / 2.6});
-    c.style.setProperty('--pv-h', hueOf(id || name));
-    const nm = mach ? window.gwMach.nameOf(id) : name;
-    const sym = id && window.gwSym && gwSym.has(id) ? gwSym.el(id) : null;
-    if (sym) {
-      const pad = size * 0.14;
-      sym.setAttribute('x', x + pad); sym.setAttribute('y', y + pad);
-      sym.setAttribute('width', size - 2 * pad); sym.setAttribute('height', size - 2 * pad);
-      ph.classList.add('gw-sym-on');
-      ph.append(c, sym);
-    } else ph.append(c, sv('text', {x: x + size / 2, y: y + size * 0.64, 'text-anchor': 'middle', style: 'font-size:' + Math.round(size * 0.4) + 'px'}, abbr(nm, mach ? 'mach' : 'item')));
-    g.append(ph);
-    const u = window.gwIcon ? gwIcon(id) : '';
-    if (u) {
-      const img = sv('image', {x, y, width: size, height: size, href: u, class: 'gw-ico det'});
-      img.addEventListener('load', () => ph.remove());
-      img.addEventListener('error', () => img.remove());
-      g.append(img);
-    }
-  };
+  const svgIcon = (g, id, name, x, y, size) => gwBild.svg(g, id, name, x, y, size);
 
   // ---------- Umschalter und Einhängen ----------
   const planer = document.getElementById('planer');

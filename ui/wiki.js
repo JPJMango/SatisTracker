@@ -85,17 +85,8 @@
   const wikiUrl = (name) => 'https://satisfactory.wiki.gg/wiki/' + encodeURIComponent(name.replace(/ /g, '_'));
 
   // ---------- Bausteine ----------
-  // Eigenes Piktogramm (symbole.js) im Farbton wie im Planer. Sind die Spiel-Icons an, steht deren Bild davor und dieses blendet sich aus.
-  function sym(id, cls) {
-    const e = window.gwSym && gwSym.el(id);
-    if (!e) return null;
-    const w = mk('span', 'gw-wic' + (cls ? ' ' + cls : ''));
-    w.setAttribute('aria-hidden', 'true');
-    if (window.gwPV) w.style.setProperty('--pv-h', gwPV.hueOf(id));
-    w.append(e);
-    return w;
-  }
-  const withSym = (el, id, cls) => { const s = sym(id, cls); if (s) el.prepend(s); return el; };
+  // Bild vor dem Namen: Spiel-Icon oder eigene Zeichnung (icons.js)
+  const withSym = (el, id, cls) => { const s = gwBild.el(id, cls); if (s) el.prepend(s); return el; };
   function link(id, label) {
     const b = btn('gw-wlink', label || nameOf(id), () => go(pageOf(id)));
     if (IX.items.has(id)) b.dataset.item = id;
@@ -510,7 +501,7 @@
         const e = IX.byName.get(m[1]);
         if (!e) continue;
         if (m.index > last) frag.append(t.slice(last, m.index));
-        const sp = mk('span', 'gw-wl', m[1]);
+        const sp = mk('span', 'gw-wl gw-fl', m[1]);
         sp.dataset.item = e.id;
         if (e.rec) sp.dataset.rec = e.rec;
         frag.append(sp);

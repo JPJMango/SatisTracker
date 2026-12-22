@@ -239,6 +239,7 @@
       const s = mk('span');
       s.append(mk('b', null, raw ? fmt(r.rate, 0) + unitOf(r.liquid) : fmt(r.machines) + '×'), document.createTextNode(' ' + r.item));
       if (big) s.append(mk('small', null, raw ? (r.supplied ? 'vorhanden' : r.hand ? 'zuliefern' : 'pro Minute') : r.locked ? 'Rezept gesperrt' : r.machine));
+      if (big && window.gwBild) { const im = gwBild.el(r.itemId); if (im) s.lastChild.append(im); }   // rechts neben der Maschine
       b.append(s);
       n.el = b;
       if (!raw && !goal && net(r.itemId)) { const i = mk('i'); i.title = 'Überschuss in eurer Fabrik'; b.append(i); }
