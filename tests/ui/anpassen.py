@@ -48,16 +48,16 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const i = document.getElementById('gw-pe-scale'); i.value = '130'; i.dispatchEvent(new Event('input', {bubbles: true})); })()"); time.sleep(0.2)
     fs = ev("getComputedStyle(document.querySelector('.gw .lbl, .gw .note')).fontSize")
     check('Schrift 130 %', ev("document.body.style.fontSize") == '18.2px' and ev("document.documentElement.style.getPropertyValue('--cds-font-size-body')") == '18.2px', fs)
-    pg.select_option('#gw-pe-density', 'airy'); time.sleep(0.2)
+    pg.click('#gw-pe-density [data-v=airy]'); time.sleep(0.2)
     check('Dichte luftig', ev("getComputedStyle(document.documentElement).getPropertyValue('--cds-gap-md').trim()") == '16.2px')
     pg.select_option('#gw-pe-motion', 'calm'); time.sleep(0.2)
     check('Bewegung wenig', ev("document.documentElement.classList.contains('gw-calm') && getComputedStyle(document.querySelector('.gw-sec:not([hidden])')).animationName === 'none'"))
     pg.screenshot(path=os.path.join(OUT, 'p1_settings.png'))
     st = ev("JSON.parse(localStorage.getItem('gw-personal-v1')).look")
-    check('gespeichert', st == {'theme': 'dark', 'accent': '#a1b2c3', 'scale': 130, 'density': 'airy', 'motion': 'calm', 'intro': True}, st)
+    check('gespeichert', {'theme': 'dark', 'accent': '#a1b2c3', 'scale': 130, 'density': 'airy', 'motion': 'calm', 'intro': True}.items() <= st.items(), st)
     pg.reload(); pg.wait_for_function("() => window.gwNav && dash.data('balance').status === 'ok'", timeout=20000); time.sleep(0.4)
     check('übersteht Neuladen', ev(f"{root}.dataset.theme") == 'dark' and ev("getComputedStyle(document.querySelector('.gw')).getPropertyValue('--gw-accent').trim()") == '#a1b2c3'
-          and ev("document.body.style.fontSize") == '18.2px' and ev("document.getElementById('gw-pe-scale').value") == '130' and ev("document.getElementById('gw-pe-density').value") == 'airy' and ev("document.documentElement.classList.contains('gw-calm')"))
+          and ev("document.body.style.fontSize") == '18.2px' and ev("document.getElementById('gw-pe-scale').value") == '130' and ev("document.querySelector('#gw-pe-density [aria-pressed=true]').dataset.v") == 'airy' and ev("document.documentElement.classList.contains('gw-calm')"))
     # Karte bleibt scharf: Canvas-Pixel entsprechen CSS-Größe mal Pixeldichte
     pg.evaluate("gwNav.show('karte')"); time.sleep(1.2)
     sharp = ev("(() => { const c = document.querySelector('#karte canvas'); if (!c) return null; const r = c.getBoundingClientRect(); return Math.abs(c.width - r.width * devicePixelRatio) <= 2 * devicePixelRatio + 1; })()")
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, 'p2_map130.png'))
     pg.evaluate("gwNav.show('einstellungen')"); time.sleep(0.3)
     pg.click('#gw-pe-look .gw-pe-reset'); time.sleep(0.2)
-    check('Zurücksetzen Aussehen', ev("JSON.stringify(JSON.parse(localStorage.getItem('gw-personal-v1')).look)") == json.dumps({'theme': 'system', 'accent': '', 'scale': 100, 'density': 'normal', 'motion': 'system', 'intro': True}, separators=(',', ':'))
+    check('Zurücksetzen Aussehen', {'theme': 'system', 'accent': '', 'scale': 100, 'density': 'normal', 'motion': 'system', 'intro': True, 'font': 'standard', 'tone': 'standard'}.items() <= ev("JSON.parse(localStorage.getItem('gw-personal-v1')).look").items()
           and ev(f"!{root}.dataset.theme && !document.body.style.fontSize && !document.querySelector('.gw').style.getPropertyValue('--gw-accent') && !document.documentElement.classList.contains('gw-calm')"))
 
     # ---- Navigation ----
@@ -157,7 +157,7 @@ with sync_playwright() as p:
     # kaputter Speicher: Standard, kein Fehler
     pg.evaluate("localStorage.setItem('gw-personal-v1', '{\"look\":{\"theme\":\"x\",\"accent\":\"rot\",\"scale\":9000},\"nav\":{\"order\":[\"gibtsnicht\"],\"start\":\"nix\"},\"home\":{\"cards\":[{\"id\":\"pin:\"}]}}')")
     pg.reload(); pg.wait_for_function("() => window.gwNav", timeout=20000); time.sleep(0.5)
-    check('kaputter Speicher -> Standard', ev("JSON.stringify(gwPersonal.get().look)") == '{"theme":"system","accent":"","scale":130,"density":"normal","motion":"system","intro":true}' and ev("gwNav.list().length") == 20, ev("JSON.stringify(gwPersonal.get().look)"))
+    check('kaputter Speicher -> Standard', {'theme': 'system', 'accent': '', 'scale': 150, 'density': 'normal', 'motion': 'system', 'intro': True}.items() <= ev("gwPersonal.get().look").items() and ev("gwNav.list().length") == 20, ev("JSON.stringify(gwPersonal.get().look)"))
     check('keine JS-Fehler', not errs, errs)
     b.close()
 print('FEHLER:', fails if fails else 'keine')
