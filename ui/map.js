@@ -877,12 +877,50 @@
   // Eine Kartenansicht. cfg: layers() → Set, overlay(ctx, sx, sy, k), onPick(x, y, nächstes Objekt), height(W), label,
   // islands/names/group (Detailstufen), selection {ops, summary, hl}, tools {tool, how, onShape, onClick, onDbl},
   // describe(obj) → {title, sub}, after(st)
+  // Gemeinsam für Karte und Planer: mittlere und rechte Taste gehören dem Verschieben
+  window.gwGreif = {
+    still(el) {
+      el.addEventListener('mousedown', (ev) => { if (ev.button === 1) ev.preventDefault(); }, true);
+      el.addEventListener('auxclick', (ev) => ev.preventDefault());
+      el.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    },
+    // für d3.zoom: Mausrad, mittlere und rechte Taste immer, links ohne Strg
+    filter: (ev) => ev.type === 'wheel' || ev.button === 1 || ev.button === 2 || (!ev.ctrlKey && !ev.button),
+    // Bereiche mit Rollbalken (Kompakt, Bauliste): sel innerhalb von root mit mittlerer oder rechter Taste ziehen, auf freier Fläche auch mit links
+    rollen(root, sel) {
+      let d = null, menu = false;
+      const FEST = 'button, a, input, select, textarea, label, summary, [role=button], [data-item], [tabindex]';
+      root.addEventListener('mousedown', (ev) => {
+        menu = false;
+        const box = ev.button <= 2 && ev.target.closest(sel);
+        if (!box || (box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1)) return;
+        if (!ev.button) {
+          const r = box.getBoundingClientRect();   // Rollbalken selbst nicht abfangen
+          if (ev.target.closest(FEST) || ev.clientX > r.left + box.clientLeft + box.clientWidth || ev.clientY > r.top + box.clientTop + box.clientHeight) return;
+        }
+        ev.preventDefault();
+        d = {box, b: ev.button, x: ev.clientX, y: ev.clientY, l: box.scrollLeft, t: box.scrollTop};
+      });
+      window.addEventListener('mousemove', (ev) => {
+        if (!d) return;
+        if (!ev.buttons) { d.box.classList.remove('gw-greift'); d = null; return; }
+        const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+        if (!d.zieht && Math.hypot(dx, dy) < 4) return;
+        d.zieht = true;
+        if (d.b === 2) menu = true;
+        d.box.classList.add('gw-greift');
+        d.box.scrollLeft = d.l - dx;
+        d.box.scrollTop = d.t - dy;
+      });
+      window.addEventListener('mouseup', () => { if (d) { d.box.classList.remove('gw-greift'); d = null; } });
+      // Browser-Menü nur nach dem Ziehen unterdrücken; ein einfacher Rechtsklick bleibt
+      root.addEventListener('contextmenu', (ev) => { if (menu || (d && d.b === 2)) { ev.preventDefault(); menu = false; } });
+    }
+  };
   // Greifen: Zeiger „Hand zu“ beim Verschieben, kein Autoscroll beim Mausrad-Klick, kein Browser-Menü bei der rechten Taste
   function grips(st) {
-    const cv = st.canvas, box = cv.parentElement;
-    cv.addEventListener('mousedown', (ev) => { if (ev.button === 1) ev.preventDefault(); }, true);
-    cv.addEventListener('auxclick', (ev) => ev.preventDefault());
-    cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    const box = st.canvas.parentElement;
+    gwGreif.still(st.canvas);
     st.zoom.on('start.grip', (ev) => { if (ev.sourceEvent && ev.sourceEvent.type === 'mousedown') box.classList.add('gw-greift'); })
       .on('end.grip', () => box.classList.remove('gw-greift'));
   }
@@ -905,7 +943,7 @@
     };
     st.zoom = d3.zoom().scaleExtent([0.8, 120]).on('zoom', (ev) => { st.t = ev.transform; if (ev.sourceEvent) st.moved = true; st.tip.style.display = 'none'; st.hover = null; settle(); request(st); });
     // Linke Taste zieht wie gehabt; mittlere und rechte Taste verschieben immer, auch mit Rechteck oder Lasso
-    st.zoom.filter((ev) => ev.type === 'wheel' || ev.button === 1 || ev.button === 2 || (!ev.ctrlKey && !ev.button));
+    st.zoom.filter(gwGreif.filter);
     d3.select(st.canvas).call(st.zoom);
     grips(st);
     st.request = () => request(st);

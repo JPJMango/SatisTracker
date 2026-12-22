@@ -85,10 +85,21 @@
   const wikiUrl = (name) => 'https://satisfactory.wiki.gg/wiki/' + encodeURIComponent(name.replace(/ /g, '_'));
 
   // ---------- Bausteine ----------
+  // Eigenes Piktogramm (symbole.js) im Farbton wie im Planer. Sind die Spiel-Icons an, steht deren Bild davor und dieses blendet sich aus.
+  function sym(id, cls) {
+    const e = window.gwSym && gwSym.el(id);
+    if (!e) return null;
+    const w = mk('span', 'gw-wic' + (cls ? ' ' + cls : ''));
+    w.setAttribute('aria-hidden', 'true');
+    if (window.gwPV) w.style.setProperty('--pv-h', gwPV.hueOf(id));
+    w.append(e);
+    return w;
+  }
+  const withSym = (el, id, cls) => { const s = sym(id, cls); if (s) el.prepend(s); return el; };
   function link(id, label) {
     const b = btn('gw-wlink', label || nameOf(id), () => go(pageOf(id)));
     if (IX.items.has(id)) b.dataset.item = id;
-    return b;
+    return withSym(b, id);
   }
   function amountList(pairs, r) {
     const w = mk('span', 'gw-wamts');
@@ -361,6 +372,7 @@
       const b = btn('gw-wli', null, () => go(e.page));
       if (e.cat !== 'machine' && !e.page.startsWith('b:')) b.dataset.item = e.id;
       b.append(mk('span', null, e.name));
+      withSym(b, e.id);
       if (e.page === S.page) b.setAttribute('aria-current', 'true');
       return b;
     };
@@ -390,6 +402,7 @@
     const head = mk('div', 'gw-whead');
     const h = mk('h3', 'gw-wtitle', ent.name);
     if (t === 'i') h.dataset.item = ent.id;
+    withSym(h, ent.id, 'gross');
     head.append(h);
     const ext = mk('a', 'gw-wext', 'satisfactory.wiki.gg ↗');
     ext.href = wikiUrl(ent.en || ent.name);   // das Wiki kennt nur englische Namen
