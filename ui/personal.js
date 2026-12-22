@@ -14,7 +14,7 @@
     ['k-sloop', 'Somersloops'], ['k-band', 'Förderbänder'], ['k-bau', 'Bauteile']];
   const ACCENTS = [['', 'Standard'], ['#2f8f5b', 'Grün'], ['#d0782f', 'Orange'], ['#c2412d', 'Rot'], ['#7d5fb2', 'Violett'], ['#2f9aa0', 'Türkis'], ['#c65f9a', 'Rosa'], ['#b88a1e', 'Gold'], ['#6b7280', 'Grau']];
   const DENS = {compact: 0.72, normal: 1, airy: 1.35};
-  const PLANVIEWS = [['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
+  const PLANVIEWS = [['kompakt', 'Kompakt'], ['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
   const isPin = (id) => typeof id === 'string' && id.startsWith('pin:');
 
   // ---------- Navigation aus dem HTML lesen (ursprüngliche Gruppen, noch unverändert) ----------
@@ -37,7 +37,7 @@
     look: {theme: 'system', accent: '', scale: 100, density: 'normal', motion: 'system'},
     nav: {order: allTabs.slice(), hidden: [], start: 'last'},
     home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))},
-    plan: {view: 'alt'}
+    plan: {view: 'kompakt'}
   });
   function normList(list, known, allowPins) {
     const seen = new Set(), out = [];
@@ -69,7 +69,7 @@
     if (!nv.start) d.nav.start = 'last';
     d.home.blocks = normList(hm.blocks, BLOCKS, false);
     d.home.cards = normList(hm.cards, CARDS, true);
-    d.plan.view = r.plan && PLANVIEWS.some((v) => v[0] === r.plan.view) ? r.plan.view : 'alt';
+    d.plan.view = r.plan && PLANVIEWS.some((v) => v[0] === r.plan.view) ? r.plan.view : 'kompakt';
     return d;
   }
   let P = defaults();
@@ -470,7 +470,7 @@
     sel.addEventListener('change', () => setPlanView(sel.value));
     const r = row();
     r.append(lab('Ansicht im Planer', sel));
-    box.append(r, gwNote('Die Leiste im Planer schaltet weiter direkt um.', 'Bisher ist die gewohnte Grafik. Karten zeigt jede Stufe als Karte, Fluss ein Diagramm mit Zoom, Bauliste eine Einkaufsliste nach Gebäuden. Eine Wahl in der Leiste über dem Ergebnis wird hier gleich mitgemerkt.', 'Planer-Ansicht'));
+    box.append(r, gwNote('Die Leiste im Planer schaltet weiter direkt um.', 'Kompakt zeigt Ein- und Ausgänge, Kette und Details auf einem Bildschirm. Bisher ist die gewohnte Grafik. Karten zeigt jede Stufe als Karte, Fluss ein Diagramm mit Zoom, Bauliste eine Einkaufsliste nach Gebäuden. Eine Wahl in der Leiste über dem Ergebnis wird hier gleich mitgemerkt.', 'Planer-Ansicht'));
     return box;
   }
 

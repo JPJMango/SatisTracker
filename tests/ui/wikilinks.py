@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.evaluate("gwNav.show('fortschritt')"); time.sleep(1)
     out['festplatten'] = pg.evaluate("() => [...document.querySelectorAll('[data-draw=hdtable] .gw-wl')].slice(0, 6).map(e => e.textContent)")
     # Planer: Plan für Rotor, Block-Details
-    pg.evaluate("gwPU.planFor([['Desc_Rotor_C', 10]])"); time.sleep(1.5)
+    pg.evaluate("gwPersonal.setPlanView('alt'); gwPU.planFor([['Desc_Rotor_C', 10]])"); time.sleep(1.5)
     step = pg.evaluate("() => { const s = gwPU.planRows('step').find(s => s.options && s.options.length > 1); if (s) gwPU.select(s.key); return s && s.item; }")
     time.sleep(1)
     out['planer'] = pg.evaluate("""() => ({block: %s, links: [...document.querySelectorAll('[data-draw=plandetail] .gw-wl')].map(e => e.textContent).slice(0, 12),

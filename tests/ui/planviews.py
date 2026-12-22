@@ -29,14 +29,14 @@ with sync_playwright() as p:
             time.sleep(0.8)
             tag = '%s_%d' % (theme, width)
             PV = "() => { try { return JSON.parse(localStorage.getItem('gw-personal-v1')).plan.view } catch (e) { return null } }"
-            check(tag + ' Standard Bisher', pg.evaluate(PV) in (None, 'alt') and pg.evaluate("() => localStorage.getItem('gw-planview-proto')") is None and pg.is_visible('.gw-planview') and not pg.is_visible('#plan-pv'))
+            check(tag + ' Standard Kompakt', pg.evaluate(PV) in (None, 'kompakt') and pg.evaluate("() => localStorage.getItem('gw-planview-proto')") is None and pg.is_visible('#plan-kompakt') and not pg.is_visible('.gw-planview') and not pg.is_visible('#plan-pv'))
             for pname, par in PLANS:
                 pg.evaluate("(d) => gwPU.openPlan(d)", par); time.sleep(0.6)
                 check('%s %s Zielfeld zeigt Wert' % (tag, pname), pg.evaluate("() => Number(document.querySelector('.gw-plan-rate').value)") == par['planRate'])
                 for v in VIEWS:
                     pg.locator('.gw-pv-radio[value=%s]' % v).evaluate("e => e.click()"); time.sleep(0.7)
                     saved = pg.evaluate(PV)
-                    check('%s %s %s gemerkt' % (tag, pname, v), saved == v or (v == 'alt' and saved is None), saved)
+                    check('%s %s %s gemerkt' % (tag, pname, v), saved == v, saved)
                     check('%s %s %s keine Vorschau-Markierung' % (tag, pname, v), pg.locator('.gw-pv-tag').count() == 0)
                     if v == 'alt':
                         check('%s %s alt sichtbar' % (tag, pname), pg.is_visible('.gw-planview') and not pg.is_visible('#plan-pv'))
@@ -74,7 +74,7 @@ with sync_playwright() as p:
             check(tag + ' Einstellung wirkt sofort', pg.is_checked('.gw-pv-radio[value=bau]') and pg.locator('#plan-pv .gw-pv-grp').count() > 0 and pg.evaluate(PV) == 'bau')
             pg.evaluate("() => { const s = document.getElementById('gw-pe-planview'); s.value = 'fluss'; s.dispatchEvent(new Event('change')); }"); time.sleep(0.4)
             pg.evaluate("() => document.querySelector('#gw-pe-plan .gw-pe-reset').click()"); time.sleep(0.5)
-            check(tag + ' Zurücksetzen', pg.evaluate(PV) == 'alt' and pg.is_checked('.gw-pv-radio[value=alt]') and pg.is_visible('.gw-planview'))
+            check(tag + ' Zurücksetzen', pg.evaluate(PV) == 'kompakt' and pg.is_checked('.gw-pv-radio[value=kompakt]') and pg.is_visible('#plan-kompakt'))
             pg.locator('.gw-pv-radio[value=fluss]').evaluate("e => e.click()"); time.sleep(0.5)
             pg.reload(); pg.wait_for_function("() => document.querySelector('#plan-pv') && dash.data('plan').status === 'ok'", timeout=20000); time.sleep(0.8)
             check(tag + ' Auswahl nach Neuladen', pg.is_checked('.gw-pv-radio[value=fluss]') and pg.is_visible('#plan-pv'))

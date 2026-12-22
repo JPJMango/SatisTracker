@@ -16,15 +16,23 @@
   const pickList = (p) => (p.planPick || []).map(String);
   const withPick = (list, item, id) => list.filter((s) => !s.startsWith(item + '=')).concat([item + '=' + id]);
 
-  // Bewertung eines Plans: Rohstoffpunkte (seltene Erze zählen mehr), Maschinen, Strom, Ausgabe
+  // Bewertung eines Plans: Rohstoffpunkte (seltene Erze zählen mehr), Maschinen, Strom, Ausgabe.
+  // hand = Waren, die der Plan nicht herstellen kann und die niemand eingetragen hat (Holz, Kreis im Rezept). Sie haben keine
+  // Rohstoffpunkte und wären sonst „gratis“; Rezepte, die mehr davon brauchen, gewinnen deshalb nie.
   function score(rows, wt) {
     const t = rows.find((k) => k.kind === 'total') || {};
     const raw = rows.filter((k) => k.kind === 'raw').reduce((a, k) => a + k.rate * (wt.get(k.itemId) || 0), 0);
-    return {raw, machines: t.machines || 0, mw: t.mw || 0, out: t.rate || 0};
+    const hand = rows.filter((k) => k.kind === 'raw' && k.hand).reduce((a, k) => a + k.rate, 0);
+    return {raw, machines: t.machines || 0, mw: t.mw || 0, out: t.rate || 0, hand};
   }
   const ORDER = {raw: [['raw', 1], ['machines', 1], ['mw', 1]], machines: [['machines', 1], ['raw', 1], ['mw', 1]],
     mw: [['mw', 1], ['raw', 1], ['machines', 1]], out: [['out', -1], ['raw', 1], ['machines', 1]]};
-  const better = (a, b, goal) => {
+  // Im Eingangsmodus zählen Maschinen und Strom je Ausgabe, sonst gewinnt einfach der Plan, der weniger herstellt.
+  const better = (a0, b0, goal, inMode) => {
+    if (inMode && !(a0.out > 1e-9)) return false;
+    const per = (x) => (inMode && x.out > 1e-9 ? Object.assign({}, x, {raw: x.raw / x.out, machines: x.machines / x.out, mw: x.mw / x.out, hand: x.hand / x.out}) : x);
+    const a = per(a0), b = per(b0);
+    if (a.hand > b.hand + 1e-6 * Math.max(1, b.hand)) return false;
     for (const [k, s] of ORDER[goal]) {
       const d = (a[k] - b[k]) * s, tol = 1e-6 * Math.max(1, Math.abs(b[k]));
       if (d < -tol) return true;
@@ -39,12 +47,13 @@
   }
 
   // ---------- automatisch wählen ----------
-  function optimize(goal) {
+  // Sucht die beste Rezeptwahl für p; from = Startwahl. Gibt {picks, rows, best, start} zurück.
+  function search(goal, p, from) {
     const c = ctx();
-    if (!c) return;
-    const p = dash.params();
+    if (!c) return null;
+    const inMode = p.planMode === 'input';
     const run = (pk) => window.gwPlan(c.rc, c.it, Object.assign({}, p, {planPick: pk}));
-    let picks = pickList(p);
+    let picks = from.slice();
     let rows = run(picks), best = score(rows, c.wt);
     const start = best;
     const t0 = performance.now();
@@ -56,20 +65,29 @@
           if (!o.unlocked && !p.planLocked) continue;
           const pk = withPick(picks, s.itemId, o.id);
           const r2 = run(pk), sc = score(r2, c.wt);
-          if (better(sc, best, goal)) { picks = pk; rows = r2; best = sc; changed = true; }
+          if (better(sc, best, goal, inMode)) { picks = pk; rows = r2; best = sc; changed = true; }
         }
         if (performance.now() - t0 > 4000) break;
       }
       if (!changed || performance.now() - t0 > 4000) break;
     }
+    return {picks, rows, best, start, improved: better(best, start, goal, inMode)};
+  }
+  function optimize(goal) {
+    const p = dash.params(), f = search(goal, p, pickList(p));
+    if (!f) return;
+    const {picks, rows, best, start} = f;
     // gezählt werden nur Schritte, die schon im Plan waren und jetzt ein anderes Rezept nutzen
     const before = new Map(PU().planRows('step').map((r) => [r.itemId, r.recipeId]));
     const n = Math.max(1, rows.filter((r) => r.kind === 'step' && before.has(r.itemId) && before.get(r.itemId) !== r.recipeId).length);
     const toast = (window.gwApp && gwApp.toast) || (() => {});
-    if (!better(best, start, goal)) { toast('Die Rezepte sind schon die beste Wahl dafür.'); return; }
-    const pct = (a, b) => (b ? Math.round((a - b) / b * 100) : 0);
-    const what = {raw: ['Rohstoffe', pct(best.raw, start.raw)], machines: ['Maschinen', pct(best.machines, start.machines)],
-      mw: ['Strom', pct(best.mw, start.mw)], out: ['Ausgabe', pct(best.out, start.out)]}[goal];
+    if (!f.improved) { toast('Die Rezepte sind schon die beste Wahl dafür.'); return; }
+    // im Eingangsmodus je Ausgabe, genau wie gesucht wird
+    const u = (x, k) => (p.planMode === 'input' && k !== 'out' && x.out > 0 ? x[k] / x.out : x[k]);
+    const pct = (k) => { const a = u(best, k), b = u(start, k); return b ? Math.round((a - b) / b * 100) : 0; };
+    const je = p.planMode === 'input' ? ' je Stück' : '';
+    const what = {raw: ['Rohstoffe' + je, pct('raw')], machines: ['Maschinen' + je, pct('machines')],
+      mw: ['Strom' + je, pct('mw')], out: ['Ausgabe', pct('out')]}[goal];
     dash.setParams({planPick: picks});
     toast((n === 1 ? '1 Rezept' : n + ' Rezepte') + ' geändert · ' + what[0] + ' ' + (what[1] > 0 ? '+' : what[1] < 0 ? '−' : '±') + Math.abs(what[1]) + ' %');
   }
@@ -109,6 +127,7 @@
       const r = Math.round(v);
       parts.push({t: (r > 0 ? '+' : '−') + Math.abs(r) + (abs ? ' ' : ' % ') + name, good: goodLow ? r < 0 : r > 0});
     };
+    if (sc.hand > base.hand + 1e-6) parts.push({t: 'braucht Zulieferung', good: false});
     if (inMode) add(rel(sc.out, base.out), 'Ausgabe', false);
     else add(rel(sc.raw, base.raw), 'Rohstoffe', true);
     add(sc.machines - base.machines, sc.machines - base.machines === 1 || base.machines - sc.machines === 1 ? 'Maschine' : 'Maschinen', true, true);
@@ -243,6 +262,8 @@
     det.open = !!S.open;
     det.addEventListener('toggle', () => { S.open = det.open; save(); if (det.open) dash.draw('planalts'); });
   }
+
+  window.gwPlanAlt = {search, score: (rows) => { const c = ctx(); return c ? score(rows, c.wt) : null; }, withPick, pickList, effectText};
 
   // Aus dem Tab Alternativrezepte: Rezept im Planer ausprobieren
   window.gwPlanRecipe = (rid) => {

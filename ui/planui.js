@@ -63,7 +63,7 @@
     dash.draw('plandetail');
   };
   // Neuen Plan öffnen und den bisherigen für „zurück“ merken.
-  const PKEYS = ['planItem', 'planRate', 'planPick', 'planLocked', 'planMode', 'planInputs', 'planOC', 'planClock', 'planEven', 'planSloop', 'planSplit', 'planMore'];
+  const PKEYS = ['planItem', 'planRate', 'planPick', 'planLocked', 'planMode', 'planInputs', 'planOC', 'planClock', 'planEven', 'planSloop', 'planSplit', 'planMore', 'planByp'];
   const goalsLabel = () => {
     const outs = planRows('out');
     return outs.length ? outs[0].item + (outs.length > 1 ? ' + ' + (outs.length - 1) + ' weitere' : '') : '';
@@ -115,12 +115,14 @@
     gotoPlanner();
   };
 
+  // In der Ansicht „Kompakt“ stehen die Eingänge schon da, „Mehr Optionen“ muss dann nicht aufgehen
+  const kompakt = () => { const e = document.getElementById('planer'); return !!e && e.classList.contains('gw-pk-on'); };
   const inputIds = () => new Set((dash.params().planInputs || []).map((x) => String(x).split('=')[0]));
   const addInputs = (pairs) => {
     const cur = (dash.params().planInputs || []).slice();
     const have = new Set(cur.map((x) => String(x).split('=')[0]));
     pairs.forEach(([id, v]) => { if (!have.has(id)) { cur.push(id + '=' + v); have.add(id); } });
-    setOpts(true);
+    if (!kompakt()) setOpts(true);
     dash.setParams({planInputs: cur});
   };
   const stockTxt = (amount, perMin) => {
@@ -179,10 +181,11 @@
     q('.gw-plan-oc').forEach((el) => { el.checked = !!p.planOC; });
     q('.gw-plan-clock, .gw-plan-clockr').forEach((el) => { el.value = p.planClock || 100; el.disabled = !p.planOC; });
     q('.gw-plan-even').forEach((el) => { el.checked = !!p.planEven; });
+    q('.gw-plan-byp').forEach((el) => { el.checked = !!p.planByp; });
     q('.gw-plan-sloop').forEach((el) => { el.value = ['last', 'all'].includes(p.planSloop) ? p.planSloop : 'none'; });
     syncTiers();
     q('.gw-plan-split').forEach((el) => { el.value = ['even', 'fill'].includes(p.planSplit) ? p.planSplit : 'auto'; });
-    if (modeChanged && input) setOpts(true, true);   // im Eingangs-Modus sind die Eingänge die Hauptsache
+    if (modeChanged && input && !kompakt()) setOpts(true, true);   // im Eingangs-Modus sind die Eingänge die Hauptsache
   };
 
   // ---------- „Mehr Optionen“: ein Knopf für alles Seltene, Zustand wird gemerkt ----------
@@ -202,6 +205,7 @@
     if ((p.planInputs || []).length) a.push('vorhandene Eingänge');
     if (p.planOC || p.planEven || ['last', 'all'].includes(p.planSloop) || ['even', 'fill'].includes(p.planSplit)) a.push('Takt, Somersloops oder Leitungen');
     if (p.planLocked) a.push('gesperrte Rezepte');
+    if (p.planByp) a.push('Nebenprodukte wiederverwenden');
     return a;
   };
   dash.draw('planoptn', (n) => {
@@ -231,7 +235,7 @@
     dash.setParams(next);
     syncCtl(true);
   }));
-  q('.gw-plan-rate').forEach((el) => el.addEventListener('change', () => { const v = Number(el.value); if (v > 0) dash.setParams({planRate: v}); }));
+  q('.gw-plan-rate').forEach((el) => el.addEventListener('change', () => { const v = Number(el.value); if (v > 0) dash.setParams({planRate: v}); else syncCtl(); }));
   q('.gw-plan-locked').forEach((el) => el.addEventListener('change', () => dash.setParams({planLocked: el.checked})));
   q('.gw-plan-oc').forEach((el) => el.addEventListener('change', () => { dash.setParams({planOC: el.checked}); syncCtl(); }));
   const setClock = (v) => {
@@ -245,6 +249,7 @@
   });
   q('.gw-plan-clock').forEach((el) => el.addEventListener('change', () => setClock(el.value)));
   q('.gw-plan-even').forEach((el) => el.addEventListener('change', () => dash.setParams({planEven: el.checked})));
+  q('.gw-plan-byp').forEach((el) => el.addEventListener('change', () => dash.setParams({planByp: el.checked})));
   q('.gw-plan-sloop').forEach((el) => el.addEventListener('change', () => dash.setParams({planSloop: el.value})));
   q('.gw-plan-belt').forEach((el) => el.addEventListener('change', () => dash.setParams({planBelt: el.value ? Number(el.value) : null})));
   q('.gw-plan-pipe').forEach((el) => el.addEventListener('change', () => dash.setParams({planPipe: el.value ? Number(el.value) : null})));
@@ -487,11 +492,19 @@
   });
 
   // ---------- Eingänge ----------
+  // Auch Waren ohne eigenes Rezept (Uranium Waste, Holz, Power Slugs) sind Zutaten und können angeliefert werden.
+  const INGR = new WeakMap();
+  const isIngredient = (id) => {
+    const rc = dash.data('recipes');
+    if (rc.status !== 'ok') return false;
+    if (!INGR.has(rc.data)) INGR.set(rc.data, new Set([].concat(...rc.data.map((r) => parse(r.ins).map((x) => x[0])))));
+    return INGR.get(rc.data).has(id);
+  };
   dash.draw('planinputs', (box) => {
     const it = dash.data('items');
     if (it.status !== 'ok') { box.replaceChildren(); return; }
     const raws = it.data.filter((i) => i.raw).sort((a, b) => a.name.localeCompare(b.name));
-    const mids = it.data.filter((i) => !i.raw && i.producible).sort((a, b) => a.name.localeCompare(b.name));
+    const mids = it.data.filter((i) => !i.raw && (i.producible || isIngredient(i.id))).sort((a, b) => a.name.localeCompare(b.name));
     const byId = new Map(it.data.map((i) => [i.id, i]));
     const need = new Map(planRows('raw').map((r) => [r.itemId, r]));
     const list = (dash.params().planInputs || []).map((s) => String(s).split('='));
@@ -558,6 +571,22 @@
     syncTiers();
     el.textContent = parts.join(' · ');
   });
+
+  const goBack = () => {
+    if (!back) return;
+    const prev = back.params;
+    back = null;
+    sel = null;
+    dash.setParams(prev);
+    syncCtl(true);
+  };
+  // Gibt es für eine Ware nur gesperrte Rezepte, rechnet der Plan trotzdem damit. Das muss man sehen.
+  const lockedLine = () => {
+    const l = planRows('step').filter((s) => s.locked);
+    if (!l.length || dash.params().planLocked) return null;
+    return mk('div', 'gw-res-lock', (l.length === 1 ? 'Noch nicht freigeschaltet: ' : l.length + ' Rezepte noch nicht freigeschaltet: ') + l.slice(0, 4).map((s) => s.recipe).join(', ')
+      + (l.length > 4 ? ' und ' + (l.length - 4) + ' weitere' : '') + '. So lässt sich der Plan erst später bauen.');
+  };
 
   // ---------- Ergebniszeile ----------
   dash.draw('plansummary', (box) => {
@@ -631,19 +660,15 @@
       const b = mk('button', 'gw-btn', 'Auf eure Eingänge begrenzen');
       b.type = 'button';
       b.addEventListener('click', () => { dash.setParams({planMode: 'input'}); syncCtl(true); });
-      bar.append(b);
+      if (t.mode !== 'input') bar.append(b);   // im Eingangsmodus sind es schon die festen Endprodukte, die zu viel brauchen
       box.append(bar);
     }
+    const lk = lockedLine();
+    if (lk) box.append(lk);
     if (back) {
       const b0 = mk('button', 'gw-btn gw-btn-s gw-back', '← zurück zum Plan für ' + back.label);
       b0.type = 'button';
-      b0.addEventListener('click', () => {
-        const prev = back.params;
-        back = null;
-        sel = null;
-        dash.setParams(prev);
-        syncCtl(true);
-      });
+      b0.addEventListener('click', goBack);
       box.prepend(b0);
     }
     if (t.mix) box.append(mk('div', 'gw-res-mix', 'Maschinen: ' + t.mix));
@@ -1003,5 +1028,5 @@
 
   // Für die Grafik in plangraph.js, den Spielstand-Abgleich in plangame.js und die Tabelle der Engpässe
   window.gwPU = {planRows, fmt, pct, unitOf, mwTxt, mk, calm, colorMap, beltTxt, beltFor, GR, getSel: () => sel, select: selectStep,
-    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, openPlan, gotoPlanner};
+    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, openPlan, gotoPlanner, syncCtl, setOpts, lockedLine, goBack, getBack: () => back, isIngredient, itemList: () => itemList()};
 })();

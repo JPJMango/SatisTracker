@@ -5,7 +5,7 @@
   const invoke = TAURI ? TAURI.core.invoke : null;
   const PKEY = 'gw-params-v1';
   const DEFAULTS = {planItem: 'Desc_ComputerSuper_C', planRate: 2, planPick: [], planLocked: false, planMode: 'target', planInputs: [],
-    planOC: false, planClock: 100, planEven: false, planSloop: 'none', planSplit: 'auto', planMore: []};
+    planOC: false, planClock: 100, planEven: false, planSloop: 'none', planSplit: 'auto', planMore: [], planByp: false};
 
   let params = Object.assign({}, DEFAULTS);
   try { Object.assign(params, JSON.parse(localStorage.getItem(PKEY) || '{}')); } catch (e) { /* ohne gespeicherte Einstellungen */ }

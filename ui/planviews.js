@@ -5,14 +5,14 @@
   const {planRows, fmt, pct, unitOf, mwTxt, mk, colorMap} = window.gwPU;
   // Die gewählte Ansicht liegt dauerhaft in den Anpassungen ('gw-personal-v1' → plan.view). personal.js lädt später, deshalb hier direkt lesen.
   const PKEY = 'gw-personal-v1', OLD = 'gw-planview-proto';
-  const VIEWS = [['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
+  const VIEWS = [['kompakt', 'Kompakt'], ['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
   const okView = (v) => VIEWS.some((x) => x[0] === v);
   const rawP = () => { try { const o = JSON.parse(localStorage.getItem(PKEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const writeView = (v) => {
     if (window.gwPersonal && gwPersonal.setPlanView) { gwPersonal.setPlanView(v); return; }
     try { const o = rawP(); o.plan = {view: v}; localStorage.setItem(PKEY, JSON.stringify(o)); } catch (e) { /* egal */ }
   };
-  let view = 'alt';
+  let view = 'kompakt';
   (function () {   // alten Prototyp-Schlüssel einmal übernehmen und löschen
     let old = null;
     try { old = localStorage.getItem(OLD); localStorage.removeItem(OLD); } catch (e) { /* egal */ }
@@ -521,20 +521,30 @@
   bar0.append(seg);
   result.parentNode.insertBefore(bar0, result);
 
-  const host = mk('div', 'gw-pv-host' + (view === 'alt' ? '' : ' dash-skeleton'));
+  const host = mk('div', 'gw-pv-host' + (view === 'alt' || view === 'kompakt' ? '' : ' dash-skeleton'));
   host.id = 'plan-pv';
   host.dataset.draw = 'planviews';
   host.dataset.source = 'plan balance';
   oldView.parentNode.insertBefore(host, oldView);
 
+  // Kompakt hat einen eigenen Kasten über dem Ergebnis (plankompakt.js); die Klappbereiche darunter bleiben erreichbar
+  const kh = mk('div', 'gw-pk dash-skeleton');
+  kh.id = 'plan-kompakt';
+  kh.dataset.draw = 'plankompakt';
+  kh.dataset.source = 'plan balance storage recipes items';
+  result.parentNode.insertBefore(kh, result);
+  const own = () => view !== 'alt' && view !== 'kompakt';
+
   const setView = (v) => {
     view = v;
-    host.classList.toggle('dash-skeleton', view !== 'alt' && !host.firstChild);
+    host.classList.toggle('dash-skeleton', own() && !host.firstChild);
     sync();
     dash.draw('planviews');
     if (view === 'alt') dash.draw('plangraph');
+    if (view === 'kompakt') dash.draw('plankompakt'); else dash.draw('plansummary');
   };
-  const sync = () => { oldView.classList.toggle('gw-pv-hide', view !== 'alt'); host.hidden = view === 'alt'; planer.classList.toggle('gw-pv-on', view !== 'alt'); };
+  const sync = () => { oldView.classList.toggle('gw-pv-hide', view !== 'alt'); host.hidden = !own(); planer.classList.toggle('gw-pv-on', own());
+    kh.hidden = view !== 'kompakt'; result.hidden = view === 'kompakt'; planer.classList.toggle('gw-pk-on', view === 'kompakt'); };
   bar0.addEventListener('change', (ev) => {
     if (!ev.target.classList.contains('gw-pv-radio')) return;
     setView(ev.target.value);
@@ -567,7 +577,7 @@
     mount: () => ({off: [], ro: null, fit: null, stage: null}),
     update: (el, made) => {
       sync();
-      if (view === 'alt') return;
+      if (!own()) return;
       const r = dash.data('plan');
       if (r.status === 'loading') return;
       el.classList.remove('dash-skeleton');
