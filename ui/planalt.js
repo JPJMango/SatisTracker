@@ -23,12 +23,14 @@
     const t = rows.find((k) => k.kind === 'total') || {};
     const raw = rows.filter((k) => k.kind === 'raw').reduce((a, k) => a + k.rate * (wt.get(k.itemId) || 0), 0);
     const hand = rows.filter((k) => k.kind === 'raw' && k.hand).reduce((a, k) => a + k.rate, 0);
-    return {raw, machines: t.machines || 0, mw: t.mw || 0, out: t.rate || 0, hand};
+    const locked = rows.filter((k) => k.kind === 'step' && k.locked).length;
+    return {raw, machines: t.machines || 0, mw: t.mw || 0, out: t.rate || 0, hand, locked};
   }
   const ORDER = {raw: [['raw', 1], ['machines', 1], ['mw', 1]], machines: [['machines', 1], ['raw', 1], ['mw', 1]],
     mw: [['mw', 1], ['raw', 1], ['machines', 1]], out: [['out', -1], ['raw', 1], ['machines', 1]]};
   // Im Eingangsmodus zählen Maschinen und Strom je Ausgabe, sonst gewinnt einfach der Plan, der weniger herstellt.
-  const better = (a0, b0, goal, inMode) => {
+  const better = (a0, b0, goal, inMode, allowLocked) => {
+    if (!allowLocked && a0.locked > b0.locked) return false;   // eine freie Wahl kann weiter hinten ein gesperrtes Rezept brauchen
     if (inMode && !(a0.out > 1e-9)) return false;
     const per = (x) => (inMode && x.out > 1e-9 ? Object.assign({}, x, {raw: x.raw / x.out, machines: x.machines / x.out, mw: x.mw / x.out, hand: x.hand / x.out}) : x);
     const a = per(a0), b = per(b0);
@@ -65,13 +67,13 @@
           if (!o.unlocked && !p.planLocked) continue;
           const pk = withPick(picks, s.itemId, o.id);
           const r2 = run(pk), sc = score(r2, c.wt);
-          if (better(sc, best, goal, inMode)) { picks = pk; rows = r2; best = sc; changed = true; }
+          if (better(sc, best, goal, inMode, p.planLocked)) { picks = pk; rows = r2; best = sc; changed = true; }
         }
         if (performance.now() - t0 > 4000) break;
       }
       if (!changed || performance.now() - t0 > 4000) break;
     }
-    return {picks, rows, best, start, improved: better(best, start, goal, inMode)};
+    return {picks, rows, best, start, improved: better(best, start, goal, inMode, true)};
   }
   function optimize(goal) {
     const p = dash.params(), f = search(goal, p, pickList(p));

@@ -245,6 +245,7 @@
     }
     if (step || s.kind === 'byp') acts.append(btn('gw-linkbtn', s.kind === 'byp' ? 'Was tun damit?' : 'Alle Details', () => { full = true; select(sel); dash.draw('plankompakt'); }, 'gw-pk-mehr'));
     A.append(acts);
+    if (step && window.gwTakt) A.append(window.gwTakt.editor(s, 'k'));
     box.append(A);
     if (!step) return box;
     const B = mk('section'), rc = dash.data('recipes'), item = dash.data('items'), base = score(dash.data('plan').data);

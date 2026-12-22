@@ -63,7 +63,7 @@
     dash.draw('plandetail');
   };
   // Neuen Plan öffnen und den bisherigen für „zurück“ merken.
-  const PKEYS = ['planItem', 'planRate', 'planPick', 'planLocked', 'planMode', 'planInputs', 'planOC', 'planClock', 'planEven', 'planSloop', 'planSplit', 'planMore', 'planByp'];
+  const PKEYS = ['planItem', 'planRate', 'planPick', 'planLocked', 'planMode', 'planInputs', 'planOC', 'planClock', 'planEven', 'planSloop', 'planSplit', 'planMore', 'planByp', 'planStep'];
   const goalsLabel = () => {
     const outs = planRows('out');
     return outs.length ? outs[0].item + (outs.length > 1 ? ' + ' + (outs.length - 1) + ' weitere' : '') : '';
@@ -220,7 +220,7 @@
     const p = dash.params(), a = [];
     if ((p.planMore || []).length) a.push('weitere Endprodukte');
     if ((p.planInputs || []).length) a.push('vorhandene Eingänge');
-    if (p.planOC || p.planEven || ['last', 'all'].includes(p.planSloop) || ['even', 'fill'].includes(p.planSplit)) a.push('Takt, Somersloops oder Leitungen');
+    if (p.planOC || p.planEven || ['last', 'all'].includes(p.planSloop) || ['even', 'fill'].includes(p.planSplit) || (p.planStep || []).length) a.push('Takt, Somersloops oder Leitungen');
     if (p.planLocked) a.push('gesperrte Rezepte');
     if (p.planByp) a.push('Nebenprodukte wiederverwenden');
     return a;
@@ -576,6 +576,7 @@
     const p = dash.params(), t = planRows('total')[0];
     const parts = [p.planOC ? 'Takt ' + fmt(Number(p.planClock) || 100) + ' %' : 'Takt 100 %'];
     if (p.planEven) parts.push('gleichmäßig');
+    if ((p.planStep || []).length) parts.push((p.planStep.length === 1 ? '1 Schritt' : p.planStep.length + ' Schritte') + ' eigens eingestellt');
     parts.push({last: 'Sloops im letzten Schritt', all: 'Sloops in allen Maschinen'}[p.planSloop] || 'keine Somersloops');
     if (t && t.shards) parts.push(fmt(t.shards) + ' Power Shards');
     parts.push({even: 'Leitungen gleichmäßig', fill: 'Leitungen voll + Rest'}[p.planSplit] || 'Leitungen automatisch');
@@ -963,10 +964,11 @@
     add('Taktung', s.groups.map((g) => g.n + '× ' + pct(g.clock)).join(' + '));
     add('Strom', mwTxt(s.mw));
     if (s.shards) add('Power Shards', fmt(s.shards));
-    if (s.boost > 1) add('Somersloops', fmt(s.sloops) + ' (' + s.slots + ' je Maschine)');
+    if (s.boost > 1) add('Somersloops', fmt(s.sloops) + ' (' + s.sloopsPer + ' von ' + s.slots + ' je Maschine)');
     add('Splitter / Merger', fmt(s.splitters) + ' / ' + fmt(s.mergers));
     if (s.forGoals.length > 1) add('Gebraucht für', s.forGoals.join(', '));
     box.append(kv);
+    if (window.gwTakt) box.append(mk('div', 'gw-psec', 'Takt und Somersloops'), gwTakt.editor(s, 'd'));
     gameBox(box, s.itemId, s.rate, false);
     const flow = (title, arr, isOut) => {
       box.append(mk('div', 'gw-psec', title));
