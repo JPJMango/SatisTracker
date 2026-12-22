@@ -13,12 +13,15 @@
   };
   const de = (v, d) => (Number(v) || 0).toLocaleString('de-DE', {maximumFractionDigits: d == null ? 0 : d});
   const icon = (id) => {
-    if (!data.icons || !id || !desktop || !T.core.convertFileSrc) return null;
+    // eigene Zeichnung; ist ein Spiel-Icon hinterlegt, tritt es an ihre Stelle
+    const z = id && window.gwSym ? gwSym.el(id) : null;
+    if (z) z.setAttribute('class', 'ovico');
+    if (!data.icons || !id || !desktop || !T.core.convertFileSrc) return z;
     const img = new Image();
     img.className = 'ovico';
     img.alt = '';
-    img.addEventListener('error', () => img.remove());
-    img.src = T.core.convertFileSrc(id, 'gwicon');
+    img.addEventListener('error', () => { if (z) img.replaceWith(z); else img.remove(); });
+    img.src = T.core.convertFileSrc((data.iconMap && data.iconMap[id]) || id, 'gwicon');
     return img;
   };
 
@@ -526,7 +529,7 @@
     });
     gwBus.on('ovrecipes', (d) => { setRecipes(d); render(); });
     gwBus.on('rechner', () => render());
-    gwBus.on('icons', (i) => { data.icons = !!(i && i.on); render(); });
+    gwBus.on('icons', (i) => { data.icons = !!(i && i.on); data.iconMap = (i && i.map) || {}; render(); });
   }
   window.addEventListener('storage', (e) => { if (e.key === RKEY || e.key === OKEY) { readCfg(); applyLook(); render(); } });
 

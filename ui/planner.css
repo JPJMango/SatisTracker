@@ -244,8 +244,6 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 :root .gw .gw-pv-ic.mach.mach{border-radius:5px;background:var(--color-panel);color:var(--color-fg);border:1px solid var(--cds-border);box-sizing:border-box}
 .gw .gw-pv-ch{font-weight:700;font-size:10.5px;letter-spacing:.02em;color:inherit}
 .gw .gw-pv-ic.lg .gw-pv-ch{font-size:17px}
-.gw .gw-pv-ic img.gw-ico{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:2px;box-sizing:border-box;vertical-align:baseline;background:var(--color-bg)}
-.gw .gw-pv-ic img.gw-ico~.gw-pv-ch{visibility:hidden}
 .gw .gw-pv-meter{flex:1;min-width:48px;height:8px;border-radius:4px;background:var(--color-panel);border:1px solid var(--color-border-line);overflow:hidden;box-sizing:border-box}
 .gw .gw-pv-meter i{display:block;height:100%;background:var(--cds-chart-reference)}
 .gw .gw-pv-sub{display:block;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
@@ -480,3 +478,5 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 .gw .gw-pj-card .gw-seg span{transition:background-color .18s ease,color .18s ease}
 }
 .gw .gw-greift,.gw .gw-greift *{cursor:grabbing!important}
+.gw .gw-pk-nd>span{flex:1 1 auto;min-width:0}.gw .gw-pk-nd small:has(.gw-bild){display:flex;align-items:center;justify-content:space-between;gap:4px}.gw .gw-pk-nd small .gw-bild{width:18px;height:18px;margin:-3px 0 -2px}
+.gw .gw-pk-nd>span:has(.gw-bild){padding-bottom:3px}

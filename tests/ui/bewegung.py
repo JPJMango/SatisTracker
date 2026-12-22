@@ -77,7 +77,7 @@ def run(b, mode):
     ev("gwNav.show('bilanz')"); time.sleep(0.5)
     ev("gwNav.show('uebersicht')"); time.sleep(0.4)
     before = pg.text_content('#k-zeit .val [data-draw=cell]')
-    w_before = ev("(() => { const r = [...document.querySelectorAll('#rohstoffe svg g text.bl')].find((t) => t.textContent === 'Iron Ore'); return r ? +r.parentNode.querySelectorAll('rect')[1].getAttribute('width') : null; })()")
+    w_before = ev("(() => { const r = [...document.querySelectorAll('#rohstoffe svg g text.bl')].find((t) => t.textContent === 'Iron Ore'); return r ? +r.parentNode.querySelectorAll(':scope > rect')[1].getAttribute('width') : null; })()")
     ev("gwApp.reload()")
     pg.wait_for_function("() => document.querySelector('#k-zeit .val [data-draw=cell]').textContent !== " + json.dumps(before) + " || document.querySelector('#k-zeit .gw-chg')", timeout=5000) if not still else time.sleep(0.6)
     time.sleep(0.05)
@@ -93,9 +93,9 @@ def run(b, mode):
     # Balken: Bilanz ist versteckt und wird beim Zeigen nachgeholt, dann wächst Iron Ore vom alten Wert aus
     ev("gwNav.show('bilanz')")
     time.sleep(0.12)
-    w_mid = ev("(() => { const r = [...document.querySelectorAll('#rohstoffe svg g text.bl')].find((t) => t.textContent === 'Iron Ore'); return r ? +r.parentNode.querySelectorAll('rect')[1].getAttribute('width') : null; })()")
+    w_mid = ev("(() => { const r = [...document.querySelectorAll('#rohstoffe svg g text.bl')].find((t) => t.textContent === 'Iron Ore'); return r ? +r.parentNode.querySelectorAll(':scope > rect')[1].getAttribute('width') : null; })()")
     time.sleep(0.6)
-    w_end = ev("(() => { const r = [...document.querySelectorAll('#rohstoffe svg g text.bl')].find((t) => t.textContent === 'Iron Ore'); return r ? +r.parentNode.querySelectorAll('rect')[1].getAttribute('width') : null; })()")
+    w_end = ev("(() => { const r = [...document.querySelectorAll('#rohstoffe svg g text.bl')].find((t) => t.textContent === 'Iron Ore'); return r ? +r.parentNode.querySelectorAll(':scope > rect')[1].getAttribute('width') : null; })()")
     if still:
         check(tag + ' Balken sofort am Ziel', w_mid is not None and abs(w_mid - w_end) < 0.5, [w_before, w_mid, w_end])
     else:

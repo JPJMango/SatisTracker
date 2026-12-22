@@ -52,7 +52,7 @@
     const ov = ovMap();
     const lv = window.gwLive && gwLive.ok();
     const P = lv ? gwLive.power() : null;
-    const out = {src: lv ? 'live' : 'save', icons: !!(window.gwIconsOn && gwIconsOn())};
+    const out = {src: lv ? 'live' : 'save', icons: !!(window.gwIconsOn && gwIconsOn()), iconMap: window.gwIconMap ? gwIconMap() : {}};
     out.world = lv && gwLive.data.session && gwLive.data.session.SessionName ? gwLive.data.session.SessionName : (document.getElementById('gw-save') || {}).selectedOptions?.[0]?.textContent || '';
     out.at = lv ? new Date(gwLive.data.at).toLocaleTimeString('de-AT', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : (ov.get('saved') || '');
     if (P) out.power = {cons: P.cons, cap: P.cap, max: P.max, fuse: P.fuse};

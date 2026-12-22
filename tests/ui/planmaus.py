@@ -33,10 +33,9 @@ with sync_playwright() as p:
         for btn in ('middle', 'right'): ev("(s) => { document.querySelector(s).scrollLeft = 0; }", sel); drag(*q, btn); x = ev("(s) => document.querySelector(s).scrollLeft", sel); check(f'{name}: {btn} rollt', abs(x - 90) < 3, x)
     ev("() => { __menu.length = 0; }"); pg.locator('#planer h2').click(button='right'); check('einfacher Rechtsklick außerhalb bleibt', ev("() => __menu") == [False], ev("() => __menu")); pg.keyboard.press('Escape')
     # Wiki
-    ev("() => gwNav.show('wiki')"); pg.wait_for_timeout(500); n = ev("() => [document.querySelectorAll('.gw-wli').length, document.querySelectorAll('.gw-wli > .gw-wic svg').length]"); check('Wiki-Liste: jeder Eintrag mit Icon', n[0] > 200 and n[0] == n[1], n)
+    ev("() => gwNav.show('wiki')"); pg.wait_for_timeout(500); n = ev("() => [document.querySelectorAll('.gw-wli').length, document.querySelectorAll('.gw-wli > .gw-bild svg').length]"); check('Wiki-Liste: jeder Eintrag mit Icon', n[0] > 200 and n[0] == n[1], n)
     bad = ev("() => { const w = dash.data('wiki').data[0]; return w.items.concat(w.buildings).filter((x) => { const e = gwSym.el(x.id); return !e || !e.childElementCount || /NaN|undefined/.test(e.outerHTML); }).map((x) => x.name); }"); check('alle Formen gültig', not bad, bad)
-    for i in ('Desc_Motor_C', 'Desc_ManufacturerMk1_C'): ev("(i) => gwWiki.open(i)", i); pg.wait_for_timeout(200); check('Titel und Links mit Icon: ' + i, pg.locator('.gw-wtitle .gw-wic').count() == 1 and pg.locator('.gw-wlink').count() == pg.locator('.gw-wlink > .gw-wic').count() > 3); pg.screenshot(path=os.path.join(OUT, f'pm_{i[5:10]}.png'))
-    check('Spiel-Icon ersetzt das eigene', ev("() => { const h = document.querySelector('.gw-wtitle'), i = new Image(); i.className = 'gw-ico'; h.prepend(i); const d = getComputedStyle(h.querySelector('.gw-wic')).display; i.remove(); return d; }") == 'none')
+    for i in ('Desc_Motor_C', 'Desc_ManufacturerMk1_C'): ev("(i) => gwWiki.open(i)", i); pg.wait_for_timeout(200); check('Titel und Links mit Icon: ' + i, pg.locator('.gw-wtitle .gw-bild').count() == 1 and pg.locator('.gw-wlink').count() == pg.locator('.gw-wlink > .gw-bild').count() > 3); pg.screenshot(path=os.path.join(OUT, f'pm_{i[5:10]}.png'))
     pg.emulate_media(color_scheme='dark'); ev("() => gwWiki.open('Desc_Motor_C')"); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(OUT, 'pm_dunkel.png'))
     b.close()
 check('keine JS-Fehler', not errs, errs[:3])

@@ -202,17 +202,8 @@
     r.id = 'gw-sx-o' + i;
     r.setAttribute('role', 'option');
     r.dataset.i = String(i);
-    if (e.ico && window.gwIcon) {
-      const u = gwIcon(e.ico);
-      if (u) {
-        const img = new Image();
-        img.className = 'gw-ico';
-        img.alt = '';
-        img.addEventListener('error', () => img.remove());
-        img.src = u;
-        r.append(img);
-      }
-    }
+    const bild = e.ico && window.gwBild && gwBild.el(e.ico);
+    if (bild) r.append(bild);
     r.append(mk('span', 'gw-sx-t', e.t), mk('span', 'gw-sx-s', e.sub));
     if (e.acts.length) {
       const a = mk('span', 'gw-sx-acts');
