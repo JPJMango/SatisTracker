@@ -877,6 +877,15 @@
   // Eine Kartenansicht. cfg: layers() → Set, overlay(ctx, sx, sy, k), onPick(x, y, nächstes Objekt), height(W), label,
   // islands/names/group (Detailstufen), selection {ops, summary, hl}, tools {tool, how, onShape, onClick, onDbl},
   // describe(obj) → {title, sub}, after(st)
+  // Greifen: Zeiger „Hand zu“ beim Verschieben, kein Autoscroll beim Mausrad-Klick, kein Browser-Menü bei der rechten Taste
+  function grips(st) {
+    const cv = st.canvas, box = cv.parentElement;
+    cv.addEventListener('mousedown', (ev) => { if (ev.button === 1) ev.preventDefault(); }, true);
+    cv.addEventListener('auxclick', (ev) => ev.preventDefault());
+    cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    st.zoom.on('start.grip', (ev) => { if (ev.sourceEvent && ev.sourceEvent.type === 'mousedown') box.classList.add('gw-greift'); })
+      .on('end.grip', () => box.classList.remove('gw-greift'));
+  }
   function mount(el, cfg) {
     el.replaceChildren();
     const st = {cfg: cfg || {}, extra: []};
@@ -895,7 +904,10 @@
       st.idle = setTimeout(() => { st.busy = false; request(st); }, 160);
     };
     st.zoom = d3.zoom().scaleExtent([0.8, 120]).on('zoom', (ev) => { st.t = ev.transform; if (ev.sourceEvent) st.moved = true; st.tip.style.display = 'none'; st.hover = null; settle(); request(st); });
+    // Linke Taste zieht wie gehabt; mittlere und rechte Taste verschieben immer, auch mit Rechteck oder Lasso
+    st.zoom.filter((ev) => ev.type === 'wheel' || ev.button === 1 || ev.button === 2 || (!ev.ctrlKey && !ev.button));
     d3.select(st.canvas).call(st.zoom);
+    grips(st);
     st.request = () => request(st);
     st.drawNow = () => draw(st);
     st.toScreen = (x, y) => { const v = view(st); return [v.ax + v.ppm * x, v.ay + v.ppm * y]; };
@@ -903,8 +915,8 @@
     st.ppm = () => view(st).ppm;
     // Rechter Rand für Karten über der Karte (Maschine, Knoten): links der offenen Ebenen-Leiste, sofern daneben Platz ist (w = Breite der Karte)
     st.rightEdge = (w) => {
-      const stage = st.canvas.closest('.gw-kstage.gw-kopen');
-      const panel = stage && stage.querySelector('.gw-kpanel');
+      const stage = st.canvas.closest('.gw-kstage');
+      const panel = stage && (stage.querySelector('.gw-mv-acc') || (stage.classList.contains('gw-kopen') && stage.querySelector('.gw-kpanel')));
       if (!panel) return st.W;
       const free = panel.getBoundingClientRect().left - st.canvas.getBoundingClientRect().left;
       return free >= w + 16 ? Math.min(st.W, free) : st.W;
@@ -1002,7 +1014,7 @@
     st.canvas.addEventListener('pointerleave', () => { hideTip(); if (st.hover) { st.hover = null; request(st); } });
     // Klick ohne Ziehen: d3-zoom unterdrückt den Klick nach dem Verschieben
     st.canvas.addEventListener('click', (ev) => {
-      if (st.justDrew) { st.justDrew = false; return; }
+      if (st.justDrew || st.space) { st.justDrew = false; return; }
       const [mx, my] = at(ev);
       if (st.cfg.onPick) {
         const [wx, wy] = toWorld(st, mx, my);
@@ -1010,7 +1022,7 @@
         return;
       }
       const h = hit(mx, my, 12);
-      if (h.group && (!st.cfg.tools || st.cfg.tools.tool() === 'pan')) {
+      if (h.group && !ev.ctrlKey && !ev.metaKey && (!st.cfg.tools || st.cfg.tools.tool() === 'pan')) {
         const b = h.group.b, pad = 40;
         st.fit([b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad], 0.8, false, true);
         return;
@@ -1021,8 +1033,9 @@
       const T = st.cfg.tools;
       const how = (ev) => (ev.altKey ? 'sub' : ev.shiftKey ? 'add' : T.how());
       // Ziehen verschiebt mit Hand und Insel-Werkzeug; Rechteck und Lasso zeichnen stattdessen
-      st.zoom.filter((ev) => (ev.type === 'wheel' || ((T.tool() === 'pan' || T.tool() === 'island') && !ev.shiftKey && !ev.altKey))
-        && (!ev.ctrlKey || ev.type === 'wheel') && !ev.button);
+      // Mausrad gedrückt, rechte Taste oder Leertaste verschieben immer; Strg zieht mit jedem Werkzeug ein Rechteck
+      st.zoom.filter((ev) => ev.type === 'wheel' || ev.button === 1 || ev.button === 2 || (!ev.button
+        && (st.space || ((T.tool() === 'pan' || T.tool() === 'island') && !ev.shiftKey && !ev.altKey && !ev.ctrlKey && !ev.metaKey))));
       // Doppelklick auf eine Insel wählt sie aus, sonst zoomt d3 wie gewohnt hinein
       el.addEventListener('dblclick', (ev) => {
         if (ev.target !== st.canvas || T.tool() !== 'pan') return;
@@ -1030,9 +1043,9 @@
         if (T.onDbl(hit(mx, my, 40), ev)) { ev.stopPropagation(); ev.preventDefault(); }
       }, true);
       st.canvas.addEventListener('pointerdown', (ev) => {
-        if (ev.button !== 0 || !st.P) return;
+        if (ev.button !== 0 || !st.P || st.space) return;
         const tool = T.tool();
-        const shape = tool === 'rect' || tool === 'lasso' ? tool : (ev.shiftKey || ev.altKey) ? 'rect' : null;
+        const shape = ev.ctrlKey || ev.metaKey ? 'rect' : tool === 'rect' || tool === 'lasso' ? tool : (ev.shiftKey || ev.altKey) ? 'rect' : null;
         if (!shape) return;
         const [mx, my] = at(ev);
         const a = toWorld(st, mx, my);
@@ -1072,6 +1085,8 @@
       };
       st.canvas.addEventListener('pointerup', end);
       st.canvas.addEventListener('pointercancel', end);
+      // Esc bricht eine angefangene Form ab
+      st.cancelDraw = () => { if (!st.drag) return false; st.drag = null; st.draft = null; st.justDrew = true; request(st); return true; };
     }
     if ('ResizeObserver' in window) {
       // Größe geändert (Fenster, geteilte Ansicht, Trenner): unbewegte Karte neu einpassen, sonst Bildmitte und Maßstab beibehalten

@@ -55,7 +55,7 @@ def ausbau_rows(pg):
 def open_map(pg, keep=False):
     pg.goto(BASE + '/index.html#karte')
     if not keep:
-        pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '99')")
+        pg.evaluate("localStorage.clear(); localStorage.setItem('gw-karte-v1', JSON.stringify({v: 'alt'})); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '99')")
     pg.reload()
     pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W && window.gwNodes && gwNodes.rows().length && !document.getElementById('bereich').classList.contains('dash-skeleton')", timeout=20000)
     time.sleep(0.4)

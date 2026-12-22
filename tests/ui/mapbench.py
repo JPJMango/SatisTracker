@@ -70,7 +70,7 @@ with sync_playwright() as p:
         # Einführung und „Was ist neu“ vor dem ersten Skript als gesehen markieren, sonst liegt die Einführung manchmal über der Karte
         pg.add_init_script("localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '9.9.9')")
         pg.goto(BASE + '/index.html#karte')
-        pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '9.9.9')")
+        pg.evaluate("localStorage.clear(); localStorage.setItem('gw-karte-v1', JSON.stringify({v: 'alt'})); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '9.9.9')")
         pg.goto(BASE + '/index.html#karte')
         pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W", timeout=20000)
         time.sleep(0.5)

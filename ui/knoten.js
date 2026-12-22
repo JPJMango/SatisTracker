@@ -369,7 +369,7 @@
     cv.addEventListener('pointerdown', (ev) => { down = [ev.clientX, ev.clientY]; });
     cv.addEventListener('click', (ev) => {
       if (down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) return;
-      if (!toolOk()) return;
+      if (!toolOk() || ev.ctrlKey || ev.metaKey || st.space) return;
       const [mx, my] = at(ev);
       const r = pickRow(st, mx, my, 12);
       if (r) openCard(r); else closeCard();
