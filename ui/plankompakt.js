@@ -24,6 +24,14 @@
     if (e) e[1] += v; else l.push([id, v]);
     save('planMore', l);
   };
+  // Erstes Endprodukt entfernen: das nächste rückt nach. Im Eingangsmodus bekommt es dann, was die Eingänge hergeben.
+  const dropMain = () => {
+    const [next, ...rest] = pairs('planMore');
+    if (!next) return;
+    dash.setParams({planItem: next[0], planRate: next[1] > 0 ? next[1] : 1, planMore: rest.map(([id, v]) => id + '=' + v)});
+    syncCtl();
+  };
+  const changeMain = () => { const i = document.querySelector('#planer .gw-pick .gw-combo-in'); if (i) { i.scrollIntoView({block: 'nearest'}); i.focus(); } };
   const scale = (f) => {
     dash.setParams({planRate: round((Number(dash.params().planRate) || 2) * f), planMore: pairs('planMore').map(([id, v]) => id + '=' + round(v * f))});
     syncCtl();
@@ -132,8 +140,9 @@
       const n = main ? 0 : steps.filter((x) => x.forGoals.length > 1 && x.forGoals.includes(o.item)).length;
       outRow.append(chip({k: 'out', id: o.itemId, name: o.item, liquid: o.liquid, v: o.rate, main, cls: main ? 'main' : '',
         set: main && im ? null : (v) => { if (main) { dash.setParams({planRate: v}); syncCtl(); } else save('planMore', pairs('planMore').map((x) => (x[0] === o.itemId ? [x[0], v] : x))); },
-        note: main && im ? (t.limitBy ? 'Maximum, begrenzt durch ' + t.limitBy : 'eure Eingänge passen nicht dazu') : have && have.produced > 0 ? 'zu euren ' + fmt(have.produced) + '/min' : n ? 'teilt ' + n + (n === 1 ? ' Zwischenprodukt' : ' Zwischenprodukte') : '', nc: main && im && !t.limitBy ? 'bad' : '',
-        del: main ? null : () => save('planMore', pairs('planMore').filter((x) => x[0] !== o.itemId))}));
+        note: main && im ? (t.limitBy ? 'Maximum, begrenzt durch ' + t.limitBy : pairs('planInputs').length ? 'eure Eingänge passen nicht dazu' : 'erst Eingänge eintragen') : have && have.produced > 0 ? 'zu euren ' + fmt(have.produced) + '/min' : n ? 'teilt ' + n + (n === 1 ? ' Zwischenprodukt' : ' Zwischenprodukte') : '', nc: main && im && !t.limitBy ? 'bad' : '',
+        act: main && !pairs('planMore').length ? ['ändern', changeMain] : null,
+        del: main ? (pairs('planMore').length ? dropMain : null) : () => save('planMore', pairs('planMore').filter((x) => x[0] !== o.itemId))}));
     });
     outRow.append(adder('out'));
     box.append(inRow, outRow);

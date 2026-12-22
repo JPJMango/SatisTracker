@@ -115,15 +115,15 @@
     gotoPlanner();
   };
 
-  // In der Ansicht „Kompakt“ stehen die Eingänge schon da, „Mehr Optionen“ muss dann nicht aufgehen
+  // In der Ansicht „Kompakt“ stehen Ein- und Ausgänge schon da
   const kompakt = () => { const e = document.getElementById('planer'); return !!e && e.classList.contains('gw-pk-on'); };
   const inputIds = () => new Set((dash.params().planInputs || []).map((x) => String(x).split('=')[0]));
   const addInputs = (pairs) => {
     const cur = (dash.params().planInputs || []).slice();
     const have = new Set(cur.map((x) => String(x).split('=')[0]));
     pairs.forEach(([id, v]) => { if (!have.has(id)) { cur.push(id + '=' + v); have.add(id); } });
-    if (!kompakt()) setOpts(true);
     dash.setParams({planInputs: cur});
+    if (!kompakt() && window.gwApp && gwApp.toast) gwApp.toast(pairs.length === 1 ? 'Als Eingang eingetragen (Mehr Optionen).' : pairs.length + ' Eingänge eingetragen (Mehr Optionen).');
   };
   const stockTxt = (amount, perMin) => {
     if (!amount) return '';
@@ -171,7 +171,7 @@
       });
     });
   };
-  const syncCtl = (modeChanged) => {
+  const syncCtl = () => {
     const p = dash.params();
     const input = p.planMode === 'input';
     q('.gw-plan-mode').forEach((el) => { el.checked = el.value === (input ? 'input' : 'target'); });
@@ -185,19 +185,36 @@
     q('.gw-plan-sloop').forEach((el) => { el.value = ['last', 'all'].includes(p.planSloop) ? p.planSloop : 'none'; });
     syncTiers();
     q('.gw-plan-split').forEach((el) => { el.value = ['even', 'fill'].includes(p.planSplit) ? p.planSplit : 'auto'; });
-    if (modeChanged && input && !kompakt()) setOpts(true, true);   // im Eingangs-Modus sind die Eingänge die Hauptsache
   };
 
-  // ---------- „Mehr Optionen“: ein Knopf für alles Seltene, Zustand wird gemerkt ----------
-  const OPTKEY = 'gw-plan-opts-v1';
-  let optsOpen = false;
-  try { optsOpen = localStorage.getItem(OPTKEY) === '1'; } catch (e) { /* egal */ }
-  const setOpts = (on, keep) => {
-    optsOpen = !!on;
-    q('#plan-opts').forEach((d) => { d.hidden = !optsOpen; });
-    q('#plan-optbtn').forEach((b) => { b.setAttribute('aria-expanded', String(optsOpen)); b.classList.toggle('on', optsOpen); });
-    if (!keep) { try { localStorage.setItem(OPTKEY, optsOpen ? '1' : '0'); } catch (e) { /* egal */ } }
+  // ---------- „Mehr Optionen“: eigenes Fenster über dem Planer. Änderungen wirken sofort, oben laufen die Kennzahlen mit. ----------
+  const optBox = document.getElementById('plan-opts');
+  const syncOpt = () => q('#plan-optbtn').forEach((b) => { b.setAttribute('aria-expanded', String(optBox.open)); b.classList.toggle('on', optBox.open); });
+  const setOpts = (on) => {
+    if (!!on === optBox.open) return;
+    if (on) {
+      optBox.showModal();
+      optBox.querySelector('.gw-pobody').scrollTop = 0;
+      document.getElementById('plan-opts-h').focus({preventScroll: true});
+      if (dash.drawStale) dash.drawStale(optBox);
+    } else optBox.close();
+    syncOpt();
   };
+  optBox.addEventListener('close', syncOpt);
+  optBox.querySelector('.gw-plan-optx').addEventListener('click', () => setOpts(false));
+  // Klick neben das Fenster schließt. Zählt nur, wenn er auch dort begonnen hat (nicht beim Markieren von Text).
+  const beside = (ev) => { const r = optBox.getBoundingClientRect(); return ev.target === optBox && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom); };
+  let downBeside = false;
+  optBox.addEventListener('pointerdown', (ev) => { downBeside = beside(ev); });
+  optBox.addEventListener('click', (ev) => { if (downBeside && beside(ev)) setOpts(false); });
+  // Esc schließt zuerst eine offene Warenliste oder Erklärung, erst danach das Fenster
+  optBox.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && optBox.querySelector('.gw-combo-pop:not([hidden]), .gw-info-pop:not([hidden])')) ev.preventDefault();
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') setOpts(false);   // die Suche liegt sonst dahinter
+  }, true);
+  // Sprung in einen anderen Tab (z. B. ins Wiki): das Fenster darf nicht unsichtbar offen bleiben
+  new MutationObserver(() => { if (document.getElementById('planer').hidden) setOpts(false); }).observe(document.getElementById('planer'), {attributes: true, attributeFilter: ['hidden']});
+  dash.draw('planoptsum', (el) => { const t = planRows('total')[0]; el.textContent = t ? fmt(t.machines) + ' Maschinen · ' + mwTxt(t.mw) : ''; });
   // Was ist in den Optionen gerade abweichend vom Standard? Die Zahl am Knopf zählt die Bereiche.
   const optActive = () => {
     const p = dash.params(), a = [];
@@ -214,7 +231,7 @@
     n.textContent = a.length;
     if (n.parentNode) n.parentNode.title = a.length ? 'Aktiv: ' + a.join(', ') : 'Weitere Endprodukte, Eingänge, Takt, Somersloops, gesperrte Rezepte, Meine Pläne';
   });
-  q('#plan-optbtn').forEach((b) => b.addEventListener('click', () => setOpts(!optsOpen)));
+  q('#plan-optbtn').forEach((b) => b.addEventListener('click', () => setOpts(!optBox.open)));
   // Ansichtswahl (kommt aus planviews.js) in die obere Zeile setzen, sobald alle Skripte geladen sind
   const moveSwitch = () => {
     const sw = document.querySelector('#planer .gw-pv-switch'), slot = document.getElementById('plan-viewslot');
@@ -222,7 +239,6 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moveSwitch); else setTimeout(moveSwitch, 0);
   syncCtl(true);
-  setOpts(optsOpen, true);
 
   q('.gw-plan-mode').forEach((el) => el.addEventListener('change', () => {
     if (!el.checked) return;
@@ -234,6 +250,7 @@
     }
     dash.setParams(next);
     syncCtl(true);
+    if (el.value === 'input' && !kompakt()) setOpts(true);   // außerhalb von „Kompakt“ stehen die Eingänge nur dort
   }));
   q('.gw-plan-rate').forEach((el) => el.addEventListener('change', () => { const v = Number(el.value); if (v > 0) dash.setParams({planRate: v}); else syncCtl(); }));
   q('.gw-plan-locked').forEach((el) => el.addEventListener('change', () => dash.setParams({planLocked: el.checked})));
