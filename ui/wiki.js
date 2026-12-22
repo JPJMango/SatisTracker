@@ -7,7 +7,6 @@
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* Standard */ }
   S.q = '';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({page: S.page, cat: S.cat})); } catch (e) { /* egal */ } };
-  const back = [];
   const T = window.__TAURI__;
 
   const mk = (tag, cls, txt) => {
@@ -328,10 +327,10 @@
   const GROUPS = [['raw', 'Rohstoffe'], ['part', 'Bauteile'], ['fluid', 'Flüssigkeiten'], ['machine', 'Maschinen'], ['power', 'Strom'], ['extract', 'Förderung'], ['logistic', 'Logistik'], ['special', 'Sonstiges']];
   let UI = null;
 
-  function go(page, noPush) {
-    if (!noPush && S.page && S.page !== page) { back.push(S.page); if (back.length > 50) back.shift(); }
+  function go(page) {
     S.page = page;
     save();
+    if (window.gwNav) gwNav.note();
     renderPage();
     renderList(true);
     if (UI) {
@@ -389,7 +388,6 @@
     const ent = t === 'b' ? IX.blds.get(id) : IX.items.get(id);
     if (!ent) { pg.append(mk('p', 'note', 'Diesen Eintrag gibt es nicht.')); return; }
     const head = mk('div', 'gw-whead');
-    if (back.length) head.append(btn('gw-btn gw-wback', '← Zurück', () => { const p = back.pop(); if (p) go(p, true); }, 'Zur vorherigen Seite'));
     const h = mk('h3', 'gw-wtitle', ent.name);
     if (t === 'i') h.dataset.item = ent.id;
     head.append(h);
@@ -451,10 +449,11 @@
   });
 
   // ---------- Warennamen überall: Klick öffnet das Wiki ----------
-  function open(id, rec) {
+  // Die aktuelle Seite bleibt stehen, das Wiki geht daneben auf (nav.js, showBeside)
+  function open(id, rec, from) {
     if (!index()) return;
     const page = pageOf(id);
-    if (window.gwNav) gwNav.show('wiki');
+    if (window.gwNav) gwNav.showBeside('wiki', from);
     flashRec = rec || null;
     go(page);
   }
@@ -519,7 +518,12 @@
     if (window.getSelection && String(window.getSelection())) return;
     ev.preventDefault();
     ev.stopPropagation();
-    open(el.dataset.item, el.dataset.rec);
+    open(el.dataset.item, el.dataset.rec, el);
   }, true);
-  window.gwWiki = {open};
+  window.gwWiki = {
+    open,
+    page: () => S.page,
+    show: (page) => { if (index()) go(page); else { S.page = page; save(); } },
+    nameOf: (page) => { const e = index() && (page.startsWith('b:') ? IX.blds : IX.items).get(page.slice(2)); return e ? e.name : 'Wiki'; }
+  };
 })();

@@ -26,7 +26,7 @@ def open_map(b, live):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     pg.goto(BASE + '/index.html#karte')
-    pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '99')")
+    pg.evaluate("localStorage.clear(); localStorage.setItem('gw-karte-v1', JSON.stringify({v: 'alt'})); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '99')")
     if live:
         pg.evaluate("localStorage.setItem('gw-live-v1', JSON.stringify({on: true, base: '127.0.0.1:%d', every: 1}))" % PORT)
     pg.goto(BASE + '/index.html#karte')

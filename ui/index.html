@@ -7,10 +7,12 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="planner.css">
+<link rel="stylesheet" href="kartenansicht.css">
 </head>
 <body>
 <header class="gw-appbar">
   <span class="gw-brand"><img src="icon.png" alt="">SatisTracker</span>
+  <span class="gw-gehe" role="group" aria-label="Verlauf"><button class="gw-btn" id="gw-hback" type="button" aria-label="Zurück" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="gw-btn" id="gw-hfwd" type="button" aria-label="Vorwärts" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></span>
   <button class="gw-btn gw-sxbtn" id="gw-sxbtn" type="button" title="Suchen (Strg+K)" aria-label="Suchen"><svg class="gw-sxico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></button>
   <label>Spielstand <select id="gw-save" aria-label="Spielstand wählen"></select></label>
   <button class="gw-btn gw-desk" id="gw-open" type="button">Datei öffnen …</button>
@@ -136,7 +138,7 @@
 <section id="karte" class="card gw-sec" hidden aria-labelledby="h-karte">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-karte"/></svg><h2 id="h-karte" tabindex="-1">Karte der Welt</h2><span class="gw-sum">Gebäude, Wege, Auswahl</span></div>
 <div class="sec">
-  <p class="note gw-explain">Mausrad zoomt, Ziehen verschiebt. Weit draußen: Inseln und Sammelobjekte als Zahlen, nah dran: Namen. Klick auf eine Maschine zeigt Details. Auswählen mit den Werkzeugen oben links: Rechteck (R), Lasso (L), Insel (I); Umschalt fügt hinzu, Alt zieht ab. Raster alle 500 m. Sammelobjekte: nur die, die noch in der Welt liegen.</p>
+  <p class="note gw-explain">Mausrad zoomt, Ziehen verschiebt; mit gedrücktem Mausrad, rechter Taste oder Leertaste auch bei Rechteck und Lasso. Strg + Ziehen wählt ein Rechteck, Strg + Klick eine Insel. Weit draußen: Inseln und Sammelobjekte als Zahlen, nah dran: Namen. Klick auf eine Maschine zeigt Details. Auswählen mit den Werkzeugen oben links: Rechteck (R), Lasso (L), Insel (I); Umschalt fügt hinzu, Alt zieht ab. Raster alle 500 m. Sammelobjekte: nur die, die noch in der Welt liegen.</p>
   <div class="gw-kbar">
     <div class="btns gw-mapbar"><button class="gw-btn" data-view="fabrik" type="button">Auf Fabrik zoomen</button><button class="gw-btn" data-view="welt" type="button">Ganze Welt</button><button class="gw-btn" id="gw-mbg-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Eigenes Bild als Kartenhintergrund">Kartenbild</button></div>
     <div class="gw-kfind" id="gw-kfind" data-draw="nodepanel" data-source="nodes islands items players"></div>
@@ -200,6 +202,7 @@
   </details>
   </aside>
   </div>
+  <div class="gw-mv-ov" id="gw-mv-ov" data-draw="kartinseln" data-source="islands machines" hidden></div>
   <div id="bereich" class="gw-area dash-skeleton" data-draw="areastats" data-source="machines recipes items maplines"></div>
 </div>
 </section>
@@ -538,6 +541,7 @@
 <script src="logistik.js"></script>
 <script src="area.js"></script>
 <script src="knoten.js"></script>
+<script src="kartenansicht.js"></script>
 <script src="wiki.js"></script>
 <script src="rechner.js"></script>
 <script src="settings.js"></script>

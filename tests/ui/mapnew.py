@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     # alte Fassung der gemerkten Bereiche: muss weiter funktionieren
     pg.goto(BASE + '/index.html#karte')
-    pg.evaluate("""localStorage.clear(); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '9.9.9'); localStorage.setItem('gw-kpanel-v1', JSON.stringify({open: true})); localStorage.setItem('gw-area-v1', JSON.stringify({box: [-2600, -2300, -1300, -1000], saved: [{name: 'Alt', box: [-2600, -2300, -1300, -1000]}]}))""")
+    pg.evaluate("""localStorage.clear(); localStorage.setItem('gw-karte-v1', JSON.stringify({v: 'alt'})); localStorage.setItem('gw-tour-v1', JSON.stringify({done: true})); localStorage.setItem('gw-neu-v1', '9.9.9'); localStorage.setItem('gw-kpanel-v1', JSON.stringify({open: true})); localStorage.setItem('gw-area-v1', JSON.stringify({box: [-2600, -2300, -1300, -1000], saved: [{name: 'Alt', box: [-2600, -2300, -1300, -1000]}]}))""")
     pg.reload()
     pg.wait_for_function("() => window.gwMainMap && gwMainMap.P && gwMainMap.W && !document.getElementById('bereich').classList.contains('dash-skeleton')", timeout=20000)
     time.sleep(0.6)

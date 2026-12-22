@@ -25,7 +25,7 @@ with sync_playwright() as p:
     out['enter'] = pg.text_content('.gw-wtitle')
     pg.click('.gw-wsec .gw-wlink >> nth=0'); time.sleep(0.3)
     out['link'] = pg.text_content('.gw-wtitle')
-    pg.click('.gw-wback'); time.sleep(0.3)
+    pg.click('#gw-hback'); time.sleep(0.3)
     out['zurueck'] = pg.text_content('.gw-wtitle')
     pg.screenshot(path=os.path.join(OUT, 'w2_steel.png'))
     pg.fill('.gw-wsearch', '')

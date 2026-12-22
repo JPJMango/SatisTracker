@@ -82,12 +82,17 @@
       ['Alt+R', 'Rechner und To-dos ein- und ausblenden'], ['Alt+T', 'neue Aufgabe eintippen'],
       ['Alt+1 … Alt+9', 'Tab der Navigation öffnen (von oben nach unten gezählt)'],
       ['Strg+Tab / Strg+Umschalt+Tab', 'nächster und vorheriger Tab'],
+      ['Alt+← / Alt+→ / Seitentasten der Maus', 'Zurück und vorwärts: Tabs und Wiki-Seiten'],
+      ['Klick auf einen Warennamen', 'Wiki daneben öffnen, bei zwei offenen Seiten im nicht aktiven Platz'],
       ['Rechtsklick / Umschalt+F10 auf einem Tab', 'Geteilte Ansicht: Seite rechts daneben öffnen (Tab auch an den rechten Rand ziehen)'],
       ['Strg+Plus / Strg+Minus / Strg+0', 'Schrift und Oberfläche größer, kleiner, normal (auch Strg+Mausrad)'],
       ['Strg+Umschalt+O', 'Overlay ein- und ausblenden, auch im Spiel'], ['Strg+Umschalt+M', 'Overlay bedienen oder Klicks ans Spiel'],
       ['Enter im Rechner', 'rechnen und in den Verlauf schreiben'], ['Esc im Rechner', 'Eingabe leeren, nochmal: Seitenleiste zu'],
       ['F1', 'Einführung noch einmal zeigen'],
       ['Mausrad, Ziehen', 'Karte und Planer zoomen und verschieben'],
+      ['Mausrad gedrückt / rechte Taste / Leertaste', 'Karte: mit jedem Werkzeug verschieben'],
+      ['Strg+Ziehen', 'Karte: Rechteck auswählen (mit Umschalt dazu, mit Alt weg)'], ['Strg+Klick', 'Karte: Insel dazunehmen oder herausnehmen'],
+      ['Pfeiltasten / + / − / F', 'Karte: schieben, zoomen, Auswahl oder ganze Fabrik zeigen'],
       ['V / R / L / I', 'Karte: Bewegen, Rechteck, Lasso, Insel'], ['Umschalt / Alt beim Auswählen', 'zur Auswahl hinzufügen, davon abziehen'],
       ['Strg+Z / Entf', 'Karte: letzten Auswahlschritt zurück, Auswahl aufheben'], ['Esc auf der Karte', 'Details schließen, dann zurück zu Bewegen'], ['Bild↑ / Bild↓', 'Karte: eine Etage höher oder tiefer']
     ];

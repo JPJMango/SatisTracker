@@ -217,6 +217,9 @@
     lasso: 'Umriss ziehen · Umschalt + · Alt − · Esc',
     island: 'Insel anklicken · Umschalt + · Alt − · Esc'
   };
+  const STEUERUNG = 'Verschieben: links ziehen. Mit gedrücktem Mausrad, rechter Taste oder Leertaste geht es immer, auch mit Rechteck oder Lasso. '
+    + 'Zoomen: Mausrad, + und −. Auswählen: Strg + ziehen macht ein Rechteck, dazu Umschalt nimmt dazu, Alt zieht ab. '
+    + 'Strg + Klick nimmt eine Insel dazu oder heraus, Doppelklick wählt nur sie. Pfeiltasten schieben, F zeigt die Auswahl oder die ganze Fabrik, Esc bricht ab.';
   let UI = null;
   function attach(el, st) {
     data();
@@ -243,7 +246,9 @@
     const clr = btn('', null, clear, 'Aufheben (Entf)');
     clr.append(icon('x'), mk('span', 'tl', 'Auswahl'));
     seg3.append(clr);
-    bar.append(seg1, seg2, seg3);
+    const seg4 = mk('div', 'seg');
+    seg4.append(gwInfo(STEUERUNG, 'Steuerung'));
+    bar.append(seg1, seg2, seg3, seg4);
     const hintEl = mk('div', 'gw-mhint');
     hintEl.setAttribute('aria-live', 'polite');
     const card = mk('div', 'gw-mcard');
@@ -385,6 +390,15 @@
   const howOf = (ev) => (ev && ev.altKey ? 'sub' : ev && ev.shiftKey ? 'add' : A.how);
   function click(h, ev) {
     data();
+    // Strg+Klick: Insel dazunehmen oder wieder herausnehmen
+    if (ev && (ev.ctrlKey || ev.metaKey)) {
+      clearTimeout(isleTimer);
+      const id = islandFrom(h);
+      if (!id) { hint('Keine Insel hier.', true); return; }
+      const at = A.ops.findIndex((o) => o.t === 'island' && o.op !== 'sub' && isleNow(o) === id);
+      if (at < 0) commit(islandOp(id), A.ops.length ? 'add' : 'new'); else { A.ops.splice(at, 1); changed(); }
+      return;
+    }
     if (A.tool === 'island') {
       const id = islandFrom(h);
       if (id) commit(islandOp(id), howOf(ev)); else hint('Keine Insel hier.', true);
@@ -403,6 +417,7 @@
     closeCard();
   }
   function dbl(h, ev) {
+    if (ev && (ev.ctrlKey || ev.metaKey)) return true;
     data();
     clearTimeout(isleTimer);
     const id = islandFrom(h);
@@ -463,6 +478,7 @@
     inside: (x, y, m) => inside(x, y, m),
     active: () => A.tool !== 'pan',
     box: () => extent(A.ops),
+    isle: (id) => commit(islandOp(id), 'new'),
     // ältere Aufrufer: Rechteck setzen
     select: (box) => commit({t: 'rect', b: box}, 'new')
   };
@@ -660,7 +676,9 @@
   document.addEventListener('keydown', (ev) => {
     const sec = document.getElementById('karte');
     if (!sec || sec.hidden || !UI) return;
-    if (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    // Häkchen halten nach einem Klick den Fokus, sollen die Tasten der Karte aber nicht sperren
+    if (ev.target.closest && ev.target.closest('input:not([type=checkbox]), textarea, select, [contenteditable="true"]')) return;
+    if (ev.key === 'Escape' && UI.st.cancelDraw && UI.st.cancelDraw()) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'z') {
       if (A.ops.length) { ev.preventDefault(); undo(); }
       return;
@@ -676,5 +694,23 @@
     else if (k === 'r') setTool('rect');
     else if (k === 'l') setTool('lasso');
     else if (k === 'i') setTool('island');
+    else if (k === 'f') { if (A.ops.length) fitTo(extent(A.ops)); else UI.st.fit(null, null, false, true); }
+    else if (overMap()) {
+      const st = UI.st, sel = d3.select(st.canvas), go = PFEIL[ev.key], z = k === '+' || k === '=' ? 1.35 : k === '-' ? 1 / 1.35 : 0;
+      if (k === ' ') { if (st.canvas.matches(':hover') || !ev.target.closest('button, input, summary, a')) { ev.preventDefault(); space(true); } }
+      else if (go) { ev.preventDefault(); const n = (ev.shiftKey ? 240 : 90) / d3.zoomTransform(st.canvas).k; st.moved = true; st.zoom.translateBy(sel, go[0] * n, go[1] * n); }
+      else if (z) { ev.preventDefault(); st.moved = true; st.zoom.scaleBy(sel, z); }
+    }
   });
+  // Leertaste halten = Hand, solange der Zeiger über der Karte ist
+  const PFEIL = {ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
+  const overMap = () => UI.st.canvas.matches(':hover') || (document.activeElement === document.body && document.documentElement.scrollHeight <= innerHeight + 2) || UI.el.contains(document.activeElement);
+  function space(on) { UI.st.space = on; UI.el.classList.toggle('gw-hand', on); }
+  document.addEventListener('keyup', (ev) => {
+    if (!UI) return;
+    if (ev.key === ' ' && UI.st.space) { ev.preventDefault(); space(false); }
+    if (ev.key === 'Control' || ev.key === 'Meta') UI.el.classList.remove('gw-strg');
+  });
+  document.addEventListener('keydown', (ev) => { if (UI && (ev.key === 'Control' || ev.key === 'Meta')) UI.el.classList.add('gw-strg'); });
+  window.addEventListener('blur', () => { if (UI) { space(false); UI.el.classList.remove('gw-strg'); } });
 })();

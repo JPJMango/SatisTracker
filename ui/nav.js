@@ -190,6 +190,7 @@
     markLinks();
     setHash(cur);
     save();
+    note();
   }
 
   // Breite messen: Teilung an- oder abschalten (mit Spielraum)
@@ -205,6 +206,7 @@
     snapPos();
     wide = nw;
     apply();
+    noteSwap = true;   // nur das Fenster wurde breiter oder schmaler: kein neuer Schritt im Verlauf
     const after = visibleIds();
     // Beim Wechsel zwischen geteilt und ungeteilt zählen die Positionen anders (Hälfte statt Fenster)
     requestAnimationFrame(() => {
@@ -282,6 +284,73 @@
     }
     return finishSplitChange();
   }
+  // Neben der aktiven Seite zeigen: rechts, wenn nur eine offen ist, sonst im nicht aktiven Platz. Ist der Tab schon offen, bleibt er wo er ist.
+  // keep: angeklicktes Element, das nach dem Umbau sichtbar bleiben soll
+  function showBeside(tab, keep) {
+    if (!isTab(tab)) return false;
+    if (!wide || tab === cur || tab === other()) return show(tab);
+    if (!P.r) { P.l = cur; P.r = tab; P.act = 'l'; } else if (P.act === 'r') P.l = tab; else P.r = tab;
+    S.pos[tab] = 0;
+    finishSplitChange();
+    if (keep) requestAnimationFrame(() => requestAnimationFrame(() => { if (keep.isConnected) keep.scrollIntoView({block: 'nearest'}); }));
+    return true;
+  }
+
+  // ---------- Verlauf: Zurück und Vorwärts über Tabs, geteilte Ansicht und Wiki-Seiten ----------
+  const H = {list: [], at: -1};
+  let noteT = false, noteSwap = false;
+  const backBtn = document.getElementById('gw-hback'), fwdBtn = document.getElementById('gw-hfwd');
+  const wikiPage = () => (window.gwWiki && gwWiki.page ? gwWiki.page() : null);
+  const tabName = (id) => { const a = links.find((x) => x.dataset.nav === id), t = a && a.querySelector('.gw-navtxt'); return t ? t.textContent.trim() : id; };
+  const stepName = (e) => e.vis.map((id) => (id === 'wiki' && e.wiki && gwWiki.nameOf ? 'Wiki: ' + gwWiki.nameOf(e.wiki) : tabName(id))).join(' + ');
+  function paintHist() {
+    [[backBtn, -1, 'Zurück', 'Alt+←'], [fwdBtn, 1, 'Vorwärts', 'Alt+→']].forEach(([b, d, t, k]) => {
+      if (!b) return;
+      const e = H.list[H.at + d];
+      // aria-disabled statt disabled: der Knopf behält den Fokus, wenn der Verlauf zu Ende ist
+      b.setAttribute('aria-disabled', String(!e));
+      b.title = (e ? t + ': ' + stepName(e) : t) + ' (' + k + ')';
+    });
+  }
+  // Mehrere Änderungen auf einmal (geteilt öffnen und Wiki-Seite wählen) ergeben einen Schritt
+  function note() {
+    if (noteT) return;
+    noteT = true;
+    queueMicrotask(() => {
+      noteT = false;
+      const vis = visibleIds(), e = {l: P.l, r: P.r, act: P.act, vis, wiki: vis.includes('wiki') ? wikiPage() : null}, c = H.list[H.at];
+      const same = c && c.vis.join() === vis.join() && c.wiki === e.wiki;
+      if (same || (noteSwap && c)) H.list[H.at] = e;
+      else { H.list.splice(H.at + 1); H.list.push(e); if (H.list.length > 80) H.list.shift(); H.at = H.list.length - 1; }
+      noteSwap = false;
+      paintHist();
+    });
+  }
+  function travel(d) {
+    const e = H.list[H.at + d];
+    if (!e) return false;
+    H.at += d;
+    P.l = e.l; P.r = e.r; P.act = e.act;
+    noteSwap = true;
+    if (e.wiki && e.wiki !== wikiPage()) gwWiki.show(e.wiki);
+    finishSplitChange();
+    return true;
+  }
+  if (backBtn) backBtn.addEventListener('click', () => travel(-1));
+  if (fwdBtn) fwdBtn.addEventListener('click', () => travel(1));
+  document.addEventListener('keydown', (ev) => {
+    if (!ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+    if (ev.target.closest && ev.target.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]')) return;
+    ev.preventDefault();
+    travel(ev.key === 'ArrowLeft' ? -1 : 1);
+  });
+  // Seitentasten der Maus; ohne preventDefault verließe der Browser die Seite
+  ['mousedown', 'mouseup', 'auxclick'].forEach((t) => window.addEventListener(t, (ev) => {
+    if (ev.button !== 3 && ev.button !== 4) return;
+    ev.preventDefault();
+    if (t === 'mouseup') travel(ev.button === 3 ? -1 : 1);
+  }, true));
+
   function closeSplit() {
     if (!P.r) return false;
     P.r = null; P.act = 'l';
@@ -306,6 +375,10 @@
     current: () => cur,
     split: () => ({on: isSplit(), left: P.l, right: P.r, active: P.act, ratio: P.ratio}),
     openSide,
+    showBeside,
+    back: () => travel(-1),
+    forward: () => travel(1),
+    note,
     closeSplit,
     list: () => shownIds(),   // sichtbare Tabs in Leistenreihenfolge (Alt+Zahl, Tab-Wechsel)
     all: () => allIds(),      // auch ausgeblendete (Suche)

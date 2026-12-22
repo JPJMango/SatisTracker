@@ -31,6 +31,8 @@ Die Skripte erwarten die eingebauten Spieldaten (englische Namen): `ui/dev-data.
 | `mapbench.py [Name]` | Zeichenzeit der Karte je Ansicht (Standard, alle Ebenen, Höhe, Spieler, Dichte, alles zusammen), Median in ms. `GW_TEST_SCALE=8` stellt eine 8-mal so große Fabrik nach, `GW_TEST_MAXMS=20` beendet mit Fehler, wenn eine Ansicht länger braucht |
 | `kartecache.py` | Karte, Zwischenbild für Fundamente und Linien: nach Ziehen, Zoomen und sofort Weiterziehen, Ebene aus, Farbe nach Höhe, Etage und Themenwechsel gleich wie direkt gezeichnet (bis auf Rundung an Kantenpixeln); Verschieben einer großen Fabrik unter 16 ms je Bild; bei 100 % und 150 % Skalierung. `GW_TEST_SCALE` (Standard 4) vervielfacht die Fabrik |
 | `ebenen.py [light\|dark] [Breite]` | Karte, neue Ansichten: Farbe nach Höhe und Spieler (Legende, Tooltip), Dichte (Maschinen, Strom, zu langsam), Absturzstellen offen/geleert, Merken über Neuladen, Themenwechsel; Bilder `e*.png` |
+| `karte.py` | Karte: Ansichten „Nur Karte“, „Überblick“ und „Bisher“ (passen ins Fenster, gemerkt, geteilte Ansicht), Verschieben mit Mausrad-Klick, rechter Taste und Leertaste in jedem Werkzeug, Strg+Ziehen und Strg+Klick, Tasten; die übrigen Kartentests laufen in „Bisher“ |
+| `verlauf.py` | Zurück und Vorwärts über Tabs und Wiki-Seiten (Knöpfe, Alt+Pfeile, Seitentasten der Maus); Klick auf einen Warennamen öffnet das Wiki daneben |
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
 | `altsuche.py` | Alternativrezepte: Textsuche (Treffer, Mehrwort, Trefferzahl, Esc, Tab-Wechsel) |
 | `plaene.py` | Planer: Pläne speichern, umbenennen, kopieren, löschen, öffnen; Plan-Code, Link, Export/Import, Text, kaputte Eingaben, gesperrte Rezepte |
