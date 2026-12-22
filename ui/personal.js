@@ -34,7 +34,7 @@
   // ---------- Zustand ----------
   const defaults = () => ({
     v: 1,
-    look: {theme: 'system', accent: '', scale: 100, density: 'normal', motion: 'system'},
+    look: {theme: 'system', accent: '', scale: 100, density: 'normal', motion: 'system', intro: true},
     nav: {order: allTabs.slice(), hidden: [], start: 'last'},
     home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))},
     plan: {view: 'kompakt'}
@@ -61,6 +61,7 @@
     d.look.scale = Number.isFinite(s) ? Math.min(130, Math.max(90, Math.round(s / 5) * 5)) : 100;
     d.look.density = DENS[lk.density] ? lk.density : 'normal';
     d.look.motion = ['calm', 'voll'].includes(lk.motion) ? lk.motion : 'system';
+    d.look.intro = lk.intro !== false;
     const seen = new Set();
     const ord = (Array.isArray(nv.order) ? nv.order : []).filter((id) => allTabs.includes(id) && !seen.has(id) && seen.add(id));
     d.nav.order = ord.concat(allTabs.filter((id) => !seen.has(id)));
@@ -91,7 +92,7 @@
   function applyLook() {
     const L = P.look, gw = document.querySelector('.gw');
     // „System“ lässt ein vorgegebenes Thema (claude.ai setzt data-theme) stehen und nimmt nur das eigene zurück
-    if (L.theme === 'light' || L.theme === 'dark') { if (!ownTheme) { hostTheme = root.dataset.theme; ownTheme = true; } root.dataset.theme = L.theme; }
+    if (L.theme === 'light' || L.theme === 'dark') { if (!ownTheme) { hostTheme = 'gwHostTheme' in window ? window.gwHostTheme : root.dataset.theme; ownTheme = true; } root.dataset.theme = L.theme; }
     else if (ownTheme) { ownTheme = false; if (hostTheme) root.dataset.theme = hostTheme; else delete root.dataset.theme; }
     if (gw) {
       if (L.accent) { gw.style.setProperty('--gw-accent', L.accent); gw.style.setProperty('--gw-on-accent', onAccent(L.accent)); }
@@ -335,7 +336,14 @@
     mo.value = P.look.motion;
     mo.addEventListener('change', () => { P.look.motion = mo.value; save(); applyLook(); });
     const r1 = row(), r2 = row(), r3 = row();
-    r1.append(lab('Design', th), lab('Dichte', de), lab('Bewegung', mo));
+    const it = mk('input');
+    it.type = 'checkbox';
+    it.id = 'gw-pe-intro';
+    it.checked = P.look.intro;
+    it.addEventListener('change', () => { P.look.intro = it.checked; save(); });
+    const itl = mk('label', 'gw-check');
+    itl.append(it, document.createTextNode('Startanimation'));
+    r1.append(lab('Design', th), lab('Dichte', de), lab('Bewegung', mo), itl);
     r2.append(mk('span', null, 'Akzent'), sw, custom, hint);
     r3.append(lab('Schriftgröße', sc), scv);
     box.append(r1, r2, r3, gwNote('Strg+Plus/Minus zoomt weiter die ganze Seite.', 'Die Schriftgröße ändert Texte und Abstände, die Karte bleibt scharf. Der Zoom mit Strg+Plus/Minus (nur Desktop-App) vergrößert alles zusammen.', 'Zoom und Schrift'));

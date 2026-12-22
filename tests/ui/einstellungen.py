@@ -62,7 +62,7 @@ with sync_playwright() as p:
     check('Standard: alle offen außer Tasten', ev(OPEN) == ALL, ev(OPEN))
     check('Browser-Version: Dedicated Server ausgeblendet', not pg.is_visible('#server-einst'))
     x = ev("document.getElementById('gw-pe-home').getBoundingClientRect().left")
-    pg.click('#gw-pe-look > summary'); time.sleep(0.2)
+    pg.click('#gw-pe-look > summary'); time.sleep(0.4)
     check('zugeklappt mit Kurzstand', ev("!document.getElementById('gw-pe-look').open && document.querySelector('#gw-pe-look .gw-set-sum').textContent") == 'System · Normal · 100 %')
     check('andere Themen bleiben in ihrer Spalte', ev("document.getElementById('gw-pe-home').getBoundingClientRect().left") == x)
     pg.click('#spieldaten-einst > summary'); time.sleep(0.2)

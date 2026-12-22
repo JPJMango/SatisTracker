@@ -1057,3 +1057,26 @@ th[aria-sort=descending] .gw-alt-sort::after{border-top:5px solid currentColor;b
 .gw-wlink{display:inline-flex;align-items:baseline;max-width:100%}.gw-wlink .gw-wic{width:15px;height:15px;margin-right:4px;align-self:center}
 .gw-wic.gross{width:38px;height:38px;padding:6px;box-sizing:border-box;border:1px solid hsl(var(--pv-h,200) 35% 50% / .5);border-radius:8px;background:hsl(var(--pv-h,200) 55% 55% / .14)}
 .gw-ico~.gw-wic{display:none}
+/* Startbild (start.js). Nur transform und opacity, damit es auch während des Einlesens flüssig läuft */
+.gw-startbild{display:none}
+.gw-startet .gw-startbild{display:block;position:fixed;inset:0;z-index:1000;animation:gw-sb-aus .3s 9s forwards}
+.gw-sb-bg{position:absolute;inset:0;background:var(--color-page)}
+.gw-sb-mitte{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding-bottom:4vh}
+.gw-sb-logo{width:104px;height:104px;will-change:transform}
+.gw-sb-kachel{position:relative;width:100%;height:100%;border-radius:22%;background:#e78f33;animation:gw-sb-kachel .5s cubic-bezier(.2,.9,.25,1.12) both}
+.gw-sb-band{position:absolute;left:18.5%;height:7.4%;border-radius:99px;overflow:hidden}
+.gw-sb-band:nth-child(1){top:30.2%;width:34.5%}.gw-sb-band:nth-child(2){top:47.2%;width:47.5%}.gw-sb-band:nth-child(3){top:63.6%;width:57%}
+.gw-sb-band i{display:block;height:100%;border-radius:99px;background:#fff;transform:translateX(-102%);animation:gw-sb-band .42s cubic-bezier(.3,.7,.2,1) .2s forwards}
+.gw-sb-band:nth-child(2) i{animation-delay:.3s}.gw-sb-band:nth-child(3) i{animation-delay:.42s;animation-duration:.5s}
+/* Punkt fährt mit dem dritten Band nach rechts: 55 % der Kachel = 338 % seiner eigenen Breite */
+.gw-sb-punkt{position:absolute;left:65.8%;top:57.5%;width:16.4%;height:16.4%;border-radius:50%;background:#2a2927;animation:gw-sb-punkt .5s cubic-bezier(.3,.7,.2,1) .42s both}
+.gw-sb-text{position:relative;text-align:center;color:var(--color-fg)}
+.gw-sb-name{display:block;font:600 22px/1.3 var(--font-ui-sans,inherit);letter-spacing:-.01em;animation:gw-sb-hoch .42s cubic-bezier(.2,.8,.2,1) .56s both}
+.gw-sb-lade{position:absolute;left:50%;top:100%;margin-top:6px;white-space:nowrap;font-size:13px;color:var(--color-fg-muted);transform:translateX(-50%);animation:gw-sb-ein .3s 1.7s both}
+.gw-startet .gw-brand img{opacity:0}.gw-startet-weg .gw-startbild{pointer-events:none}
+@keyframes gw-sb-kachel{from{opacity:0;transform:scale(.7)}}
+@keyframes gw-sb-band{to{transform:none}}
+@keyframes gw-sb-punkt{from{opacity:0;transform:translateX(-338%) scale(.4)}25%{opacity:1}}
+@keyframes gw-sb-hoch{from{opacity:0;transform:translateY(10px)}}
+@keyframes gw-sb-ein{from{opacity:0}}
+@keyframes gw-sb-aus{to{opacity:0;visibility:hidden}}
