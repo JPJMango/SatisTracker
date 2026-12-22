@@ -1,4 +1,6 @@
-// Bewegung, die zeigt, was sich geändert hat. Nur als Antwort auf eine Aktion oder neue Daten, nie dauernd und nie beim ersten Zeigen:
+// Bewegung, die zeigt, was sich geändert hat oder was gerade fließt:
+// - Kette im Planer: Schritte gleiten an ihren neuen Platz, Waren laufen auf den Bändern der gewählten Ware (alle, solange die Maus darüber ist,
+//   mit Bewegung „viel“ immer). Karten und Balken gleiten mit (rects/flip, bar)
 // - Aufklappen und Zuklappen gleitet (alle details, die jemand anklickt)
 // - Zahlen in Kennzahlen zählen nach einem neuen Spielstand oder einer Änderung im Planer vom alten zum neuen Wert und leuchten kurz auf
 // - Balken wachsen nach einem neuen Spielstand vom alten zum neuen Wert (gwBars ruft gwMotion.bars)
@@ -104,5 +106,19 @@
     return from;
   }
 
-  window.gwMotion = {calm, count, after, barsFrom, EASE};
+  // ---------- Gleiten: Elemente mit data-key vom alten an den neuen Platz ----------
+  const rects = (box, sel) => { const m = new Map(); box.querySelectorAll(sel).forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) m.set(e.dataset.key, r); }); return m; };
+  function flip(box, sel, old) {
+    if (calm() || !old || !old.size) return;
+    box.querySelectorAll(sel).forEach((e) => {
+      const a = old.get(e.dataset.key), b = e.getBoundingClientRect();
+      if (!b.width) return;
+      if (!a) e.animate([{opacity: 0, transform: 'scale(.96)'}, {opacity: 1, transform: 'none'}], {duration: 240, easing: EASE});
+      else if (Math.abs(a.left - b.left) > 1 || Math.abs(a.top - b.top) > 1) e.animate([{transform: `translate(${a.left - b.left}px,${a.top - b.top}px)`}, {transform: 'none'}], {duration: 340, easing: EASE});
+    });
+  }
+  // Balken in Prozent vom alten zum neuen Wert
+  const bar = (el, from, to) => { if (!calm() && from != null && Math.abs(from - to) > 0.5) el.animate([{width: from + '%'}, {width: to + '%'}], {duration: 420, easing: EASE}); };
+
+  window.gwMotion = {calm, count, after, barsFrom, EASE, rects, flip, bar};
 })();

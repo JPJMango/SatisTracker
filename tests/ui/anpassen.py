@@ -157,7 +157,7 @@ with sync_playwright() as p:
     # kaputter Speicher: Standard, kein Fehler
     pg.evaluate("localStorage.setItem('gw-personal-v1', '{\"look\":{\"theme\":\"x\",\"accent\":\"rot\",\"scale\":9000},\"nav\":{\"order\":[\"gibtsnicht\"],\"start\":\"nix\"},\"home\":{\"cards\":[{\"id\":\"pin:\"}]}}')")
     pg.reload(); pg.wait_for_function("() => window.gwNav", timeout=20000); time.sleep(0.5)
-    check('kaputter Speicher -> Standard', ev("JSON.stringify(gwPersonal.get().look)") == '{"theme":"system","accent":"","scale":130,"density":"normal","motion":"system"}' and ev("gwNav.list().length") == 19, ev("JSON.stringify(gwPersonal.get().look)"))
+    check('kaputter Speicher -> Standard', ev("JSON.stringify(gwPersonal.get().look)") == '{"theme":"system","accent":"","scale":130,"density":"normal","motion":"system"}' and ev("gwNav.list().length") == 20, ev("JSON.stringify(gwPersonal.get().look)"))
     check('keine JS-Fehler', not errs, errs)
     b.close()
 print('FEHLER:', fails if fails else 'keine')

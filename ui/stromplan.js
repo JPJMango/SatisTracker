@@ -6,8 +6,8 @@
   // Steht nicht in den Spieldaten: Atommüll je Brennstab, Geysire (Mittelwert, die Leistung schwankt), Alien Power Augmenter
   const WASTE = {Desc_NuclearFuelRod_C: ['Uranium Waste', 50], Desc_PlutoniumFuelRod_C: ['Plutonium Waste', 10]};
   const GEYSER = [100, 200, 400], APA = {mw: 500, plain: 0.1, fed: 0.3, matrix: 5, sloops: 10};
-  // Strom der Förderung je Einheit/min, geschätzt: Wasserpumpe 20 MW für 120 m³, Ölpumpe 40 MW für 120 m³, Miner Mk.2 15 MW für 120 (normaler Knoten)
-  const EXTRACT = {Desc_Water_C: 20 / 120, Desc_LiquidOil_C: 40 / 120, Desc_NitrogenGas_C: 0};
+  // Strom der Förderung: eure Miner auf euren freien Knoten (foerderung.js)
+  const digMW = (id, rate) => (window.gwFoerder ? window.gwFoerder.need(id, rate, dash.params ? dash.params() : {}).mw : 0);
   const parse = (v) => (typeof v === 'string' ? JSON.parse(v) : v || []);
 
   // ---------- Rechenweg ----------
@@ -49,13 +49,13 @@
     }
     return {rows, pick: Array.from(pk, (x) => x.join('='))};
   };
-  const extractMW = (rows, all) => rows.filter((r) => r.kind === 'raw' && r.raw && (all || !r.supplied)).reduce((a, r) => a + r.rate * (EXTRACT[r.itemId] != null ? EXTRACT[r.itemId] : 15 / 120), 0);
+  const extractMW = (rows, all) => rows.filter((r) => r.kind === 'raw' && r.raw && (all || !r.supplied)).reduce((a, r) => a + digMW(r.itemId, r.rate), 0);
   const EMPTY = [{kind: 'total', machines: 0, mw: 0, rate: 0, mix: ''}];
   // Ergebnis für eine Menge Brennstoff: Generatoren, Eigenbedarf, Wasser, Abfall
   const result = (C, F, rate, rows, pick, o, info) => {
     const gross = rate * F.per, one = F.mw * o.clock, n = Math.max(rate > 0 ? 1 : 0, Math.ceil(gross / one - 1e-6)), t = rows.find((r) => r.kind === 'total');
     const water = gross * F.water * 60 / 1000, made = rate - (info.direct || 0), raws = rows.filter((r) => r.kind === 'raw');
-    const extract = extractMW(rows, info.all) + (info.direct && F.raw && info.all ? info.direct * (EXTRACT[F.id] != null ? EXTRACT[F.id] : 15 / 120) : 0) + water * EXTRACT[WATER];
+    const extract = extractMW(rows, info.all) + digMW(WATER, water);
     return Object.assign({F, rate, made, rows, pick, gross, n, clock: o.clock, shards: n > 0 ? window.gwClock.shardsFor(o.clock) * n : 0, last: gross / one - (n - 1), water, factory: t.mw, machines: t.machines, mix: t.mix,
       extract, net: gross - t.mw - extract, raws, byps: rows.filter((r) => r.kind === 'byp'), waste: WASTE[F.id] ? {name: WASTE[F.id][0], rate: rate * WASTE[F.id][1]} : null,
       locked: rows.filter((r) => r.kind === 'step' && r.locked).map((r) => r.recipe), hand: raws.filter((r) => r.hand), extra: rows.filter(isExtra)}, info);
@@ -140,7 +140,7 @@
   if (!window.gwPU) return;
 
   // ---------- Oberfläche ----------
-  const {fmt, mk, mwTxt, unitOf, byItem, surplusList, openPlan, gotoPlanner} = window.gwPU;
+  const {fmt, mk, mwTxt, unitOf, byItem, surplusList, openPlan, gotoPlanner, freeOf} = window.gwPU;
   const KEY = 'gw-strom-v1', D0 = {mode: 'in', inputs: [], target: 10000, clock: 100, geo: [0, 0, 0], apa: 0, apaFed: 0, locked: false, cat: '', sel: ''};
   let S = JSON.parse(JSON.stringify(D0));
   const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
@@ -274,7 +274,7 @@
         const it = C.IT.get(id) || {name: id}, c = mk('span', 'gw-pk-io'), have = byItem('balance').get(id), x = button('gw-x', '×', () => setIn(id, null));
         x.setAttribute('aria-label', it.name + ' entfernen');
         c.append(glyph(id, it.name, 'sm'), number('gw-st-n-' + id, v, it.name + ' pro Minute', 0, 1e6, (n) => setIn(id, n), 'any'), mk('span', null, (it.liquid ? 'm³ ' : '') + it.name));
-        if (have && !have.raw && v > Math.max(0, have.net) + 0.1) c.append(mk('span', 'gw-pk-note warn', have.net >= 0.1 ? 'ihr habt nur ' + fmt(have.net) + ' übrig' : 'ihr habt nichts übrig'));
+        if (have && !have.raw && v > Math.max(0, freeOf(id)) + 0.1) c.append(mk('span', 'gw-pk-note warn', freeOf(id) >= 0.1 ? 'nur ' + fmt(freeOf(id)) + ' frei' : have.net >= 0.1 ? 'schon für Projekte verplant' : 'ihr habt nichts übrig'));
         c.append(x); r.append(c);
       });
       if (!S.inputs.length) r.append(mk('span', 'lbl', 'Was habt ihr pro Minute?'));
@@ -310,6 +310,7 @@
     E.forEach((e) => {
       const r = e.parts[0], isMix = e.id === 'mix', b = button('gw-st-way', '', () => set({sel: e.id}), 'gw-st-w-' + e.id), t = mk('span', 'gw-st-t'), v = S.mode === 'in' ? e.T.net : score(r);
       b.setAttribute('aria-pressed', String(e === cur));
+      b.dataset.key = e.id;
       t.append(mk('b', null, isMix ? 'Alles zusammen' : r.F.name));
       if (!isMix && r.locked.length) t.append(mk('span', 'gw-tag', 'gesperrt'));
       if (!isMix && r.hand.length) t.append(mk('span', 'gw-tag', 'von Hand sammeln'));
@@ -345,7 +346,7 @@
     }, 'gw-st-open'));
     A.append(acts); box.append(A);
     box.append(sec('Rechnung', line('Generatoren', '+' + gw(T.gross)), T.geo ? line('Geysire (Mittel)', '+' + gw(T.geo)) : null, T.apa ? line('Augmenter', '+' + gw(T.apa)) : null, T.boost ? line('Verstärkung des Netzes', '+' + gw(T.boost)) : null,
-      P.some((r) => r.factory) ? line('Brennstoff herstellen', '−' + gw(P.reduce((a, r) => a + r.factory, 0))) : null, P.some((r) => r.extract > 0.05) ? line('Pumpen und Miner (geschätzt, ohne Gasbrunnen)', '−' + gw(P.reduce((a, r) => a + r.extract, 0))) : null,
+      P.some((r) => r.factory) ? line('Brennstoff herstellen', '−' + gw(P.reduce((a, r) => a + r.factory, 0))) : null, P.some((r) => r.extract > 0.05) ? line('Miner, Pumpen und Brunnen', '−' + gw(P.reduce((a, r) => a + r.extract, 0))) : null,
       T.matrix ? line('Alien Power Matrix herstellen', '−' + gw(T.matrix)) : null, line('Nutzbar', gw(T.net), 'sum')));
     const gen = P.filter((r) => r.n), cost = new Map();
     gen.forEach((r) => (r.F.gen.cost || []).forEach(([id, a]) => cost.set(id, (cost.get(id) || 0) + a * r.n)));
@@ -369,16 +370,24 @@
   };
 
   // ---------- Zeichnen ----------
-  let root = null;
+  let root = null, bigWas = null, barWas = new Map();
   const paint = () => {
     if (!root || !root.isConnected || !C) return;
     const o = opt(), X = extras(C, o), E = entries(X);
     // Ohne eigene Wahl steht rechts immer der beste Weg, auch während noch gerechnet wird
     const cur = E.find((e) => e.id === S.sel) || E[0];
-    const act = document.activeElement, fid = act && root.contains(act) ? act.id : '', old = root.querySelector('.gw-st-list'), y = old ? old.scrollTop : 0;
+    const M = window.gwMotion, rects = M ? M.rects(root, '.gw-st-way') : null, act = document.activeElement, fid = act && root.contains(act) ? act.id : '', old = root.querySelector('.gw-st-list'), y = old ? old.scrollTop : 0;
     const body = root.querySelector('.gw-st-body');
     body.replaceChildren(listBox(E, cur), details(cur, X));
     body.firstChild.scrollTop = y;
+    if (M) {   // Wege gleiten an ihren Platz, Balken wachsen, die große Zahl zählt mit
+      M.flip(root, '.gw-st-way', rects);
+      const now = new Map();
+      root.querySelectorAll('.gw-st-way').forEach((e) => { const i = e.querySelector('.gw-pv-meter i'), v = parseFloat(i.style.width); now.set(e.dataset.key, v); M.bar(i, barWas.has(e.dataset.key) ? barWas.get(e.dataset.key) : barWas.size ? 1 : null, v); });
+      if (now.size) barWas = now;
+      const b = root.querySelector('.gw-st-big b'), t = b ? b.textContent : null;
+      if (t != null) { if (bigWas != null && bigWas !== t) M.count(b, bigWas, t); bigWas = t; }
+    }
     const f = fid && document.getElementById(fid); if (f && document.activeElement !== f) f.focus({preventScroll: true});
   };
   dash.draw('stromplan', (el) => {

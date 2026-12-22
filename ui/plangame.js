@@ -1,7 +1,7 @@
 // Produktionsplaner: Abgleich mit dem Spielstand und Defizite der Fabrik. Hilfen aus planui.js (window.gwPU).
 (function () {
   if (!window.dash || !window.gwPU) return;
-  const {planRows, fmt, pct, mk, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, planFor} = window.gwPU;
+  const {planRows, fmt, pct, mk, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, planFor, freeOf} = window.gwPU;
   let defAll = false;
 
   const gameRows = () => {
@@ -70,11 +70,12 @@
       const u = x.b ? (x.b.unit === 'm³/min' ? ' m³' : '') : '';
       const act = mk('span');
       if (ins.has(x.id) && x.role !== 'Endprodukt') act.append(mk('span', 'lbl', 'als Eingang eingetragen'));
+      else if (x.b && x.b.net >= 1 && freeOf(x.id) < 1 && x.role !== 'Endprodukt') act.append(mk('span', 'lbl', 'für andere Projekte verplant'));
       else if (x.b && x.b.net >= 1 && x.role !== 'Endprodukt') {
         const bt = mk('button', 'gw-btn gw-btn-s', 'als Eingang');
         bt.type = 'button';
         bt.setAttribute('aria-label', 'Überschuss ' + x.name + ' als Eingang nutzen');
-        bt.addEventListener('click', () => addInputs([[x.id, Math.floor(x.b.net * 10) / 10]]));
+        bt.addEventListener('click', () => addInputs([[x.id, Math.floor(freeOf(x.id) * 10) / 10]]));
         act.append(bt);
       } else if (x.b && x.b.net <= -0.5 && x.role === 'Endprodukt') {
         const cover = x.rate / -x.b.net;

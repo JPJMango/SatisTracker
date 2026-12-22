@@ -79,12 +79,16 @@
   const linkFor = (code) => location.href.replace(/#.*$/, '') + '#plan=' + code;
 
   // ---------- Ablage ----------
-  let plans = [];
+  // Status als Projekt: nur „geplant“ zählt im Gesamtbedarf. „gebaut“ steckt schon in der Warenbilanz des Spielstands.
+  const STATUS = ['idee', 'geplant', 'gebaut'], OKEY = 'gw-projekt-offen-v1';
+  let plans = [], openId = null;
+  try { openId = localStorage.getItem(OKEY) || null; } catch (e) { /* egal */ }
+  const setOpen = (id) => { openId = id || null; try { if (openId) localStorage.setItem(OKEY, openId); else localStorage.removeItem(OKEY); } catch (e) { /* egal */ } };
   const load = () => {
     try {
       const a = JSON.parse(localStorage.getItem(KEY) || '[]');
       plans = (Array.isArray(a) ? a : []).filter((x) => x && typeof x.id === 'string').slice(0, MAX_PLANS)
-        .map((x) => ({id: String(x.id).slice(0, 40), name: cleanName(x.name), t: Number(x.t) || 0, params: clean(x.params)}));
+        .map((x) => ({id: String(x.id).slice(0, 40), name: cleanName(x.name), t: Number(x.t) || 0, st: STATUS.includes(x.st) ? x.st : 'idee', params: clean(x.params)}));
     } catch (e) { plans = []; }
   };
   let failed = false;
@@ -99,9 +103,9 @@
     for (let i = 2; i < 1000; i++) { const c = cleanName(n.slice(0, MAX_NAME - 6) + ' (' + i + ')'); if (!names.has(c)) return c; }
     return n;
   };
-  const addPlan = (name, params) => {
+  const addPlan = (name, params, st) => {
     if (plans.length >= MAX_PLANS) throw new Error('Zu viele Pläne (höchstens ' + MAX_PLANS + ').');
-    const p = {id: newId(), name: uniqueName(cleanName(name)), t: Date.now(), params: clean(params)};
+    const p = {id: newId(), name: uniqueName(cleanName(name)), t: Date.now(), st: STATUS.includes(st) ? st : 'idee', params: clean(params)};
     plans.unshift(p);
     return p;
   };
@@ -225,7 +229,8 @@
   };
   const saveCurrent = () => {
     try {
-      const p = addPlan(nameIn.value || defName(), current());
+      const p = addPlan(nameIn.value || defName(), current(), 'geplant');
+      setOpen(p.id);
       if (!store()) say('Speichern ging nicht (Speicher voll oder gesperrt).', true);
       else say('„' + p.name + '“ gespeichert.');
       nameIn.value = '';
@@ -241,9 +246,11 @@
   const codeNow = () => encode(nameIn.value || defName(), current());
 
   // Plan öffnen: Standardwerte + Plan, der bisherige Plan bleibt über „zurück“ erreichbar
-  const open = (params, name) => {
+  const open = (params, name, id) => {
     const full = Object.assign({}, DEFAULTS, clean(params));
     window.gwPU.openPlan(full);
+    setOpen(id);
+    changed();
     window.gwPU.gotoPlanner();
     const miss = lockedRecipes(full);
     say('„' + name + '“ geöffnet.' + (miss.length ? ' Achtung: ' + miss.length + (miss.length === 1 ? ' Rezept ist' : ' Rezepte sind') + ' bei euch noch gesperrt.' : ''));
@@ -315,7 +322,10 @@
     head.replaceChildren(inp, btn('OK', done, 'gw-btn-s gw-pm-ok'));
     inp.focus(); inp.select();
   };
+  const changed = () => { ver++; dash.setParams({}); dash.draw('projekte'); };
+  let ver = 0;
   const render = () => {
+    changed();
     sumTxt.textContent = plans.length ? plans.length + (plans.length === 1 ? ' Plan' : ' Pläne') : 'noch keine';
     if (!plans.length) { listBox.replaceChildren(mk('p', 'note', 'Noch keine gespeicherten Pläne.')); return; }
     const ul = mk('ul', 'gw-pm-ul');
@@ -326,14 +336,14 @@
       cb.addEventListener('change', () => { if (cb.checked) selected.add(p.id); else selected.delete(p.id); });
       const nm = mk('b', 'gw-pm-title', p.name);
       head.append(cb, nm);
-      const inf = mk('div', 'gw-pm-info', info(p.params) || '—');
+      const inf = mk('div', 'gw-pm-info', ({geplant: 'Projekt, geplant · ', gebaut: 'Projekt, gebaut · '}[p.st] || '') + (info(p.params) || '—'));
       const acts = mk('div', 'gw-pm-acts');
       const del = btn('Löschen', () => {
         if (del.dataset.sure) { plans = plans.filter((x) => x.id !== p.id); selected.delete(p.id); store(); render(); say('Gelöscht.'); return; }
         del.dataset.sure = '1'; del.textContent = 'Wirklich löschen?';
         setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = 'Löschen'; } }, 4000);
       }, 'gw-btn-s gw-pm-del');
-      acts.append(btn('Öffnen', () => open(p.params, p.name), 'gw-btn-s gw-pm-open'),
+      acts.append(btn('Öffnen', () => open(p.params, p.name, p.id), 'gw-btn-s gw-pm-open'),
         btn('Umbenennen', () => renameRow(p, li), 'gw-btn-s gw-pm-ren'),
         btn('Kopieren', () => {
           try { const c = addPlan(p.name + ' (Kopie)', p.params); store(); render(); say('Kopie „' + c.name + '“ angelegt.'); } catch (e) { say(e.message, true); }
@@ -389,6 +399,20 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
   window.addEventListener('hashchange', () => { if (fromHash(location.hash)) applyHash(location.hash); });
+
+  // Schnittstelle für den Tab „Projekte“ und die Leiste im Planer
+  const byId = (id) => plans.find((p) => p.id === id);
+  window.gwProjekte = {
+    list: () => plans.slice(), ver: () => ver, openId: () => (byId(openId) ? openId : null), rowsFor, current, defName, setOpen: (id) => { if (openId !== (id || null)) { setOpen(id); ver++; } },
+    dirty: () => { const p = byId(openId); return !!p && !same(p.params, current()); },
+    saveNew: (name) => { const p = addPlan(name || defName(), current(), 'geplant'); setOpen(p.id); const ok = store(); render(); return ok ? p : null; },
+    saveOpen: () => { const p = byId(openId); if (!p) return null; p.params = current(); p.t = Date.now(); const ok = store(); render(); return ok ? p : null; },
+    open: (id) => { const p = byId(id); if (p) open(p.params, p.name, id); },
+    setStatus: (id, st) => { const p = byId(id); if (p && STATUS.includes(st)) { p.st = st; store(); render(); } },
+    rename: (id, n) => { const p = byId(id); if (p) { p.name = cleanName(n, p.name); store(); render(); } },
+    remove: (id) => { plans = plans.filter((p) => p.id !== id); selected.delete(id); if (openId === id) setOpen(null); store(); render(); },
+    copy: (id) => { const p = byId(id); if (p) { addPlan(p.name + ' (Kopie)', p.params, 'idee'); store(); render(); } }
+  };
 
   window.gwPlans = {encode, decode, clean, list: () => plans.slice(), textFor};
 })();
