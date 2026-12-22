@@ -8,6 +8,14 @@
   try { L = (JSON.parse(localStorage.getItem('gw-personal-v1') || '{}') || {}).look || {}; } catch (e) { /* Standard */ }
   window.gwHostTheme = root.dataset.theme;   // personal.js: vorgegebenes Thema, bevor das eigene gesetzt wird
   if (L.theme === 'light' || L.theme === 'dark') root.dataset.theme = L.theme;
+  // zuletzt gerechneter Stil (stil.js), damit Farben und Schrift nicht erst nachrutschen
+  try {
+    const c = JSON.parse(localStorage.getItem('gw-look-css-v1') || 'null'), t = root.dataset.theme;
+    if (c && c.d === (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))) {
+      Object.keys(c.set).forEach((k) => { if (/^--/.test(k)) root.style.setProperty(k, c.set[k]); });
+      c.cls.forEach((k) => { if (/^gw-/.test(k)) root.classList.add(k); });
+    }
+  } catch (e) { /* Standard */ }
   let seen = false;
   try { seen = sessionStorage.getItem(FLAG) === '1'; sessionStorage.setItem(FLAG, '1'); } catch (e) { /* ohne Speicher: zeigen */ }
   const calm = L.motion === 'calm' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);

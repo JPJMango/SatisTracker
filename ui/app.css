@@ -1080,3 +1080,31 @@ th[aria-sort=descending] .gw-alt-sort::after{border-top:5px solid currentColor;b
 @keyframes gw-sb-hoch{from{opacity:0;transform:translateY(10px)}}
 @keyframes gw-sb-ein{from{opacity:0}}
 @keyframes gw-sb-aus{to{opacity:0;visibility:hidden}}
+/* Aussehen: Stufen aus stil.js */
+.gw-z-eng .gw .gw-btn,.gw-z-eng .gw-side .gw-btn{padding-top:2px;padding-bottom:2px}.gw-z-eng .gw-nav a{padding-top:4px;padding-bottom:4px}.gw-z-eng .gw td,.gw-z-eng .gw th{padding-top:2px;padding-bottom:2px}.gw-z-eng .gw .gw-wli{padding-top:2px;padding-bottom:2px}
+.gw-z-hoch .gw .gw-btn,.gw-z-hoch .gw-side .gw-btn{padding-top:7px;padding-bottom:7px}.gw-z-hoch .gw-nav a{padding-top:10px;padding-bottom:10px}.gw-z-hoch .gw td,.gw-z-hoch .gw th{padding-top:10px;padding-bottom:10px}.gw-z-hoch .gw .gw-wli{padding-top:8px;padding-bottom:8px}
+.gw-eckig .gw .pill,.gw-eckig .gw .gw-chip,.gw-eckig .gw .gw-navbadge:not(.gw-dot){border-radius:2px}
+.gw-k-schatten .gw .card{border-color:transparent;box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.08)}
+.gw-k-flach .gw .card{border-color:transparent}.gw-k-flach .gw .card.gw-sec{background:transparent;padding-left:0;padding-right:0}
+.gw-breite .gw-shell{max-width:var(--gw-breite);margin-inline:auto}
+@container (min-width:761px){.gw-navr .gw-shell{grid-template-columns:minmax(0,1fr) 200px}.gw-navr .gw-shell.gw-navmini{grid-template-columns:minmax(0,1fr) 52px}.gw-navr .gw-shell>.gw-nav{order:2}}
+/* Einstellungen → Aussehen */
+#gw-pe-look .gw-pe-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:var(--cds-gap-md) var(--cds-gap-xl);align-items:start}.gw-pe-teil{min-width:0;display:flex;flex-direction:column;gap:9px;padding-top:10px;border-top:1px solid var(--color-border-line)}.gw-pe-teil:first-child{grid-column:1/-1;border-top:0;padding-top:0}
+.gw .gw-pe-teil h4{margin:0;font:600 var(--cds-font-size-body)/1.3 var(--font-ui-sans)}
+.gw-pe-feld{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;align-items:center}.gw-pe-feld[hidden]{display:none}.gw-pe-lbl{color:var(--color-fg-muted)}
+@container (max-width:460px){.gw-pe-feld{grid-template-columns:minmax(0,1fr)}}
+.gw-pe-seg{display:flex;flex-wrap:wrap;gap:4px}
+.gw-pe-seg button,.gw-pe-ton{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);font-family:inherit;font-size:var(--cds-font-size-caption);cursor:pointer}
+.gw-pe-seg button:hover:not(:disabled),.gw-pe-ton:hover{border-color:var(--color-fg-muted)}
+.gw-pe-seg button[aria-pressed=true],.gw-pe-ton[aria-pressed=true]{border-color:var(--gw-accent);box-shadow:inset 0 0 0 1px var(--gw-accent);font-weight:600}
+.gw-pe-seg button:disabled{opacity:.4;cursor:default}
+.gw-pe-seg button:focus-visible,.gw-pe-ton:focus-visible,.gw-pe-stilb:focus-visible,.gw-pe-stilx:focus-visible{outline:2px solid var(--gw-accent);outline-offset:2px}
+.gw-pe-ton i{width:14px;height:14px;border-radius:50%;border:1px solid var(--color-border-line)}
+.gw-pe-stile{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.gw-pe-stil{position:relative}.gw-pe-stilb{display:block;width:100%;padding:4px 4px 6px;border:1px solid var(--color-border-line);border-radius:10px;background:var(--color-bg);color:var(--color-fg);font:inherit;font-size:var(--cds-font-size-caption);text-align:center;cursor:pointer}
+.gw-pe-stilb:hover{border-color:var(--color-fg-muted)}.gw-pe-stilb[aria-pressed=true]{border-color:var(--gw-accent);box-shadow:inset 0 0 0 1px var(--gw-accent);font-weight:600}
+.gw-pe-vor{display:grid;place-items:center;height:58px;margin-bottom:5px;border-radius:7px;overflow:hidden}.gw-pe-vork{display:grid;gap:4px;width:68%;padding:5px 7px;box-sizing:border-box;text-align:left}.gw-pe-vora{font-size:16px;line-height:1}.gw-pe-vork i{height:3px;border-radius:2px;width:80%}.gw-pe-vork i+i{width:55%;opacity:.6}
+.gw-pe-stiln{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gw-pe-stilx{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border:1px solid var(--color-border-line);border-radius:50%;background:var(--color-bg);color:var(--color-fg);line-height:1;cursor:pointer}
+.gw-pe-code{flex:1 1 180px;min-width:0}
+.gw-pe-stapel{display:grid;gap:var(--cds-gap-md);min-width:0}.gw-pe-stapel .gw-pe-teil:first-child{border-top:1px solid var(--color-border-line);padding-top:10px}

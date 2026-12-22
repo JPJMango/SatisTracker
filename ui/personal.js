@@ -1,6 +1,6 @@
 // Anpassen: Aussehen, Navigation und Übersicht nach eigenem Geschmack. Alles liegt in localStorage ('gw-personal-v1'),
 // wirkt sofort und lässt sich je Bereich zurücksetzen. Die Bedienung steht in den Einstellungen („Anpassen“).
-// Format: {v:1, look:{theme, accent, scale, density, motion}, nav:{order:[tab-ids], hidden:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
+// Format: {v:1, look:{theme, accent, scale, density, motion, intro, … Felder aus stil.js}, styles:[{n, look}], nav:{order:[tab-ids], hidden:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
 (function () {
   if (!window.dash || !document.querySelector('.gw-nav')) return;
   const KEY = 'gw-personal-v1';
@@ -13,7 +13,8 @@
   const CARDS = [['k-zeit', 'Spielzeit'], ['k-kap', 'Kraftwerkskapazität'], ['k-verbr', 'Stromverbrauch'], ['k-sink', 'AWESOME-Sink'], ['k-hd', 'Festplatten'],
     ['k-sloop', 'Somersloops'], ['k-band', 'Förderbänder'], ['k-bau', 'Bauteile']];
   const ACCENTS = [['', 'Standard'], ['#2f8f5b', 'Grün'], ['#d0782f', 'Orange'], ['#c2412d', 'Rot'], ['#7d5fb2', 'Violett'], ['#2f9aa0', 'Türkis'], ['#c65f9a', 'Rosa'], ['#b88a1e', 'Gold'], ['#6b7280', 'Grau']];
-  const DENS = {compact: 0.72, normal: 1, airy: 1.35};
+  const DENS = gwStil.DENS;
+  const DNAME = {tight: 'Sehr eng', compact: 'Eng', normal: 'Normal', airy: 'Luftig', wide: 'Sehr luftig'};
   const PLANVIEWS = [['kompakt', 'Kompakt'], ['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
   const isPin = (id) => typeof id === 'string' && id.startsWith('pin:');
 
@@ -34,7 +35,8 @@
   // ---------- Zustand ----------
   const defaults = () => ({
     v: 1,
-    look: {theme: 'system', accent: '', scale: 100, density: 'normal', motion: 'system', intro: true},
+    look: {theme: 'system', accent: '', scale: 100, density: 'normal', motion: 'system', intro: true, ...gwStil.DEF},
+    styles: [],
     nav: {order: allTabs.slice(), hidden: [], start: 'last'},
     home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))},
     plan: {view: 'kompakt'}
@@ -52,16 +54,21 @@
     known.forEach(([id]) => { if (!seen.has(id)) out.push({id, on: true}); });
     return out;
   }
+  function normLook(raw) {
+    const l = raw && typeof raw === 'object' ? raw : {}, o = defaults().look, s = Number(l.scale);
+    o.theme = ['light', 'dark', 'system'].includes(l.theme) ? l.theme : 'system';
+    o.accent = /^#[0-9a-f]{6}$/i.test(l.accent || '') ? l.accent.toLowerCase() : '';
+    o.scale = Number.isFinite(s) ? Math.min(150, Math.max(80, Math.round(s / 5) * 5)) : 100;
+    o.density = DENS[l.density] ? l.density : 'normal';
+    o.motion = ['calm', 'voll'].includes(l.motion) ? l.motion : 'system';
+    o.intro = l.intro !== false;
+    return Object.assign(o, gwStil.norm(l));
+  }
   function norm(raw) {
     const d = defaults(), r = raw && typeof raw === 'object' ? raw : {};
-    const lk = r.look || {}, nv = r.nav || {}, hm = r.home || {};
-    const s = Number(lk.scale);
-    d.look.theme = ['light', 'dark', 'system'].includes(lk.theme) ? lk.theme : 'system';
-    d.look.accent = /^#[0-9a-f]{6}$/i.test(lk.accent || '') ? lk.accent.toLowerCase() : '';
-    d.look.scale = Number.isFinite(s) ? Math.min(130, Math.max(90, Math.round(s / 5) * 5)) : 100;
-    d.look.density = DENS[lk.density] ? lk.density : 'normal';
-    d.look.motion = ['calm', 'voll'].includes(lk.motion) ? lk.motion : 'system';
-    d.look.intro = lk.intro !== false;
+    const nv = r.nav || {}, hm = r.home || {};
+    d.look = normLook(r.look);
+    d.styles = (Array.isArray(r.styles) ? r.styles : []).filter((x) => x && typeof x.n === 'string' && x.n.trim()).slice(0, 12).map((x) => ({n: x.n.trim().slice(0, 24), look: normLook(x.look)}));
     const seen = new Set();
     const ord = (Array.isArray(nv.order) ? nv.order : []).filter((id) => allTabs.includes(id) && !seen.has(id) && seen.add(id));
     d.nav.order = ord.concat(allTabs.filter((id) => !seen.has(id)));
@@ -94,6 +101,7 @@
     // „System“ lässt ein vorgegebenes Thema (claude.ai setzt data-theme) stehen und nimmt nur das eigene zurück
     if (L.theme === 'light' || L.theme === 'dark') { if (!ownTheme) { hostTheme = 'gwHostTheme' in window ? window.gwHostTheme : root.dataset.theme; ownTheme = true; } root.dataset.theme = L.theme; }
     else if (ownTheme) { ownTheme = false; if (hostTheme) root.dataset.theme = hostTheme; else delete root.dataset.theme; }
+    gwStil.apply(L);
     if (gw) {
       if (L.accent) { gw.style.setProperty('--gw-accent', L.accent); gw.style.setProperty('--gw-on-accent', onAccent(L.accent)); }
       else { gw.style.removeProperty('--gw-accent'); gw.style.removeProperty('--gw-on-accent'); }
@@ -270,7 +278,7 @@
   function sums() {
     if (!window.gwSet) return;
     const L = P.look, tabs = allTabs.filter((id) => !P.nav.hidden.includes(id)).length;
-    gwSet.sum('look', [{system: 'System', light: 'Hell', dark: 'Dunkel'}[L.theme], {compact: 'Kompakt', normal: 'Normal', airy: 'Luftig'}[L.density], L.scale + ' %'].concat(L.motion === 'calm' ? ['wenig Bewegung'] : []).join(' · '));
+    gwSet.sum('look', [{system: 'System', light: 'Hell', dark: 'Dunkel'}[L.theme], DNAME[L.density], L.scale + ' %'].concat(L.motion === 'calm' ? ['wenig Bewegung'] : []).join(' · '));
     gwSet.sum('nav', tabs + ' von ' + allTabs.length + ' Tabs');
     gwSet.sum('home', P.home.cards.filter((t) => t.on).length + ' von ' + P.home.cards.length + ' Kacheln');
     gwSet.sum('plan', (PLANVIEWS.find((v) => v[0] === P.plan.view) || ['', ''])[1]);
@@ -278,17 +286,111 @@
   const rebuild = (id) => { const g = groupEls[id]; if (g) g.body.replaceChildren(g.build()); };
   const row = () => mk('div', 'gw-lrow');
   const lab = (txt, el) => { const l = mk('label', null, txt + ' '); l.append(el); return l; };
-  const afterLook = () => { save(); applyLook(); window.dispatchEvent(new Event('gw-theme')); };
+  const afterLook = () => { save(); applyLook(); window.dispatchEvent(new Event('gw-theme')); gwStil.recolor(); };
 
+  // Auswahl als Knopfreihe: opts [[Wert, Text]], key in P.look
+  function seg(id, label, key, opts, redo) {
+    const w = mk('div', 'gw-pe-feld'), g = mk('div', 'gw-pe-seg');
+    g.id = id;
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', label);
+    opts.forEach(([v, t]) => {
+      const b = btn('', t, () => { P.look[key] = v; afterLook(); mark(); if (redo) redo(); });
+      b.dataset.v = v;
+      g.append(b);
+    });
+    const mark = () => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(P.look[key]))));
+    mark();
+    w.append(mk('span', 'gw-pe-lbl', label), g);
+    return w;
+  }
+  const check = (id, txt, key) => {
+    const l = mk('label', 'gw-check'), c = mk('input');
+    c.type = 'checkbox'; c.id = id; c.checked = !!P.look[key];
+    c.addEventListener('change', () => { P.look[key] = c.checked; afterLook(); });
+    l.append(c, document.createTextNode(txt));
+    return l;
+  };
+  // Diese Felder lässt ein fertiger Stil stehen
+  const KEEP = ['motion', 'intro', 'nav', 'width'];
+  const styleLook = (x) => normLook(Object.assign(defaults().look, x));
+  const sameStyle = (x) => { const s = styleLook(x); return Object.keys(s).every((k) => KEEP.includes(k) || (k === 'toneOwn' && s.tone !== 'eigen') || (k === 'fontOwn' && s.font !== 'eigen') || s[k] === P.look[k]); };
+  function wear(x) {
+    const s = styleLook(x);
+    KEEP.forEach((k) => { s[k] = P.look[k]; });
+    P.look = s;
+    afterLook();
+    rebuild('gw-pe-look');
+  }
+  // Nur Abweichungen vom Standard: kurzer Code
+  const PRE = 'STIL1.';
+  const toCode = () => { const d = defaults().look, o = {}; Object.keys(P.look).forEach((k) => { if (!KEEP.includes(k) && P.look[k] !== d[k]) o[k] = P.look[k]; }); return PRE + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const fromCode = (c) => { try { const t = String(c).trim(); if (!t.startsWith(PRE)) return null; const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(PRE.length).replace(/-/g, '+').replace(/_/g, '/'))))); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
+  // Kleines Vorschaubild eines Stils
+  function styleCard(name, x, act, del) {
+    const L = styleLook(x), dark = L.theme === 'dark' || (L.theme === 'system' && gwStil.isDark()), p = gwStil.palette(L, dark);
+    const w = mk('div', 'gw-pe-stil'), b = btn('gw-pe-stilb', '', act), v = mk('span', 'gw-pe-vor'), k = mk('span', 'gw-pe-vork'), a = mk('span', 'gw-pe-vora', 'Aa');
+    const fam = L.head === 'standard' ? '"Iowan Old Style", Georgia, serif' : gwStil.family(L.head === 'text' ? L.font : L.head, L.fontOwn);
+    v.style.background = p['--color-page'];
+    k.style.cssText = 'background:' + p['--color-bg'] + ';border:1px solid ' + (L.card === 'rahmen' ? p['--color-border-line'] : 'transparent') + ';border-radius:' + gwStil.CORNERS[L.corner] * 0.7 + 'px;color:' + p['--color-fg'] + (L.card === 'schatten' ? ';box-shadow:0 2px 6px rgba(0,0,0,.18)' : '');
+    a.style.fontFamily = fam;
+    const l1 = mk('i'), l2 = mk('i');
+    l1.style.background = L.accent || (dark ? '#5aa6e0' : '#2a78b5');
+    l2.style.background = p['--color-fg-muted'];
+    k.append(a, l1, l2);
+    v.append(k);
+    b.append(v, mk('span', 'gw-pe-stiln', name));
+    b.setAttribute('aria-pressed', String(sameStyle(x)));
+    w.append(b);
+    if (del) { const d = btn('gw-pe-stilx', '×', del); d.title = 'Löschen'; d.setAttribute('aria-label', name + ' löschen'); w.append(d); }
+    return w;
+  }
+
+  let markTheme = null;
+  window.addEventListener('gw-theme', () => { if (markTheme) markTheme(); });
   function buildLook() {
-    const box = mk('div', 'gw-pe-col');
+    const box = mk('div', 'gw-pe-col'), again = () => rebuild('gw-pe-look');
+    const part = (t, ...els) => { const p = mk('div', 'gw-pe-teil'); p.append(mk('h4', null, t), ...els); box.append(p); return p; };
+    // Fertige und eigene Stile
+    const cards = mk('div', 'gw-pe-stile');
+    gwStil.PRESETS.forEach(([id, n, x]) => { const c = styleCard(n, x, () => wear(x)); c.dataset.stil = id; cards.append(c); });
+    P.styles.forEach((x, i) => cards.append(styleCard(x.n, x.look, () => wear(x.look), () => { P.styles.splice(i, 1); save(); again(); })));
+    const nm = mk('input', 'dash-select');
+    nm.id = 'gw-pe-stilname'; nm.maxLength = 24; nm.placeholder = 'Name';
+    nm.setAttribute('aria-label', 'Name für den eigenen Stil');
+    const keepIt = () => {
+      const n = nm.value.trim();
+      if (!n) { nm.focus(); return; }
+      const e = {n, look: normLook(P.look)}, i = P.styles.findIndex((x) => x.n === n);
+      if (i >= 0) P.styles[i] = e; else if (P.styles.length >= 12) { gwApp.toast('Höchstens 12 eigene Stile. Lösche zuerst einen.'); return; } else P.styles.push(e);
+      save(); again();
+    };
+    nm.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') keepIt(); });
+    const sr = row();
+    sr.append(nm, btn('gw-btn', 'Als eigenen Stil merken', keepIt));
+    part('Stil', cards, sr);
+
+    // Farben
     const th = mk('select', 'dash-select');
     th.id = 'gw-pe-theme';
     th.setAttribute('aria-label', 'Design');
     [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].forEach(([v, t]) => th.append(new Option(t, v)));
     th.value = P.look.theme;
-    th.addEventListener('change', () => { P.look.theme = th.value; afterLook(); });
-    // Akzentfarbe
+    th.addEventListener('change', () => { P.look.theme = th.value; afterLook(); again(); });
+    const tones = mk('div', 'gw-pe-sw gw-pe-toene');
+    tones.id = 'gw-pe-tone';
+    tones.setAttribute('role', 'group');
+    tones.setAttribute('aria-label', 'Farbwelt');
+    const own = mk('input', 'gw-pe-color');
+    own.type = 'color'; own.id = 'gw-pe-toneown'; own.value = P.look.toneOwn;
+    own.setAttribute('aria-label', 'Eigener Farbton');
+    own.addEventListener('input', () => { P.look.toneOwn = own.value.toLowerCase(); P.look.tone = 'eigen'; afterLook(); });
+    gwStil.TONES.forEach(([id, n]) => {
+      const b = btn('gw-pe-ton', '', () => { P.look.tone = id; afterLook(); }), dot = mk('i');
+      b.dataset.v = id;
+      b.append(dot, document.createTextNode(n));
+      tones.append(b);
+    });
     const sw = mk('div', 'gw-pe-sw');
     sw.setAttribute('role', 'group');
     sw.setAttribute('aria-label', 'Akzentfarbe');
@@ -298,56 +400,100 @@
     custom.setAttribute('aria-label', 'Eigene Akzentfarbe');
     custom.value = hexOk(P.look.accent) ? P.look.accent : '#2a78b5';
     const hint = mk('span', 'gw-livestatus');
-    const mark = () => {
+    markTheme = () => {
       sw.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === P.look.accent)));
+      const dark = gwStil.isDark();
+      tones.querySelectorAll('button').forEach((b) => {
+        const p = gwStil.palette(Object.assign({}, P.look, {tone: b.dataset.v}), dark);
+        b.setAttribute('aria-pressed', String(b.dataset.v === P.look.tone));
+        const f = b.dataset.v === 'eigen' ? P.look.toneOwn : (gwStil.TONES.find((x) => x[0] === b.dataset.v) || [])[2] || '#d8cfbd';   // links die Fläche, rechts der Ton
+        b.firstChild.style.background = 'linear-gradient(135deg,' + p['--color-page'] + ' 45%,' + f + ' 45%)';
+      });
+      own.hidden = P.look.tone !== 'eigen';
       const bg = getComputedStyle(root).getPropertyValue('--color-bg').trim();
       hint.textContent = P.look.accent && hexOk(bg) && ratio(P.look.accent, bg) < 3 ? 'Wenig Kontrast zum Hintergrund' : '';
       hint.className = 'gw-livestatus' + (hint.textContent ? ' warn' : '');
+      cards.querySelectorAll('.gw-pe-stilb').forEach((b, i) => { const x = i < gwStil.PRESETS.length ? gwStil.PRESETS[i][2] : (P.styles[i - gwStil.PRESETS.length] || {}).look; b.setAttribute('aria-pressed', String(!!x && sameStyle(x))); });
     };
     ACCENTS.forEach(([c, n]) => {
-      const b = btn('gw-pe-swb', '', () => { P.look.accent = c; if (c) custom.value = c; afterLook(); mark(); });
+      const b = btn('gw-pe-swb', '', () => { P.look.accent = c; if (c) custom.value = c; afterLook(); });
       b.dataset.c = c;
       b.title = n;
       b.setAttribute('aria-label', 'Akzent ' + n);
       if (c) b.style.background = c; else b.classList.add('std');
       sw.append(b);
     });
-    custom.addEventListener('input', () => { P.look.accent = custom.value.toLowerCase(); afterLook(); mark(); });
-    window.addEventListener('gw-theme', mark);
-    // Schriftgröße
+    custom.addEventListener('input', () => { P.look.accent = custom.value.toLowerCase(); afterLook(); });
+    const feld = (t, ...e) => { const w = mk('div', 'gw-pe-feld'), g = mk('div', 'gw-lrow'); g.append(...e); w.append(mk('span', 'gw-pe-lbl', t), g); return w; };
+    part('Farben', feld('Design', th, check('gw-pe-contrast', 'Mehr Kontrast', 'contrast')), feld('Farbwelt', tones, own), feld('Akzent', sw, custom, hint),
+      seg('gw-pe-sig', 'Gut und schlecht', 'sig', [['standard', 'Grün / Rot'], ['blau', 'Blau / Orange']]));
+
+    // Schrift
+    const fonts = mk('div', 'gw-pe-seg gw-pe-fonts');
+    fonts.id = 'gw-pe-font';
+    fonts.setAttribute('role', 'group');
+    fonts.setAttribute('aria-label', 'Schriftart');
+    const fo = mk('input', 'dash-select'), foInfo = mk('span', 'gw-livestatus');
+    fo.id = 'gw-pe-fontown'; fo.maxLength = 60; fo.placeholder = 'z. B. Arial'; fo.value = P.look.fontOwn;
+    fo.setAttribute('aria-label', 'Name der eigenen Schrift');
+    const markF = () => {
+      fonts.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === P.look.font)));
+      ownRow.hidden = P.look.font !== 'eigen';
+      const n = P.look.fontOwn, ok = n && gwStil.installed(n);
+      foInfo.textContent = !n ? 'Name einer Schrift, die auf diesem Gerät installiert ist' : ok ? 'gefunden' : 'nicht gefunden, es gilt Standard';
+      foInfo.className = 'gw-livestatus ' + (!n ? '' : ok ? 'ok' : 'warn');
+    };
+    gwStil.FONTS.concat([['eigen', 'Eigene …']]).forEach(([id, n]) => {
+      const b = btn('', n, () => { P.look.font = id; afterLook(); markF(); if (id === 'eigen') fo.focus(); });
+      b.dataset.v = id;
+      if (id !== 'eigen') { b.style.fontFamily = gwStil.family(id); if (!gwStil.hier(id)) { b.disabled = P.look.font !== id; b.title = 'Auf diesem Gerät nicht installiert'; } }
+      fonts.append(b);
+    });
+    fo.addEventListener('input', () => { P.look.fontOwn = gwStil.norm({fontOwn: fo.value}).fontOwn; afterLook(); markF(); });
+    const ownRow = feld('Eigene Schrift', fo, foInfo);
     const sc = mk('input');
     sc.type = 'range';
     sc.id = 'gw-pe-scale';
-    sc.min = '90'; sc.max = '130'; sc.step = '5';
+    sc.min = '80'; sc.max = '150'; sc.step = '5';
     sc.value = String(P.look.scale);
     sc.setAttribute('aria-label', 'Schriftgröße in Prozent');
     const scv = mk('span', 'gw-pe-val', P.look.scale + ' %');
-    sc.addEventListener('input', () => { P.look.scale = Number(sc.value); scv.textContent = sc.value + ' %'; save(); applyLook(); });
-    const de = mk('select', 'dash-select');
-    de.id = 'gw-pe-density';
-    de.setAttribute('aria-label', 'Dichte');
-    [['compact', 'Kompakt'], ['normal', 'Normal'], ['airy', 'Luftig']].forEach(([v, t]) => de.append(new Option(t, v)));
-    de.value = P.look.density;
-    de.addEventListener('change', () => { P.look.density = de.value; save(); applyLook(); });
+    sc.addEventListener('input', () => { P.look.scale = Number(sc.value); scv.textContent = sc.value + ' %'; save(); applyLook(); markTheme(); });
+    part('Schrift', feld('Schriftart', fonts), ownRow, seg('gw-pe-head', 'Überschriften und große Zahlen', 'head', [['standard', 'Buchschrift'], ['text', 'Wie der Text'], ['bahn', 'Technisch'], ['mono', 'Terminal']]), feld('Größe', sc, scv),
+      gwNote('Strg+Plus/Minus zoomt weiter die ganze Seite.', 'Die Schriftgröße ändert Texte und Abstände, die Karte bleibt scharf. Der Zoom mit Strg+Plus/Minus (nur Desktop-App) vergrößert alles zusammen.', 'Zoom und Schrift'));
+    markF();
+
+    // Abstand und Form
+    part('Abstand und Form', seg('gw-pe-density', 'Luft zwischen Bereichen', 'density', Object.keys(DNAME).map((k) => [k, DNAME[k]])),
+      seg('gw-pe-rows', 'Höhe von Zeilen und Knöpfen', 'rows', [['eng', 'Niedrig'], ['normal', 'Normal'], ['hoch', 'Hoch']]),
+      seg('gw-pe-corner', 'Ecken', 'corner', [['eckig', 'Eckig'], ['klein', 'Leicht'], ['normal', 'Normal'], ['rund', 'Rund'], ['sehr', 'Sehr rund']]),
+      seg('gw-pe-card', 'Kästen', 'card', [['rahmen', 'Rahmen'], ['schatten', 'Schatten'], ['flach', 'Flach']]),
+      seg('gw-pe-width', 'Breite des Inhalts', 'width', [['voll', 'Ganzes Fenster'], ['breit', '1.600 px'], ['mittel', '1.300 px']]),
+      seg('gw-pe-navside', 'Navigation', 'nav', [['links', 'Links'], ['rechts', 'Rechts']]));
+
+    // Bewegung
     const mo = mk('select', 'dash-select');
     mo.id = 'gw-pe-motion';
     mo.setAttribute('aria-label', 'Bewegung');
     [['system', 'Wie im System'], ['voll', 'Viel (Bänder laufen immer)'], ['calm', 'Wenig']].forEach(([v, t]) => mo.append(new Option(t, v)));
     mo.value = P.look.motion;
     mo.addEventListener('change', () => { P.look.motion = mo.value; save(); applyLook(); });
-    const r1 = row(), r2 = row(), r3 = row();
-    const it = mk('input');
-    it.type = 'checkbox';
-    it.id = 'gw-pe-intro';
-    it.checked = P.look.intro;
-    it.addEventListener('change', () => { P.look.intro = it.checked; save(); });
-    const itl = mk('label', 'gw-check');
-    itl.append(it, document.createTextNode('Startanimation'));
-    r1.append(lab('Design', th), lab('Dichte', de), lab('Bewegung', mo), itl);
-    r2.append(mk('span', null, 'Akzent'), sw, custom, hint);
-    r3.append(lab('Schriftgröße', sc), scv);
-    box.append(r1, r2, r3, gwNote('Strg+Plus/Minus zoomt weiter die ganze Seite.', 'Die Schriftgröße ändert Texte und Abstände, die Karte bleibt scharf. Der Zoom mit Strg+Plus/Minus (nur Desktop-App) vergrößert alles zusammen.', 'Zoom und Schrift'));
-    mark();
+    const pm = part('Bewegung', feld('Bewegung', mo, check('gw-pe-intro', 'Startanimation', 'intro')));
+
+    // Teilen
+    const code = mk('input', 'dash-select gw-pe-code');
+    code.id = 'gw-pe-code'; code.placeholder = 'Stil-Code einfügen';
+    code.setAttribute('aria-label', 'Stil-Code');
+    const use = () => { const o = fromCode(code.value); if (!o) { gwApp.toast('Das ist kein gültiger Stil-Code.'); return; } wear(o); gwApp.toast('Stil übernommen'); };
+    code.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') use(); });
+    const pt = part('Mit Mitspielern teilen', feld('Mein Stil', btn('gw-btn', 'Code kopieren', async () => {
+      const c = toCode();
+      try { await navigator.clipboard.writeText(c); gwApp.toast('Stil-Code kopiert'); } catch (e) { code.value = c; code.select(); gwApp.toast('Code steht im Feld: mit Strg+C kopieren'); }
+    })), feld('Anderer Stil', code, btn('gw-btn', 'Übernehmen', use)));
+    const rechts = mk('div', 'gw-pe-stapel');
+    rechts.append(pm, pt);
+    box.append(rechts);
+    markTheme();
     return box;
   }
 
@@ -454,7 +600,7 @@
   }
   function renderHome() { rebuild('gw-pe-home'); }
 
-  group('gw-pe-look', () => { P.look = defaults().look; save(); applyLook(); window.dispatchEvent(new Event('gw-theme')); rebuild('gw-pe-look'); }, buildLook);
+  group('gw-pe-look', () => { P.look = defaults().look; afterLook(); rebuild('gw-pe-look'); }, buildLook);
   group('gw-pe-nav', () => { P.nav = defaults().nav; save(); applyNav(); rebuild('gw-pe-nav'); }, buildNav);
   group('gw-pe-home', () => { P.home = defaults().home; save(); applyHome(); rebuild('gw-pe-home'); }, buildHome);
   group('gw-pe-plan', () => { setPlanView(defaults().plan.view); rebuild('gw-pe-plan'); }, buildPlan);

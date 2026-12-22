@@ -172,6 +172,7 @@
   }, true);
   // Hell/Dunkel gewechselt: Farben neu
   const themeChanged = () => { dash.gen++; runAll(); window.dispatchEvent(new Event('gw-theme')); };
+  dash.recolor = themeChanged;   // stil.js: andere Farbwelt oder Schrift
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
   new MutationObserver(themeChanged).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
