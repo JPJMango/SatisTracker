@@ -2,7 +2,7 @@
 // Gleiche Daten wie die anderen Ansichten (dash.data('plan')). Umgeschaltet wird in planviews.js, die Rezeptsuche steht in planalt.js.
 (function () {
   if (!window.dash || !window.gwPU || !window.gwPlanAlt) return;
-  const {planRows, fmt, unitOf, mwTxt, mk, colorMap, beltTxt, byItem, surplusList, usefulSurplus, stockTxt, itemList, isIngredient, syncCtl, lockedLine, goBack, getBack, select} = window.gwPU;
+  const {planRows, fmt, unitOf, mwTxt, mk, colorMap, beltTxt, byItem, surplusList, usefulSurplus, stockTxt, itemList, isIngredient, syncCtl, lockedLine, goBack, getBack, select, freeOf} = window.gwPU;
   const {search, score, withPick, pickList, effectText} = window.gwPlanAlt;
   const NS = 'http://www.w3.org/2000/svg';
   const round = (v) => Math.round(v * 100) / 100;
@@ -12,7 +12,10 @@
   const inMode = () => dash.params().planMode === 'input';
   const btn = (cls, txt, fn, id) => { const b = mk('button', cls, txt); b.type = 'button'; if (id) b.id = id; b.addEventListener('click', fn); return b; };
   const itemOf = (id) => { const r = dash.data('items'); return (r.status === 'ok' && r.data.find((i) => i.id === id)) || {id, name: id}; };
-  const net = (id) => { const b = byItem('balance').get(id); return b && !b.raw && b.net >= 1 ? Math.floor(b.net * 10) / 10 : 0; };
+  const net = (id) => { const b = byItem('balance').get(id); if (!b || b.raw || !(b.net >= 1)) return 0; const f = Math.floor(freeOf(id) * 10) / 10; return f >= 1 ? f : 0; };
+  // Förderung, die ihr heute übrig habt, und was andere Projekte liefern werden
+  const dug = (id) => { const b = byItem('balance').get(id); if (!b || !b.raw || !(b.net >= 1)) return 0; const f = Math.floor(freeOf(id) * 10) / 10; return f >= 1 ? f : 0; };
+  const fromProjects = () => (window.gwPlanung ? window.gwPlanung.offers() : []);
 
   // ---------- Ein- und Ausgänge ändern ----------
   const setInput = (id, v) => { const l = pairs('planInputs').filter((x) => x[0] !== id); if (v != null) l.push([id, v]); save('planInputs', l); };
@@ -73,7 +76,9 @@
         if (isIn) {
           const sur = surplusList().filter(([id]) => !taken.has(id));
           group('Eure Überschüsse für diesen Plan', sur.filter(([id]) => need.has(id)).map(([id, v]) => row(id, v, fmt(v) + u(id) + ' übrig, ' + fmt(need.get(id)) + ' gebraucht')));
-          group('Braucht der Plan', planRows('raw').concat(planRows('step')).filter((r) => !taken.has(r.itemId) && !r.supplied && !net(r.itemId))
+          group('Eure Förderung, noch übrig', planRows('raw').filter((r) => !taken.has(r.itemId) && dug(r.itemId)).map((r) => row(r.itemId, dug(r.itemId), fmt(dug(r.itemId)) + u(r.itemId) + ' übrig, ' + fmt(r.rate) + ' gebraucht')));
+          group('Aus euren anderen Projekten', fromProjects().filter((x) => !taken.has(x.id)).map((x) => row(x.id, x.rate, fmt(x.rate) + u(x.id) + ' aus „' + x.from + '“')));
+          group('Braucht der Plan', planRows('raw').concat(planRows('step')).filter((r) => !taken.has(r.itemId) && !r.supplied && !net(r.itemId) && !dug(r.itemId))
             .map((r) => row(r.itemId, r.rate, fmt(r.rate) + u(r.itemId) + '/min')));
         } else {
           const def = Array.from(bal.values()).filter((r) => !r.raw && r.net <= -0.5 && !taken.has(r.itemId) && (itemList() || {byId: new Map()}).byId.has(r.itemId)).sort((a, c) => a.net - c.net);
@@ -118,20 +123,27 @@
     if (o.del) { const x = btn('gw-x', '×', o.del); x.setAttribute('aria-label', o.name + ' entfernen'); c.append(x); }
     return c;
   };
+  const canUse = (id) => { const o = fromProjects().find((x) => x.id === id); return Math.max(0, freeOf(id)) + (o ? o.rate : 0); };
+  let allIn = false;
   const strips = () => {
     const box = mk('div', 'gw-pk-strips'), im = inMode();
     const raws = new Map(planRows('raw').map((r) => [r.itemId, r])), outs = planRows('out'), goals = new Set(outs.map((o) => o.itemId)), steps = planRows('step');
     const inRow = mk('div', 'gw-pk-strip'), outRow = mk('div', 'gw-pk-strip');
     inRow.append(mk('span', 'gw-pk-lbl', im ? 'Eingänge' : 'Vorhanden'));
+    const chips = [];
     pairs('planInputs').forEach(([id, v]) => {
       const it = itemOf(id), r = raws.get(id), have = byItem('balance').get(id), o = {k: 'in', id, name: it.name, liquid: it.liquid, v, set: (n) => setInput2(id, n), del: () => setInput(id, null)};
       if (goals.has(id)) { o.note = 'ist Endprodukt, zählt nicht'; o.nc = 'warn'; }
       else if (!r) o.note = 'wird nicht gebraucht';
       else if (r.left < -1e-6) { o.note = fmt(-r.left) + ' fehlen'; o.nc = 'bad'; o.act = ['auf ' + fmt(Math.ceil(r.rate * 100) / 100) + ' erhöhen', () => setInput2(id, Math.ceil(r.rate * 100) / 100)]; }
-      else if (have && !have.raw && v > Math.max(0, have.net) + 0.1) { o.note = have.net >= 0.1 ? 'ihr habt nur ' + fmt(have.net) + ' übrig' : 'ihr habt nichts übrig'; o.nc = 'warn'; }
+      else if (have && !have.raw && v > canUse(id) + 0.1) { const f = canUse(id); o.note = f >= 0.1 ? (have.net - f > 0.1 ? 'nur ' + fmt(f) + ' frei, den Rest nutzen andere Projekte' : 'ihr habt nur ' + fmt(f) + ' übrig') : have.net >= 0.1 ? 'schon für andere Projekte verplant' : 'ihr habt nichts übrig'; o.nc = 'warn'; }
       else if (r.left > 1e-6) o.note = fmt(r.left) + ' bleiben';
-      inRow.append(chip(o));
+      chips.push(o);
     });
+    // Viele Eingänge: Auffälliges zuerst, den Rest einklappen, damit die Kette ihren Platz behält
+    const many = chips.length > 5, rank = (o) => ({bad: 0, warn: 1}[o.nc] != null ? {bad: 0, warn: 1}[o.nc] : 2);
+    (many && !allIn ? chips.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 4) : chips).forEach((o) => inRow.append(chip(o)));
+    if (many) inRow.append(btn('gw-linkbtn', allIn ? 'weniger zeigen' : (chips.length - 4) + ' weitere', () => { allIn = !allIn; dash.draw('plankompakt'); }, 'gw-pk-inmehr'));
     if (!pairs('planInputs').length) inRow.append(mk('span', 'gw-pk-note', im ? 'Noch nichts eingetragen.' : 'Nichts, alles aus Rohstoffen.'));
     inRow.append(adder('in'));
     outRow.append(mk('span', 'gw-pk-lbl', 'Endprodukte'));
@@ -175,6 +187,23 @@
     }
     return {C, N, E};
   };
+  // Letzter Stand der Kette: daraus gleiten die Schritte beim nächsten Zeichnen an ihren neuen Platz
+  let was = {pos: new Map(), txt: new Map(), w: 0}, figWas = new Map();
+  const animate = (g, N, w) => {
+    const M = window.gwMotion, now = {pos: new Map(), txt: new Map(), w};
+    N.forEach((n, key) => { now.pos.set(key, [n.px, n.py]); now.txt.set(key, n.el.querySelector('b').textContent); });
+    const old = was; was = now;
+    if (!M || M.calm() || (old.w && old.w !== w)) return;   // Fensterbreite geändert: nicht gleiten
+    const known = Array.from(now.pos.keys()).filter((k) => old.pos.has(k)).length, fresh = known < now.pos.size / 3;   // andere Kette: von links nach rechts aufbauen
+    let moved = false;
+    N.forEach((n, key) => {
+      const a = old.pos.get(key), b = now.pos.get(key);
+      if (fresh || !a) { moved = true; n.el.animate([{opacity: 0, transform: 'translateX(-14px) scale(.94)'}, {opacity: 1, transform: 'none'}], {duration: 300, delay: fresh ? b[0] / w * 420 : 60, easing: M.EASE, fill: 'backwards'}); return; }
+      if (Math.abs(a[0] - b[0]) > 1 || Math.abs(a[1] - b[1]) > 1) { moved = true; n.el.animate([{transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)`}, {transform: 'none'}], {duration: 380, easing: M.EASE}); }
+      if (old.txt.get(key) !== now.txt.get(key)) M.count(n.el.querySelector('b'), old.txt.get(key), now.txt.get(key));
+    });
+    if (moved) g.querySelector('svg').animate([{opacity: 0}, {opacity: 0, offset: 0.35}, {opacity: 1}], {duration: fresh ? 700 : 460, easing: 'ease-out'});
+  };
   const drawGraph = (g) => {
     const {C, N, E} = layout(), w = g.clientWidth, hh = g.clientHeight, goals = new Set(planRows('out').map((o) => o.itemId)), CM = colorMap(dash.data('plan').data);
     if (!C.length || !w) { g.replaceChildren(mk('p', 'note', 'Noch kein Fertigungsschritt.')); return; }
@@ -191,8 +220,14 @@
       else { const x1 = a.px + bw, y1 = a.py + bh / 2, x2 = b.px, y2 = b.py + bh / 2, m = Math.max(10, (x2 - x1) / 2); d = `M${x1} ${y1}C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`; }
       p.setAttribute('d', d); p.style.stroke = CM.get(e.itemId) || 'var(--color-fg-muted)'; p.setAttribute('stroke-width', 1.5 + 4 * Math.sqrt(e.rate / mx));
       if (e.ret) p.setAttribute('stroke-dasharray', '2 4'); else if (e.liquid) p.setAttribute('stroke-dasharray', '7 4');
-      if (e.from === sel || e.to === sel) p.setAttribute('class', 'an');
+      const an = e.from === sel || e.to === sel;
+      if (an) p.setAttribute('class', 'an');
       svg.append(p);
+      // Waren auf dem Band: Punkte laufen in Flussrichtung, viel Durchsatz läuft schneller
+      const f = document.createElementNS(NS, 'path');
+      f.setAttribute('d', d); f.setAttribute('class', 'lauf' + (an ? ' an' : ''));
+      f.style.animationDuration = (2.6 - 1.7 * Math.sqrt(e.rate / mx)).toFixed(2) + 's';
+      svg.append(f);
     });
     g.replaceChildren(svg, ...Array.from(N.values()).map((n) => {
       const r = n.r, raw = r.kind === 'raw', goal = !raw && goals.has(r.itemId);
@@ -205,9 +240,11 @@
       s.append(mk('b', null, raw ? fmt(r.rate, 0) + unitOf(r.liquid) : fmt(r.machines) + '×'), document.createTextNode(' ' + r.item));
       if (big) s.append(mk('small', null, raw ? (r.supplied ? 'vorhanden' : r.hand ? 'zuliefern' : 'pro Minute') : r.locked ? 'Rezept gesperrt' : r.machine));
       b.append(s);
+      n.el = b;
       if (!raw && !goal && net(r.itemId)) { const i = mk('i'); i.title = 'Überschuss in eurer Fabrik'; b.append(i); }
       return b;
     }));
+    animate(g, N, w);
   };
 
   // ---------- Details ----------
@@ -229,7 +266,7 @@
     head.append(window.gwPV.glyph(id, 'item', s.item, 'lg'), ht);
     A.append(head);
     if (step) { const l = mk('div'); l.append(mk('b', null, fmt(s.machines) + '× ' + s.machine), mk('span', 'lbl', ' · ' + mwTxt(s.mw) + (s.shards ? ' · ' + s.shards + ' Shards' : '') + (s.sloops ? ' · ' + s.sloops + ' Sloops' : ''))); A.append(l); }
-    else if (s.kind === 'raw') A.append(mk('div', null, s.supplied ? 'Ist als vorhanden eingetragen.' : s.extractors != null ? '≈ ' + s.extractors + '× ' + s.extractor : s.extractor));
+    else if (s.kind === 'raw') A.append(mk('div', s.dig && s.dig.lack ? 'warn' : null, s.supplied ? 'Ist als vorhanden eingetragen.' + (s.dig && s.dig.n ? ' Für den Rest: ≈ ' + s.dig.n + '× ' + s.dig.name : '') : s.extractors != null ? '≈ ' + s.extractors + '× ' + s.extractor : s.extractor));
     const st = byItem('storage').get(id);
     if (st && s.kind !== 'byp') A.append(mk('div', 'lbl', stockTxt(st.amount, s.rate)));
     const acts = mk('div', 'gw-pk-acts');
@@ -281,7 +318,7 @@
   const sig = (rows) => rows.filter((r) => r.kind === 'step').map((r) => r.itemId + r.recipeId).sort().join() + '|' + rows.filter((r) => r.kind === 'raw' && r.supplied).map((r) => r.itemId).sort().join();
   const variants = (redraw) => {
     const p = dash.params(), rc = dash.data('recipes').data, it = dash.data('items').data;
-    const key = JSON.stringify(Object.assign({}, p, {planPick: 0})) + rc.length;
+    const key = JSON.stringify(Object.assign({}, p, {planPick: 0})) + rc.length + '|' + (window.gwProjekte ? gwProjekte.ver() + '|' + gwProjekte.openId() : '');
     if (key === vKey) return;
     vKey = key; vList = [];
     const my = ++vJob, base = Object.assign({}, p);
@@ -370,6 +407,7 @@
     variants(() => { ps.draw(); });
     drawGraph(g);
     if (full) dash.draw('plandetail');
+    figs.querySelectorAll('b').forEach((b, i) => { const t0 = figWas.get(i), t1 = b.textContent; figWas.set(i, t1); if (t0 != null && window.gwMotion) gwMotion.count(b, t0, t1); });
     const f = keep && document.getElementById(keep);
     if (f) f.focus({preventScroll: true});
   });

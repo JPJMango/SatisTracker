@@ -60,7 +60,7 @@
     d.look.accent = /^#[0-9a-f]{6}$/i.test(lk.accent || '') ? lk.accent.toLowerCase() : '';
     d.look.scale = Number.isFinite(s) ? Math.min(130, Math.max(90, Math.round(s / 5) * 5)) : 100;
     d.look.density = DENS[lk.density] ? lk.density : 'normal';
-    d.look.motion = lk.motion === 'calm' ? 'calm' : 'system';
+    d.look.motion = ['calm', 'voll'].includes(lk.motion) ? lk.motion : 'system';
     const seen = new Set();
     const ord = (Array.isArray(nv.order) ? nv.order : []).filter((id) => allTabs.includes(id) && !seen.has(id) && seen.add(id));
     d.nav.order = ord.concat(allTabs.filter((id) => !seen.has(id)));
@@ -102,6 +102,7 @@
     if (f === 1) document.body.style.removeProperty('font-size'); else document.body.style.fontSize = Math.round(14 * f * 100) / 100 + 'px';
     // Bewegung „wenig“: keine Übergänge und Animationen (wie „Bewegung reduzieren“ im System)
     root.classList.toggle('gw-calm', L.motion === 'calm');
+    root.classList.toggle('gw-voll', L.motion === 'voll');
     const d = DENS[L.density];
     Object.keys(GAPS).forEach((k) => { if (d === 1) root.style.removeProperty(k); else root.style.setProperty(k, Math.round(GAPS[k] * d * 10) / 10 + 'px'); });
   }
@@ -330,7 +331,7 @@
     const mo = mk('select', 'dash-select');
     mo.id = 'gw-pe-motion';
     mo.setAttribute('aria-label', 'Bewegung');
-    [['system', 'Wie im System'], ['calm', 'Wenig']].forEach(([v, t]) => mo.append(new Option(t, v)));
+    [['system', 'Wie im System'], ['voll', 'Viel (Bänder laufen immer)'], ['calm', 'Wenig']].forEach(([v, t]) => mo.append(new Option(t, v)));
     mo.value = P.look.motion;
     mo.addEventListener('change', () => { P.look.motion = mo.value; save(); applyLook(); });
     const r1 = row(), r2 = row(), r3 = row();

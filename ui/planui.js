@@ -71,7 +71,9 @@
   const openPlan = (next) => {
     const p = dash.params(), cur = {};
     PKEYS.forEach((k) => { if (p[k] !== undefined) cur[k] = p[k]; });
-    back = {params: cur, label: goalsLabel()};
+    const G = window.gwProjekte;
+    back = {params: cur, label: goalsLabel(), pid: G ? G.openId() : null};
+    if (G) G.setOpen(null);
     sel = null;
     dash.setParams(next);
     syncCtl(true);
@@ -87,10 +89,12 @@
     return new Map(r.data.filter((x) => x.itemId).map((x) => [x.itemId, x]));
   };
   // Überschüsse eurer Fabrik: Waren (keine Rohstoffe), von denen laut Soll mehr hergestellt als verbraucht wird
+  // Was von einem Überschuss noch frei ist: andere geplante Projekte haben ihren Teil schon vergeben (projekte.js)
+  const freeOf = (id) => { const b = byItem('balance').get(id), n = b ? b.net : 0; return window.gwPlanung ? window.gwPlanung.free(id, n) : n; };
   const surplusList = () => {
     const b = dash.data('balance');
     if (b.status !== 'ok') return [];
-    return b.data.filter((r) => !r.raw && r.itemId && r.net >= 1).sort((a, c) => c.net - a.net).map((r) => [r.itemId, Math.floor(r.net * 10) / 10]);
+    return b.data.filter((r) => !r.raw && r.itemId && r.net >= 1).map((r) => [r.itemId, Math.floor(freeOf(r.itemId) * 10) / 10]).filter((x) => x[1] >= 1).sort((a, c) => c[1] - a[1]);
   };
   // Welche Überschüsse würde dieser Plan im Zielmodus wirklich nutzen?
   const usefulSurplus = (params) => {
@@ -145,10 +149,12 @@
     }
     if (st) add('Lager', stockTxt(st.amount, planRate));
     box.append(kv);
-    if (b && b.net >= 1 && !inputIds().has(itemId)) {
-      const u = mk('button', 'gw-btn gw-btn-s', 'Überschuss als Eingang nutzen (' + fmt(Math.floor(b.net * 10) / 10) + ')');
+    const fr = b ? Math.floor(freeOf(itemId) * 10) / 10 : 0;
+    if (b && b.net >= 1 && b.net - fr > 0.1) box.append(mk('div', 'gw-cmps', fmt(b.net - fr) + ' davon sind für andere Projekte verplant.'));
+    if (b && fr >= 1 && !inputIds().has(itemId)) {
+      const u = mk('button', 'gw-btn gw-btn-s', 'Überschuss als Eingang nutzen (' + fmt(fr) + ')');
       u.type = 'button';
-      u.addEventListener('click', () => addInputs([[itemId, Math.floor(b.net * 10) / 10]]));
+      u.addEventListener('click', () => addInputs([[itemId, fr]]));
       box.append(u);
     }
   };
@@ -171,6 +177,17 @@
       });
     });
   };
+  const syncMiner = () => {
+    const F = window.gwFoerder, p = dash.params();
+    if (!F) return;
+    const auto = 'höchster gebauter (Mk.' + (F.built() || 2) + ')';
+    q('.gw-plan-miner').forEach((el) => {
+      if (!el.options.length || el.options[0].text !== auto) el.replaceChildren(...[['', auto], ['1', 'Mk.1'], ['2', 'Mk.2'], ['3', 'Mk.3']].map(([v, t]) => new Option(t, v)));
+      el.value = [1, 2, 3].includes(Number(p.planMiner)) ? String(p.planMiner) : '';
+    });
+    q('.gw-plan-minerclock').forEach((el) => { if (document.activeElement !== el) el.value = Math.round(F.settings(p).clock * 1e4) / 100; });
+    q('.gw-plan-node').forEach((el) => { const n = F.settings(p).node; el.value = n == null ? '' : String(n); });
+  };
   const syncCtl = () => {
     const p = dash.params();
     const input = p.planMode === 'input';
@@ -184,6 +201,7 @@
     q('.gw-plan-byp').forEach((el) => { el.checked = !!p.planByp; });
     q('.gw-plan-sloop').forEach((el) => { el.value = ['last', 'all'].includes(p.planSloop) ? p.planSloop : 'none'; });
     syncTiers();
+    syncMiner();
     q('.gw-plan-split').forEach((el) => { el.value = ['even', 'fill'].includes(p.planSplit) ? p.planSplit : 'auto'; });
   };
 
@@ -270,6 +288,9 @@
   q('.gw-plan-sloop').forEach((el) => el.addEventListener('change', () => dash.setParams({planSloop: el.value})));
   q('.gw-plan-belt').forEach((el) => el.addEventListener('change', () => dash.setParams({planBelt: el.value ? Number(el.value) : null})));
   q('.gw-plan-pipe').forEach((el) => el.addEventListener('change', () => dash.setParams({planPipe: el.value ? Number(el.value) : null})));
+  q('.gw-plan-miner').forEach((el) => el.addEventListener('change', () => dash.setParams({planMiner: el.value ? Number(el.value) : null})));
+  q('.gw-plan-node').forEach((el) => el.addEventListener('change', () => dash.setParams({planNode: el.value === '' ? null : Number(el.value)})));
+  q('.gw-plan-minerclock').forEach((el) => el.addEventListener('change', () => { const v = Number(el.value); if (el.value !== '' && v >= 1 && v <= 250) dash.setParams({planMinerClock: Math.round(v * 100) / 100}); else syncMiner(); }));
   q('.gw-plan-split').forEach((el) => el.addEventListener('change', () => dash.setParams({planSplit: el.value})));
   q('.gw-plan-addin').forEach((b) => b.addEventListener('click', () => {
     const cur = (dash.params().planInputs || []).slice();
@@ -278,7 +299,7 @@
     cur.push((next ? next.itemId : 'Desc_LiquidOil_C') + '=' + (next ? Math.ceil(next.rate) : 600));
     dash.setParams({planInputs: cur});
   }));
-  q('.gw-plan-reset').forEach((b) => b.addEventListener('click', () => { sel = null; back = null; dash.resetParams(); syncCtl(true); }));
+  q('.gw-plan-reset').forEach((b) => b.addEventListener('click', () => { sel = null; back = null; if (window.gwProjekte) window.gwProjekte.setOpen(null); dash.resetParams(); syncCtl(true); }));
   // Weiteres Endprodukt: zuletzt gesuchte Ware oder ein typisches Bauteil, danach gleich die Suche öffnen
   let focusMore = -1;
   q('.gw-plan-addmore').forEach((b) => b.addEventListener('click', () => {
@@ -586,13 +607,16 @@
       const b = T.list(false), r = T.list(true);
       parts.push('Band bis ' + b[b.length - 1][1], 'Rohr bis ' + r[r.length - 1][1]);
     }
+    if (window.gwFoerder) { const m = window.gwFoerder.settings(p); parts.push('Miner Mk.' + m.mk + (m.clock !== 1 ? ' ' + fmt(m.clock * 100) + ' %' : '')); }
     syncTiers();
+    syncMiner();
     el.textContent = parts.join(' · ');
   });
 
   const goBack = () => {
     if (!back) return;
     const prev = back.params;
+    if (window.gwProjekte) window.gwProjekte.setOpen(back.pid);
     back = null;
     sel = null;
     dash.setParams(prev);
@@ -1047,5 +1071,5 @@
 
   // Für die Grafik in plangraph.js, den Spielstand-Abgleich in plangame.js und die Tabelle der Engpässe
   window.gwPU = {planRows, fmt, pct, unitOf, mwTxt, mk, calm, colorMap, beltTxt, beltFor, GR, getSel: () => sel, select: selectStep,
-    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, openPlan, gotoPlanner, syncCtl, setOpts, lockedLine, goBack, getBack: () => back, isIngredient, itemList: () => itemList()};
+    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, openPlan, gotoPlanner, syncCtl, setOpts, lockedLine, goBack, getBack: () => back, freeOf, isIngredient, itemList: () => itemList()};
 })();

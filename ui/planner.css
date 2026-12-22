@@ -455,3 +455,27 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 .gw .gw-st-l.sum{border-top:1px solid var(--color-border-line);padding-top:4px}.gw .gw-st-l.sum b{font-weight:700}
 .gw .gw-st .gw-pk-flow small.warn{color:var(--color-warn)}
 .gw .gw-st.schmal{display:block;height:auto}.gw .gw-st.schmal .gw-st-body{grid-template-columns:minmax(0,1fr)}.gw .gw-st.schmal .gw-st-det{border-left:0;border-top:1px solid var(--color-border-line)}
+
+/* Projekte (projekte.js) */
+.gw .gw-pj-bar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.gw .gw-pj-name{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.gw .gw-pj-card{display:grid;gap:5px;padding:9px 11px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg)}
+.gw .gw-pj-card.geplant{border-color:var(--gw-accent)}.gw .gw-pj-card.gebaut{background:var(--color-panel)}
+.gw .gw-pj-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.gw .gw-pj-top h3{margin:0;overflow-wrap:anywhere}.gw .gw-pj-top h3 .gw-tag{margin-left:8px;font-weight:400}
+.gw .gw-pj-top .gw-seg{margin-left:auto}.gw .gw-pj-top .gw-seg span{padding:3px 9px}
+.gw .gw-pj-top input[type=text]{font:inherit;padding:3px 7px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg)}
+.gw .gw-pj-by{padding-left:54px}.gw .gw-pj .gw-pk-flow small.bad{color:var(--color-bad)}.gw .gw-pj .gw-pk-flow small.ok{color:var(--color-ok)}
+
+/* Leben in der Kette: Waren laufen auf den Bändern (nur deckend/Versatz, keine Filter). Aus bei „Bewegung reduzieren“ und „wenig“ */
+.gw .gw-pk-g>svg path.lauf{stroke:var(--color-fg);stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 15.9;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+:root:not(.gw-calm) .gw .gw-pk-g>svg path.lauf.an{opacity:.75;animation:gw-lauf 1.6s linear infinite}
+@media (hover:hover){:root:not(.gw-calm) .gw .gw-pk-g:hover>svg path.lauf:not(.an){opacity:.38;animation:gw-lauf 1.6s linear infinite}}
+:root.gw-voll:not(.gw-calm) .gw .gw-pk-g>svg path.lauf:not(.an){opacity:.38;animation:gw-lauf 1.6s linear infinite}
+@keyframes gw-lauf{from{stroke-dashoffset:0}to{stroke-dashoffset:-48}}
+.gw .gw-pk-pop{animation:gw-aufgehen .16s var(--cds-ease-out);transform-origin:20px 0}
+@keyframes gw-aufgehen{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.gw .gw-pk-nd,.gw .gw-pk-plan,.gw .gw-pk-rec,.gw .gw-st-way{transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.gw .gw-pk-nd:hover,.gw .gw-pk-plan:hover,.gw .gw-st-way:hover{box-shadow:0 3px 10px color-mix(in srgb,var(--color-fg) 14%,transparent)}
+.gw .gw-pj-card .gw-seg span{transition:background-color .18s ease,color .18s ease}
+}

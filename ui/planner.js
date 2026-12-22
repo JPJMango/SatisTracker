@@ -411,11 +411,13 @@
     raw.forEach((r, id) => {
       const it = IT.get(id) || {};
       const sup = supplied.has(id);
-      const ex = sup ? [0, 'von euch angeliefert'] : EXTRACT[id] || (it.raw ? [120, 'Miner Mk.2 (normaler Knoten)'] : [0, loops.has(id) ? 'zuliefern, die Rezepte bilden einen Kreis' : 'von Hand / Lager']);
+      // Rohstoffe: Miner, Pumpen und Brunnen laut Spielstand (foerderung.js); reicht der Vorrat nicht, für den Rest
+      const dig = it.raw && window.gwFoerder ? window.gwFoerder.need(id, sup ? Math.max(0, r - supplied.get(id)) : r, p) : null;
+      const ex = sup ? [0, 'von euch angeliefert'] : dig ? [r / Math.max(1, dig.n), dig.name] : EXTRACT[id] || (it.raw ? [120, 'Miner Mk.2 (normaler Knoten)'] : [0, loops.has(id) ? 'zuliefern, die Rezepte bilden einen Kreis' : 'von Hand / Lager']);
       rows.push({kind: 'raw', key: 'raw:' + id, itemId: id, item: nameOf(id), rate: r, liquid: liquidOf(id), raw: !!it.raw,
         supplied: sup, avail: sup ? supplied.get(id) : null, left: sup ? supplied.get(id) - r : null,
         made: steps.has(id) ? steps.get(id).rate : 0, hand: !sup && !it.raw,
-        extractor: ex[1], extractors: ex[0] ? Math.ceil(r / ex[0] - 1e-9) : null,
+        extractor: ex[1], extractors: dig && !sup ? dig.n : ex[0] ? Math.ceil(r / ex[0] - 1e-9) : null, dig,
         worldShare: it.world ? 100 * r / it.world : null, level: lvl.get('raw:' + id) || 0});
     });
     // was der Plan selbst wieder braucht, bleibt nicht übrig
