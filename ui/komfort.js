@@ -90,7 +90,7 @@
       ['Enter im Rechner', 'rechnen und in den Verlauf schreiben'], ['Esc im Rechner', 'Eingabe leeren, nochmal: Seitenleiste zu'],
       ['F1', 'Einführung noch einmal zeigen'],
       ['Mausrad, Ziehen', 'Karte und Planer zoomen und verschieben'],
-      ['Mausrad gedrückt / rechte Taste / Leertaste', 'Karte: mit jedem Werkzeug verschieben'],
+      ['Mausrad gedrückt / rechte Taste / Leertaste', 'Karte: mit jedem Werkzeug verschieben; die ersten beiden auch im Planer'],
       ['Strg+Ziehen', 'Karte: Rechteck auswählen (mit Umschalt dazu, mit Alt weg)'], ['Strg+Klick', 'Karte: Insel dazunehmen oder herausnehmen'],
       ['Pfeiltasten / + / − / F', 'Karte: schieben, zoomen, Auswahl oder ganze Fabrik zeigen'],
       ['V / R / L / I', 'Karte: Bewegen, Rechteck, Lasso, Insel'], ['Umschalt / Alt beim Auswählen', 'zur Auswahl hinzufügen, davon abziehen'],

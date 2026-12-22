@@ -371,8 +371,10 @@
     // Während Zoomen und Ziehen: Kleinschrift und Hervorhebung aus, Übersichtsschrift erst am Ende anpassen.
     // So bleibt das Bild auch bei großen Plänen flüssig.
     let moving = false, endT = 0, curK = 1;
-    const zoom = d3.zoom().scaleExtent([0.08, 3])
-      .on('start', () => {
+    gwGreif.still(svg.node());
+    const zoom = d3.zoom().scaleExtent([0.08, 3]).filter(gwGreif.filter)
+      .on('start', (ev) => {
+        if (ev.sourceEvent && ev.sourceEvent.type === 'mousedown') svg.classed('gw-greift', true);
         clearTimeout(endT);
         if (!moving) { moving = true; svg.classed('moving', true); hide(); hl(null); }
       })
@@ -384,6 +386,7 @@
         if (far !== svg.classed('far')) updFar(curK);
       })
       .on('end', (ev) => {
+        svg.classed('gw-greift', false);
         // selbst gezoomt oder verschoben: bei neuem Autosave oder anderer Fensterbreite so lassen
         if (made.moved) made.userT = {t: ev.transform, plan: planSig()};
         clearTimeout(endT);

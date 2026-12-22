@@ -453,7 +453,8 @@
     // Zoom und Verschieben
     svg.addEventListener('wheel', (ev) => { ev.preventDefault(); zoom(ev.deltaY < 0 ? 1.15 : 1 / 1.15, ev.clientX, ev.clientY); }, {passive: false});
     let drag = null;
-    svg.addEventListener('pointerdown', (ev) => { drag = {x: ev.clientX, y: ev.clientY}; svg.setPointerCapture(ev.pointerId); svg.classList.add('drag'); });
+    gwGreif.still(svg);
+    svg.addEventListener('pointerdown', (ev) => { if (ev.button > 2) return; drag = {x: ev.clientX, y: ev.clientY}; svg.setPointerCapture(ev.pointerId); svg.classList.add('drag'); });
     svg.addEventListener('pointermove', (ev) => {
       if (!drag) return;
       const r = svg.getBoundingClientRect(), s = view.w / r.width;
@@ -464,7 +465,7 @@
     const end = () => { drag = null; svg.classList.remove('drag'); };
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
-    stage.append(svg, tools, mk('span', 'gw-pv-hint', 'Ziehen verschiebt, Mausrad zoomt'));
+    stage.append(svg, tools, mk('span', 'gw-pv-hint', 'Ziehen verschiebt (auch Mausrad-Klick und rechte Taste), Mausrad zoomt'));
     box.append(stage);
     made.fit = fit;
     made.stage = stage;
@@ -505,6 +506,7 @@
   const result = document.getElementById('plan-ergebnis');
   const oldView = document.querySelector('.gw-planview');
   if (!planer || !result || !oldView) return;
+  gwGreif.rollen(planer, '.gw-pk-g, .gw-pv-scroll');
 
   const bar0 = mk('div', 'gw-pv-switch');
   bar0.setAttribute('role', 'group');

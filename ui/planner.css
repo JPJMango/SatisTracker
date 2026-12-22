@@ -479,3 +479,4 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 .gw .gw-pk-nd:hover,.gw .gw-pk-plan:hover,.gw .gw-st-way:hover{box-shadow:0 3px 10px color-mix(in srgb,var(--color-fg) 14%,transparent)}
 .gw .gw-pj-card .gw-seg span{transition:background-color .18s ease,color .18s ease}
 }
+.gw .gw-greift,.gw .gw-greift *{cursor:grabbing!important}
