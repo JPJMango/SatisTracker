@@ -1,6 +1,18 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.10', d: '2026-12-22', items: [
+    'Planer: neue Standard-Ansicht „Kompakt“ mit Ein- und Ausgängen, Kette und Details auf einem Bildschirm. Die bisherigen Ansichten bleiben wählbar.',
+    'Planer: Takt, Maschinenzahl, Shards und Somersloops je Schritt, auf Wunsch automatisch verteilt. „Mehr Optionen“ öffnet sich als Fenster.',
+    'Neuer Tab „Stromplaner“: was eure Eingänge an Strom hergeben oder was ihr für eine gewünschte Leistung braucht.',
+    'Neuer Tab „Projekte“: Pläne mit Status, Gesamtbedarf und Lieferungen zwischen Projekten. Die Förderung rechnet mit euren Minern und freien Knoten.',
+    'Karte: Ansichten „Nur Karte“ und „Überblick“. Verschieben mit Mausrad-Klick, rechter Taste oder Leertaste, auch im Planer.',
+    'Wiki öffnet sich neben der Seite; Zurück und Vorwärts über Tabs und Wiki-Seiten (Alt+Pfeile, Seitentasten der Maus).',
+    'Aussehen: fertige und eigene Stile, Farbwelten, Schriften, Abstände und Formen; Stile lassen sich als Code teilen.',
+    'Eigene Zeichnungen für alle Waren und Gebäude; mit einem eigenen Icon-Ordner erscheinen die Spiel-Icons im selben Rahmen.',
+    'Startanimation, abschaltbar unter Einstellungen → Aussehen.',
+    'Behoben: Rezeptsuche nahm über Umwege gesperrte Rezepte und hielt zugelieferte Waren für gratis; Nebenprodukte lassen sich im Plan wiederverwenden.'
+  ]},
   {v: '0.1.9', d: '2026-12-19', items: [
     'Dedicated Server: Verbindung klappt jetzt auch mit dem Zertifikat, das der Server selbst erzeugt (vorher „Connection Failed“).',
     'Fehlermeldungen beim Verbinden nennen den eingestellten Port und die Ursache.'
