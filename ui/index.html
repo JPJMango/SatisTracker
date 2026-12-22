@@ -305,6 +305,7 @@
           <datalist id="gw-clockticks"><option value="50"></option><option value="100"></option><option value="150"></option><option value="200"></option><option value="250"></option></datalist>
           <input type="number" class="gw-plan-clock" min="1" max="250" step="1" value="100" aria-label="Takt in Prozent"> %
         </div>
+        <label class="gw-check"><input type="checkbox" class="gw-plan-byp"> Nebenprodukte im Plan wiederverwenden</label>
         <label class="gw-check"><input type="checkbox" class="gw-plan-even"> alle gleich takten, keine Restmaschine</label>
         <label>Somersloops <select class="dash-select gw-plan-sloop" aria-label="Somersloops"><option value="none">keine</option><option value="last">nur im letzten Schritt</option><option value="all">in allen Maschinen</option></select></label>
         <label>Leitungen teilen <select class="dash-select gw-plan-split" aria-label="Leitungen teilen"><option value="auto">automatisch</option><option value="even">gleichmäßig</option><option value="fill">erst voll, dann Rest</option></select></label><span data-info="Mehr als die höchste Stufe (Band bis 1200/min, Rohr bis 600 m³/min) geht nicht über eine Leitung; dann bekommt jede Leitung eine eigene Maschinengruppe. Automatisch teilt gleichmäßig; „erst voll, dann Rest“ erlaubt für den Rest eine kleinere Bandstufe."></span>
@@ -496,6 +497,7 @@
 <script src="planstore.js"></script>
 <script src="symbole.js"></script>
 <script src="planviews.js"></script>
+<script src="plankompakt.js"></script>
 <script src="plangraph.js"></script>
 <script src="plangame.js"></script>
 <script src="statistik.js"></script>

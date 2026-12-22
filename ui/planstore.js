@@ -5,9 +5,9 @@
   const KEY = 'gw-plans-v1';
   const PREFIX = 'ST1:';
   const MAX_CODE = 20000, MAX_FILE = 2000000, MAX_PLANS = 200, MAX_NAME = 60;
-  const PKEYS = ['planItem', 'planRate', 'planPick', 'planLocked', 'planMode', 'planInputs', 'planOC', 'planClock', 'planEven', 'planSloop', 'planSplit', 'planMore'];
+  const PKEYS = ['planItem', 'planRate', 'planPick', 'planLocked', 'planMode', 'planInputs', 'planOC', 'planClock', 'planEven', 'planSloop', 'planSplit', 'planMore', 'planByp'];
   const DEFAULTS = {planItem: 'Desc_ComputerSuper_C', planRate: 2, planPick: [], planLocked: false, planMode: 'target', planInputs: [],
-    planOC: false, planClock: 100, planEven: false, planSloop: 'none', planSplit: 'auto', planMore: []};
+    planOC: false, planClock: 100, planEven: false, planSloop: 'none', planSplit: 'auto', planMore: [], planByp: false};
   const {mk, fmt, mwTxt} = window.gwPU;
   const web = () => document.documentElement.classList.contains('gw-web');
 
@@ -34,7 +34,8 @@
       planEven: r.planEven === true,
       planSloop: ['last', 'all'].includes(r.planSloop) ? r.planSloop : 'none',
       planSplit: ['even', 'fill'].includes(r.planSplit) ? r.planSplit : 'auto',
-      planMore: list(r.planMore, PAIR, 100)
+      planMore: list(r.planMore, PAIR, 100),
+      planByp: r.planByp === true
     };
   };
   const cleanName = (n, alt) => {

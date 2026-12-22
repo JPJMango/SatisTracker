@@ -116,8 +116,14 @@
   };
 
   // Rechnet den Plan: Schritte, Eingänge, Verbindungen, Nebenprodukte, Summen.
+  // Fremde Rechnungen (Ausbau, gespeicherte Pläne, Overlay) dürfen die Band- und Rohrstufe des offenen Plans nicht verstellen.
   window.gwPlan = (recipes, items, p) => {
     setTiers(p);
+    try { return calcPlan(recipes, items, p); } finally {
+      if (window.dash && window.dash.params) setTiers(window.dash.params() || {});
+    }
+  };
+  const calcPlan = (recipes, items, p) => {
     const IT = new Map(items.map((i) => [i.id, i]));
     const nameOf = (id) => (IT.get(id) || {}).name || id;
     const liquidOf = (id) => !!(IT.get(id) || {}).liquid;
@@ -163,7 +169,8 @@
       if (supplied.has(item) && !isGoal(item)) return partial ? 'mix' : 'raw';
       return 'step';
     };
-    const expand = (goals) => {
+    // credit = Nebenprodukte, die der Plan selbst wieder nutzt: Ware → {total, src: [[Schritt, Menge], …]}
+    const expand = (goals, credit) => {
       // Reihenfolge: jede Ware nach allen ihren Abnehmern. Ein Kreis zählt als Anlieferung.
       const order = [], state = new Map(), cyc = new Set();
       const visit = (item) => {
@@ -189,10 +196,11 @@
         rs.forEach((x) => roots.get(item).add(x));
       };
       const steps = new Map(), raw = new Map(), edges = new Map();
-      const edge = (from, to, item, r) => {
+      const loops = new Set(), reused = new Map();
+      const edge = (from, to, item, r, ret) => {
         if (!(r > 1e-9)) return;
         const k = from + '>' + to + ':' + item;
-        if (!edges.has(k)) edges.set(k, {kind: 'edge', key: k, from, to, itemId: item, item: nameOf(item), rate: 0, liquid: liquidOf(item)});
+        if (!edges.has(k)) edges.set(k, Object.assign({kind: 'edge', key: k, from, to, itemId: item, item: nameOf(item), rate: 0, liquid: liquidOf(item)}, ret ? {ret: true} : null));
         edges.get(k).rate += r;
       };
       goals.forEach((r, id) => add(id, 'out:' + id, r, [id]));
@@ -200,8 +208,10 @@
         const d = D.get(item) || 0;
         if (!(d > 1e-9)) return;
         const k = kindOf(item);
-        const use = k === 'raw' ? d : k === 'mix' ? Math.min(d, supplied.get(item)) : 0;
-        const made = d - use;
+        const cr = credit && credit.get(item), back = cr ? Math.min(d, cr.total) : 0, need = d - back;
+        if (back > 1e-9) reused.set(item, back);
+        const use = k === 'raw' ? need : k === 'mix' ? Math.min(need, supplied.get(item)) : 0;
+        const made = need - use;
         if (use > 1e-9) raw.set(item, (raw.get(item) || 0) + use);
         if (made > 1e-9) {
           const rec = choose(item);
@@ -209,16 +219,50 @@
           const out = rec.outs.find((o) => o[0] === item)[1] * boostOf(item, rec);
           rec.ins.forEach(([ii, a]) => {
             const r = made * a / out;
-            if (cyc.has(item + '>' + ii)) { raw.set(ii, (raw.get(ii) || 0) + r); edge('raw:' + ii, 'step:' + item, ii, r); }
+            if (cyc.has(item + '>' + ii)) { loops.add(ii); raw.set(ii, (raw.get(ii) || 0) + r); edge('raw:' + ii, 'step:' + item, ii, r); }
             else add(ii, 'step:' + item, r, roots.get(item));
           });
         }
         contrib.get(item).forEach(([c, r]) => {
+          if (back > 1e-9) cr.src.forEach(([from, m]) => edge('step:' + from, c, item, r * back / d * m / cr.total, true));
           if (use > 1e-9) edge('raw:' + item, c, item, r * use / d);
           if (made > 1e-9) edge('step:' + item, c, item, r * made / d);
         });
       });
-      return {steps, raw, edges};
+      return {steps, raw, edges, loops, reused};
+    };
+    // Nebenprodukte aller Schritte: Ware → {total, src}
+    const bypOf = (steps) => {
+      const m = new Map();
+      steps.forEach((st, id) => {
+        const out = st.rec.outs.find((o) => o[0] === id)[1];
+        st.rec.outs.forEach(([i, a]) => {
+          if (i === id) return;
+          if (!m.has(i)) m.set(i, {total: 0, src: []});
+          const r = st.rate * a / out;
+          m.get(i).total += r; m.get(i).src.push([id, r]);
+        });
+      });
+      return m;
+    };
+    // Mit planByp speist der Plan seine Nebenprodukte wieder ein. Die Menge hängt vom Plan selbst ab, deshalb annähern, bis sich nichts mehr ändert.
+    const solve = (goals) => {
+      const plain = expand(goals, null);
+      if (!p.planByp) return plain;
+      let credit = bypOf(plain.steps), res = plain;
+      for (let i = 0; i < 80; i++) {
+        res = expand(goals, credit);
+        const now = bypOf(res.steps);
+        let diff = 0;
+        new Set([...now.keys(), ...credit.keys()]).forEach((id) => {
+          const a = (now.get(id) || {total: 0}).total, b = (credit.get(id) || {total: 0}).total;
+          diff = Math.max(diff, Math.abs(a - b) / Math.max(1, a, b));
+        });
+        if (diff < 1e-9) return res;
+        if (i >= 8) now.forEach((x, id) => { const t = (x.total + (credit.get(id) || {total: 0}).total) / 2, f = x.total ? t / x.total : 0; x.total = t; x.src.forEach((s) => { s[1] *= f; }); });
+        credit = now;
+      }
+      return plain;   // schwingt: lieber ohne Rückführung als falsch
     };
     const goalsFor = (mainRate) => {
       const g = new Map([[target, mainRate]]);
@@ -230,8 +274,8 @@
     let rate = Math.max(0, Number(p.planRate) || 0), limitBy = null, unused = [];
     if (mode === 'input') {
       // feste Endprodukte zuerst abziehen, dann das erste Endprodukt so groß wie möglich
-      const fixed = extra.size ? expand(goalsFor(0)).raw : new Map();
-      const unit = expand(new Map([[target, 1]])).raw;
+      const fixed = extra.size ? solve(goalsFor(0)).raw : new Map();
+      const unit = solve(new Map([[target, 1]])).raw;
       let best = Infinity;
       supplied.forEach((avail, id) => {
         const d = unit.get(id) || 0;
@@ -240,7 +284,7 @@
       rate = Number.isFinite(best) ? best : 0;
     }
     const goals = goalsFor(rate);
-    const {steps, raw, edges} = expand(goals);
+    const {steps, raw, edges, loops, reused} = solve(goals);
     supplied.forEach((avail, id) => { if (!(raw.get(id) > 1e-9)) unused.push(nameOf(id)); });
 
     // Ebenen: Eingänge links, Endprodukt rechts.
@@ -249,7 +293,7 @@
     for (let it = 0; it < 30; it++) {
       let changed = false;
       edges.forEach((e) => {
-        if (!e.to.startsWith('step:') || !e.from.startsWith('step:')) return;
+        if (e.ret || !e.to.startsWith('step:') || !e.from.startsWith('step:')) return;
         const want = (lvl.get(e.from) || 1) + 1;
         if (want > (lvl.get(e.to) || 1) && want < 40) { lvl.set(e.to, want); changed = true; }
       });
@@ -323,17 +367,24 @@
     raw.forEach((r, id) => {
       const it = IT.get(id) || {};
       const sup = supplied.has(id);
-      const ex = sup ? [0, 'von euch angeliefert'] : EXTRACT[id] || (it.raw ? [120, 'Miner Mk.2 (normaler Knoten)'] : [0, 'von Hand / Lager']);
+      const ex = sup ? [0, 'von euch angeliefert'] : EXTRACT[id] || (it.raw ? [120, 'Miner Mk.2 (normaler Knoten)'] : [0, loops.has(id) ? 'zuliefern, die Rezepte bilden einen Kreis' : 'von Hand / Lager']);
       rows.push({kind: 'raw', key: 'raw:' + id, itemId: id, item: nameOf(id), rate: r, liquid: liquidOf(id), raw: !!it.raw,
         supplied: sup, avail: sup ? supplied.get(id) : null, left: sup ? supplied.get(id) - r : null,
-        made: steps.has(id) ? steps.get(id).rate : 0,
+        made: steps.has(id) ? steps.get(id).rate : 0, hand: !sup && !it.raw,
         extractor: ex[1], extractors: ex[0] ? Math.ceil(r / ex[0] - 1e-9) : null,
         worldShare: it.world ? 100 * r / it.world : null, level: lvl.get('raw:' + id) || 0});
+    });
+    // was der Plan selbst wieder braucht, bleibt nicht übrig
+    const both = Array.from(byp.keys()).filter((id) => steps.has(id) || raw.has(id) || goals.has(id));
+    reused.forEach((r, id) => {
+      const all = byp.get(id), rest = all - r, f = rest / all;
+      if (rest > 1e-6) byp.set(id, rest); else byp.delete(id);
+      bypSrc.forEach((b) => { if (b.id === id) b.rate *= f; });
     });
     byp.forEach((r, id) => rows.push({kind: 'byp', key: 'byp:' + id, itemId: id, item: nameOf(id), rate: r, liquid: liquidOf(id),
       level: maxL + 1, sink: (IT.get(id) || {}).sink || 0}));
     // Nebenprodukte laufen als eigene Ausgänge aus der Fabrik.
-    bypSrc.forEach((b) => edges.set(b.from + '>byp:' + b.id, {kind: 'edge', key: b.from + '>byp:' + b.id, from: b.from, to: 'byp:' + b.id,
+    bypSrc.filter((b) => byp.has(b.id)).forEach((b) => edges.set(b.from + '>byp:' + b.id, {kind: 'edge', key: b.from + '>byp:' + b.id, from: b.from, to: 'byp:' + b.id,
       itemId: b.id, item: nameOf(b.id), rate: b.rate, liquid: liquidOf(b.id)}));
     // Leitungen je Verbindung: wie beim Abnehmer aufgeteilt, sonst wie beim Erzeuger, sonst nach Menge.
     const stepRow = new Map(rows.filter((r) => r.kind === 'step').map((r) => [r.key, r]));
@@ -352,7 +403,9 @@
       rows.push({kind: 'out', key: 'out:' + id, itemId: id, item: nameOf(id), rate: r, liquid: liquidOf(id), main: id === target, level: maxL + 1});
     });
     const shared = Array.from(steps.values()).filter((st) => st.roots && st.roots.size > 1).map((st) => nameOf(st.item));
-    rows.push({kind: 'total', key: 'total', mode, rate: Math.round(rate * 100) / 100, sinkPts: Math.round(sinkPts), goals: goals.size, shared: shared.join(', '), limitBy: limitBy ? nameOf(limitBy) : '', unused: unused.join(', '),
+    rows.push({kind: 'total', key: 'total', mode, rate: Math.round(rate * 100) / 100, sinkPts: Math.round(sinkPts), goals: goals.size, shared: shared.join(', '), limitBy: limitBy ? nameOf(limitBy) : '',
+      reused: Array.from(reused.entries()).map(([id, r]) => ({id, item: nameOf(id), rate: r, liquid: liquidOf(id)})), reusable: p.planByp ? [] : both.map(nameOf),
+      unused: unused.join(', '),
       machines: machinesTotal, mw: Math.round(mwTotal * 10) / 10, splitters, mergers, junctions, shards, sloops,
       steps: steps.size, rawKinds: Array.from(raw.keys()).filter((k) => (IT.get(k) || {}).raw).length,
       mix: Array.from(machineMix.entries()).sort((a, b) => b[1] - a[1]).map(([m, n]) => n + '× ' + m).join(', ')});
