@@ -423,13 +423,13 @@
   // Welcher Plan gerade zu sehen ist (ohne Breite und Spielstand-Nummer)
   function planSig() {
     const p = dash.params();
-    return JSON.stringify([p.planItem, p.planRate, p.planPick, p.planLocked, p.planMode, p.planInputs, p.planOC, p.planClock, p.planEven, p.planSloop, p.planSplit, p.planMore]);
+    return JSON.stringify([p.planItem, p.planRate, p.planPick, p.planLocked, p.planMode, p.planInputs, p.planOC, p.planClock, p.planEven, p.planSloop, p.planSplit, p.planMore, p.planByp, p.planStep]);
   }
   const graphKey = (el) => {
     const p = dash.params();
     const big = !!el.closest('.big');
     return el.clientWidth + '|' + (big ? 'big' + el.clientHeight : '') + '|' + JSON.stringify([p.planItem, p.planRate, p.planPick, p.planLocked, p.planMode,
-      p.planInputs, p.planOC, p.planClock, p.planEven, p.planSloop, p.planSplit, p.planMore]) + '|' + dash.data('plan').data.length + '|' + dash.data('balance').status + '|' + (dash.gen || 0) + '|' + (window.gwIconsOn && gwIconsOn() ? 'ico' : '');
+      p.planInputs, p.planOC, p.planClock, p.planEven, p.planSloop, p.planSplit, p.planMore, p.planByp, p.planStep]) + '|' + dash.data('plan').data.length + '|' + dash.data('balance').status + '|' + (dash.gen || 0) + '|' + (window.gwIconsOn && gwIconsOn() ? 'ico' : '');
   };
   const updateGraph = (el, made) => {
     const st = dash.data('plan').status;

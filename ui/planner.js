@@ -57,6 +57,37 @@
   // Somersloop-Plätze je Maschine (1.0); Packager kann nicht verstärkt werden.
   const SLOTS = {Desc_SmelterMk1_C: 1, Desc_ConstructorMk1_C: 1, Desc_AssemblerMk1_C: 2, Desc_FoundryMk1_C: 2, Desc_OilRefinery_C: 2,
     Desc_Converter_C: 2, Desc_ManufacturerMk1_C: 4, Desc_Blender_C: 4, Desc_HadronCollider_C: 4, Desc_QuantumEncoder_C: 4};
+  // Einstellungen je Schritt (planStep): 'Ware=<Takt><Sloops>'. Takt: c150 = höchstens 150 %, n5 = genau 5 Maschinen, k4 = 4 Shards für den Schritt.
+  // Sloops: s1 = 1 Somersloop je Maschine (auch teilweise gefüllt). Beides darf fehlen, dann gilt die Einstellung des Plans.
+  const STEP_RE = /^(?:c(\d{1,3}(?:\.\d{1,4})?)|n(\d{1,5})|k(\d{1,5}))?(?:s([0-4]))?$/;
+  const parseStep = (list) => {
+    const m = new Map();
+    (list || []).forEach((x) => {
+      const [id, v] = String(x).split('='), r = v ? STEP_RE.exec(v) : null;
+      if (!r) return;
+      const o = {};
+      if (r[1] != null) o.c = Math.min(250, Math.max(1, Number(r[1])));
+      if (r[2] != null && Number(r[2]) > 0) o.n = Number(r[2]);
+      if (r[3] != null) o.k = Number(r[3]);
+      if (r[4] != null) o.s = Number(r[4]);
+      if (Object.keys(o).length) m.set(id, o);
+    });
+    return m;
+  };
+  const MAXC = 2.5;
+  // Kleinste Maschinenzahl, die mit K Shards den Bedarf von count Maschinen (bei 100 %) deckt
+  const minMachines = (count, K) => Math.max(1, Math.ceil(count / MAXC - 1e-6), Math.ceil(count - K / 2 - 1e-6));
+  // K Shards möglichst gleichmäßig verteilen: das kostet am wenigsten Strom. Ein Shard hebt eine Maschine um 50 Prozentpunkte.
+  const shardGroups = (count, K) => {
+    const n = minMachines(count, K), over = count - n;
+    if (over <= 1e-6) { const full = Math.floor(count + 1e-6), part = count - full; return [{n: full, clock: 1}, {n: part > 1e-4 ? 1 : 0, clock: part}].filter((g) => g.n); }
+    const S = Math.ceil(over * 2 - 1e-6), q = Math.floor(S / n), r = S % n, hiN = r || n, hi = 1 + 0.5 * (r ? q + 1 : q), rest = S / 2 - over;
+    const g = [];
+    if (rest > 1e-6) { if (hiN > 1) g.push({n: hiN - 1, clock: hi}); g.push({n: 1, clock: hi - rest}); } else g.push({n: hiN, clock: hi});
+    if (r) g.push({n: n - r, clock: 1 + 0.5 * q});
+    return g.filter((x) => x.n);
+  };
+  window.gwClock = {SLOTS, parse: parseStep, minMachines, shardGroups, shardsFor: (c) => shardsFor(c), MAXC};
   const shardsFor = (clock) => Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-9));
 
   // Leitungen: Ströme über der höchsten nutzbaren Stufe (höchstens Band Mk.6 1200/min, Rohr Mk.2 600 m³/min) auf mehrere Leitungen verteilen.
@@ -158,7 +189,14 @@
       const want = picks.get(item);
       return c.find((r) => r.id === want && ok(r)) || c.find((r) => r.std && ok(r)) || c.find(ok) || c[0];
     };
-    const boostOf = (item, rec) => ((sloopMode === 'all' || (sloopMode === 'last' && isGoal(item))) && SLOTS[rec.machineId] ? 2 : 1);
+    const own = parseStep(p.planStep);
+    const sloopsOf = (item, rec) => {
+      const max = SLOTS[rec.machineId] || 0, o = own.get(item);
+      if (o && o.s != null) return Math.min(max, o.s);
+      return sloopMode === 'all' || (sloopMode === 'last' && isGoal(item)) ? max : 0;
+    };
+    // Teilweise gefüllt: Ausbeute 1 + belegt/Plätze, Strom das Quadrat davon
+    const boostOf = (item, rec) => { const max = SLOTS[rec.machineId] || 0; return max ? 1 + sloopsOf(item, rec) / max : 1; };
 
     // Im Zielmodus werden angelieferte Zwischenprodukte zuerst genutzt, den Rest stellt der Plan her.
     // Im Eingangsmodus begrenzen sie die Menge. Rohstoffe werden nie hergestellt.
@@ -319,23 +357,29 @@
       const boost = boostOf(id, rec);
       const out = rec.outs.find((o) => o[0] === id)[1];
       const per = out * 60 / rec.time * boost;
-      const count = st.rate / (per * clockSet);
-      const groups = [];
-      if (even) {
+      const o = own.get(id) || {}, stepClock = o.c ? o.c / 100 : clockSet;
+      const count = st.rate / (per * stepClock);
+      let groups = [], fix = null;
+      if (o.n) {   // feste Maschinenzahl: alle gleich getaktet, im Rahmen von 1 bis 250 %
+        const lo = Math.max(1, Math.ceil(st.rate / (per * MAXC) - 1e-6)), hi = Math.max(lo, Math.floor(st.rate / (per * 0.01) + 1e-6)), n = Math.min(hi, Math.max(lo, o.n));
+        if (n !== o.n) fix = {want: o.n, min: lo, max: hi};
+        groups.push({n, clock: st.rate / (n * per)});
+      } else if (o.k != null) groups = shardGroups(st.rate / per, o.k);
+      else if (even) {
         const n = Math.max(1, Math.ceil(count - 1e-6));
         groups.push({n, clock: st.rate / (n * per)});
       } else {
         const full = Math.floor(count + 1e-6);
         let part = count - full;
         if (part < 1e-4) part = 0;
-        if (full) groups.push({n: full, clock: clockSet});
-        if (part) groups.push({n: 1, clock: part * clockSet});
+        if (full) groups.push({n: full, clock: stepClock});
+        if (part) groups.push({n: 1, clock: part * stepClock});
       }
       const machines = groups.reduce((a, g) => a + g.n, 0);
       const exp = rec.exp || 1.321929;
       const mw = groups.reduce((a, g) => a + g.n * rec.mw * Math.pow(g.clock, exp) * boost * boost, 0);
       const sh = groups.reduce((a, g) => a + g.n * shardsFor(g.clock), 0);
-      const sl = boost > 1 ? machines * SLOTS[rec.machineId] : 0;
+      const slN = sloopsOf(id, rec), sl = machines * slN;
       const ins = rec.ins.map(([i, a]) => ({id: i, name: nameOf(i), rate: st.rate * a / (out * boost), liquid: liquidOf(i)}));
       const outs = rec.outs.map(([i, a]) => ({id: i, name: nameOf(i), rate: st.rate * a / out, liquid: liquidOf(i), main: i === id}));
       // Durchsatz je Maschine, nach Taktgruppen, für die Aufteilung auf Leitungen
@@ -353,10 +397,10 @@
       machinesTotal += machines; mwTotal += mw;
       machineMix.set(rec.machine, (machineMix.get(rec.machine) || 0) + machines);
       const opts = options(id).map((r) => ({id: r.id, name: r.name, unlocked: !!r.unlocked, std: !!r.std, alt: !!r.alt}));
-      const full = groups.length && groups[0].clock === clockSet && !even ? groups[0].n : 0;
+      const full = groups.length && groups[0].clock === stepClock && !even && !o.n && o.k == null ? groups[0].n : 0;
       rows.push({kind: 'step', key: 'step:' + id, itemId: id, item: nameOf(id), recipeId: rec.id, recipe: rec.name, machine: rec.machine,
         rate: st.rate, perMachine: per, count, groups, full, machines, mw, ins, outs, level: lvl.get('step:' + id) || 1,
-        locked: !rec.unlocked, options: opts, forGoals: goals.size > 1 ? Array.from(st.roots || []).map(nameOf) : [], splitters: sp, mergers: mg, shards: sh, sloops: sl, boost, slots: SLOTS[rec.machineId] || 0});
+        locked: !rec.unlocked, options: opts, forGoals: goals.size > 1 ? Array.from(st.roots || []).map(nameOf) : [], splitters: sp, mergers: mg, shards: sh, sloops: sl, sloopsPer: slN, own: own.has(id) ? o : null, fix, base: st.rate / per, mw100: rec.mw, exp, machineId: rec.machineId, boost, slots: SLOTS[rec.machineId] || 0});
     });
     // Verteiler, wenn eine Ware an mehrere Stellen geht.
     consumers.forEach((n, from) => {
