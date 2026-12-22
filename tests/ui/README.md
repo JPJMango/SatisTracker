@@ -34,6 +34,7 @@ Die Skripte erwarten die eingebauten Spieldaten (englische Namen): `ui/dev-data.
 | `karte.py` | Karte: Ansichten „Nur Karte“, „Überblick“ und „Bisher“ (passen ins Fenster, gemerkt, geteilte Ansicht), Verschieben mit Mausrad-Klick, rechter Taste und Leertaste in jedem Werkzeug, Strg+Ziehen und Strg+Klick, Tasten; die übrigen Kartentests laufen in „Bisher“ |
 | `verlauf.py` | Zurück und Vorwärts über Tabs und Wiki-Seiten (Knöpfe, Alt+Pfeile, Seitentasten der Maus); Klick auf einen Warennamen öffnet das Wiki daneben |
 | `planmaus.py` | Planer: Verschieben mit linker, mittlerer und rechter Maustaste in allen Ansichten; Wiki: jeder Eintrag hat ein eigenes Piktogramm |
+| `start.py` | Startanimation: einmal je Fenster, Dauer, Landung auf dem Logo, Überspringen, abschaltbar, dunkles Design sofort, langsames Einlesen; Bilderfolge `st_*.png` |
 | `wiki.py [light\|dark] [Breite]` | Wiki: Seiten, Suche, Kategorien, Zurück, Markieren auf der Karte |
 | `altsuche.py` | Alternativrezepte: Textsuche (Treffer, Mehrwort, Trefferzahl, Esc, Tab-Wechsel) |
 | `plaene.py` | Planer: Pläne speichern, umbenennen, kopieren, löschen, öffnen; Plan-Code, Link, Export/Import, Text, kaputte Eingaben, gesperrte Rezepte |

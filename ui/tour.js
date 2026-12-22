@@ -171,7 +171,7 @@
   const t0 = Date.now();
   (function wait() {
     if (seen() || root) return;
-    const ready = document.readyState === 'complete' && (!document.body.classList.contains('gw-loading') || document.body.classList.contains('gw-empty'));
+    const ready = document.readyState === 'complete' && !document.documentElement.classList.contains('gw-startet') && (!document.body.classList.contains('gw-loading') || document.body.classList.contains('gw-empty'));
     if (ready && document.body.classList.contains('gw-loading') === false && Date.now() - t0 > 400) { open(); return; }
     if (Date.now() - t0 > 6000) { open(); return; }
     setTimeout(wait, 200);

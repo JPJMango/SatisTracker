@@ -149,7 +149,7 @@ window.GW_NEU = [
       // erst wenn die Seite geladen ist und keine Einführung offen ist (oder noch kommt)
       const tour = document.querySelector('.gw-tour');
       const tourPending = window.gwTour && !gwTour.seen();
-      const ready = document.readyState === 'complete' && !document.body.classList.contains('gw-loading');
+      const ready = document.readyState === 'complete' && !document.documentElement.classList.contains('gw-startet') && !document.body.classList.contains('gw-loading');
       if (ready && !tour && !tourPending && Date.now() - t0 > 600) {
         if (list.length) open(list, 'Neu in Version ' + cur);
         store(cur);
