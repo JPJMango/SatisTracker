@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.goto(BASE + '/index.html#planer'); pg.evaluate("localStorage.clear(); localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '99.0.0')"); pg.reload()
     pg.wait_for_function("() => window.dash && dash.data('recipes').status === 'ok' && document.querySelector('#plan-plaene')", timeout=20000)
     time.sleep(0.8)
-    pg.evaluate("(document.querySelector('#plan-opts').hidden = false, document.querySelector('#plan-plaene').open = true)")
+    pg.evaluate("(gwPU.setOpts(true), document.querySelector('#plan-plaene').open = true)")
     params = lambda: pg.evaluate("() => dash.params()")
     status = lambda: pg.text_content('.gw-pm-status')
     def setp(d):
@@ -41,14 +41,14 @@ with sync_playwright() as p:
     # Persistenz + Öffnen
     pg.reload(); pg.wait_for_function("() => document.querySelector('.gw-pm-item')", timeout=20000)
     check('persistent', pg.locator('.gw-pm-item').count() == 1)
-    pg.evaluate("(document.querySelector('#plan-opts').hidden = false, document.querySelector('#plan-plaene').open = true)")
+    pg.evaluate("(gwPU.setOpts(true), document.querySelector('#plan-plaene').open = true)")
     saved = params()
     setp({'planItem': 'Desc_IronPlate_C', 'planRate': 30, 'planOC': True, 'planClock': 150})
     pg.click('.gw-pm-open'); time.sleep(0.5)
     q = params()
     check('oeffnen', q['planItem'] == 'Desc_ModularFrameHeavy_C' and q['planRate'] == 7 and q['planOC'] is False, q)
     # Code
-    pg.evaluate("(document.querySelector('#plan-opts').hidden = false, document.querySelector('#plan-plaene').open = true)")
+    pg.evaluate("(gwPU.setOpts(true), document.querySelector('#plan-plaene').open = true)")
     setp({'planItem': 'Desc_Computer_C', 'planRate': 5, 'planSloop': 'last', 'planMore': ['Desc_IronPlate_C=10']})
     before = {k: v for k, v in params().items() if k.startswith('plan')}
     pg.click('.gw-pm-code'); time.sleep(0.3)
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     check('export', data['kind'] == 'satistracker-plaene' and len(data['plans']) == n, data.get('kind'))
     pg.evaluate("localStorage.removeItem('gw-plans-v1')"); pg.reload()
     pg.wait_for_function("() => document.querySelector('#plan-plaene')", timeout=20000); time.sleep(0.5)
-    pg.evaluate("(document.querySelector('#plan-opts').hidden = false, document.querySelector('#plan-plaene').open = true)")
+    pg.evaluate("(gwPU.setOpts(true), document.querySelector('#plan-plaene').open = true)")
     check('leer', pg.locator('.gw-pm-item').count() == 0)
     pg.set_input_files('#plan-plaene input[type=file]', path); time.sleep(0.5)
     check('import', pg.locator('.gw-pm-item').count() == n, status())

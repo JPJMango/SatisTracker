@@ -271,11 +271,13 @@
     <span class="lbl gw-only-input">so viel wie eure Eingänge hergeben</span>
     <span class="gw-pv-slot" id="plan-viewslot"></span>
     <span class="gw-pbar-end">
-      <button class="gw-btn gw-plan-optbtn" id="plan-optbtn" type="button" aria-expanded="false" aria-controls="plan-opts">Mehr Optionen<span class="gw-optn" id="plan-optn" data-draw="planoptn" data-source="plan" hidden></span></button>
+      <button class="gw-btn gw-plan-optbtn" id="plan-optbtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="plan-opts">Mehr Optionen<span class="gw-optn" id="plan-optn" data-draw="planoptn" data-source="plan" hidden></span></button>
       <button class="gw-btn gw-plan-reset" type="button">Zurücksetzen</button>
     </span>
   </div>
-  <div class="gw-popanel" id="plan-opts" hidden>
+  <dialog class="gw-popanel" id="plan-opts" aria-labelledby="plan-opts-h">
+  <div class="gw-pohead"><h3 id="plan-opts-h" tabindex="-1">Mehr Optionen</h3><span class="gw-posum" data-draw="planoptsum" data-source="plan" aria-live="polite"></span><button class="gw-x gw-plan-optx" type="button" aria-label="Schließen">×</button></div>
+  <div class="gw-pobody">
     <label class="gw-check"><input type="checkbox" class="gw-plan-locked"> gesperrte Rezepte erlauben</label>
   <div class="gw-popts">
     <details class="gw-plangroup" id="plan-mehr" open>
@@ -317,6 +319,7 @@
   </div>
   <div id="plan-plaene-slot"></div>
   </div>
+  </dialog>
   <div class="gw-result dash-skeleton" id="plan-ergebnis" data-draw="plansummary" data-source="plan production"></div>
   <details class="gw-plangroup" id="plan-rezepte" open>
     <summary><span>Rezepte und Alternativen</span><span class="gw-sumtxt" data-draw="planaltsum" data-source="plan">—</span></summary>

@@ -54,7 +54,7 @@ with sync_playwright() as p:
     check('rohr1', ls4, have_b, 1)
     ok.append(('rohr1: es gibt Rohre', any(l['liquid'] for l in ls4)))
     # über die Oberfläche zurück auf „freigeschaltet“
-    pg.evaluate("() => { const d = document.getElementById('plan-takt'); if (d) d.open = true; document.getElementById('plan-opts').hidden = false; }")
+    pg.evaluate("() => { const d = document.getElementById('plan-takt'); if (d) d.open = true; gwPU.setOpts(true); }")
     pg.select_option('.gw-plan-pipe', value=''); time.sleep(0.5)
     ok.append(('Rohr per Auswahl zurück auf freigeschaltet', pg.evaluate("() => dash.params().planPipe") in (None, 0)))
     ok.append(('Zusammenfassung nennt Stufen', 'Band bis' in (pg.text_content('[data-draw=planadvsum]') or '')))

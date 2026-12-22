@@ -36,7 +36,8 @@
   function show(w, pinned) {
     if (open && open !== w) hide(open, true);
     clearTimeout(tClose);
-    if (w._pop.parentNode !== document.body) document.body.append(w._pop);
+    const host = w.closest('dialog[open]') || document.body;   // in einem Fenster muss das Feld mit in dessen Ebene
+    if (w._pop.parentNode !== host) host.append(w._pop);
     w._pop.hidden = false;
     place(w);
     w.classList.add('open');
