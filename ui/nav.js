@@ -230,6 +230,7 @@
       target = target || r.el;
     }
     if (typeof target === 'string') target = document.getElementById(target);
+    if (target && window.gwAnsicht) gwAnsicht.reveal(target);
     const before = visibleIds();
     const oldCur = cur;
     const wasSplit = inSplitDom();

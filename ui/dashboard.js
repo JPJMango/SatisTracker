@@ -321,6 +321,8 @@
   });
 
   const altSort = {key: null, dir: 'asc'}, altOpen = new Map();
+  let altRows = [];
+  window.gwAltRows = () => altRows;
   dash.draw('alttable', (tb) => {
     const r = dash.data('alternates');
     if (r.status !== 'ok') { tb.replaceChildren(); return; }
@@ -364,6 +366,8 @@
     const cmp = so.key ? (a, b) => (so.dir === 'desc' ? -1 : 1) * keyFn[so.key](a, b)
       : (a, b) => ((a.status === 'Jetzt wählbar' ? 0 : 1) - (b.status === 'Jetzt wählbar' ? 0 : 1)) || sv(b) - sv(a) || byName(a, b);
     rows.sort(cmp);
+    altRows = rows;
+    if (window.gwAnsicht && gwAnsicht.get('alternativrezepte') !== 'std') { dash.draw('an-alt'); return; }   // Kartenansicht (ansichten.js)
     const table = tb.closest('table');
     if (table) table.querySelectorAll('thead th[data-sortkey]').forEach((th) => {
       th.setAttribute('aria-sort', so.key === th.dataset.sortkey ? (so.dir === 'desc' ? 'descending' : 'ascending') : 'none');
