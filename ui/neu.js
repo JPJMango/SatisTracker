@@ -1,6 +1,13 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.12', d: '2026-12-23', items: [
+    'Vollbild (F11 oder Knopf neben der Suche): Leitwarte mit Kennzahlen, Uhr und Tafeln. „Rundlauf“ blättert alle 20 Sekunden weiter, Esc beendet.',
+    'Leiste links, rechts, oben oder unten, dazu Breite, Hintergrund, Symbole und Gruppen (Einstellungen → Navigation).',
+    'Rechtsklick auf einen Tab: als Favorit nach oben holen oder ausblenden. Ziehen ordnet Tabs innerhalb ihrer Gruppe um.',
+    'Neuer Stil „Förderband“ für die Leiste: Tabs als Kisten, und Bandi fährt mit.',
+    'Rezepte im Planer, bei den Alternativrezepten und Festplatten zeigen Zutaten, Maschine und Ergebnis mit Bildern und Mengen, im Planer auch die Wirkung auf den ganzen Plan.'
+  ]},
   {v: '0.1.11', d: '2026-12-23', items: [
     'Neuer Tab „Vorhaben“: ein Brett mit Jetzt, Als Nächstes, Später und Fertig. Jedes Vorhaben sammelt Texte, Listen, Produktions- und Strompläne.',
     'Strom: Stand eures Netzes mit Verbrauch, freier Leistung und Volllast. Kraftwerke und Maschinen ohne Anschluss werden erkannt und auf der Karte gezeigt.',
