@@ -42,6 +42,16 @@ fn echter_spielstand() {
         assert!(bal.iter().any(|b| b["raw"] == true && b["itemId"] != "Desc_Water_C" && b["produced"].as_f64().unwrap_or(0.0) > 0.0), "keine Förderung in der Bilanz");
     }
     assert!(bal.iter().filter(|b| b["produced"].as_f64().unwrap_or(0.0) > 0.0).all(|b| !b["madeBy"].as_str().unwrap_or("").is_empty()));
+    // Stromnetze: am Netz und ohne Anschluss ergeben zusammen alle Kraftwerke, verfügbar ist nie mehr als gebaut
+    let nets = ds["grids"]["nets"].as_array().unwrap();
+    let sum = |k: &str| nets.iter().map(|n| n[k].as_f64().unwrap()).sum::<f64>();
+    let gens: Vec<_> = ds["power"].as_array().unwrap().iter().filter(|p| p["kind"] == "Erzeugung").collect();
+    let all: f64 = gens.iter().map(|p| p["capacityMW"].as_f64().unwrap()).sum();
+    let off: f64 = gens.iter().map(|p| p["offMW"].as_f64().unwrap()).sum();
+    if !world.grids.is_empty() {
+        assert!((sum("capMW") + off - all).abs() <= 3.0 + gens.len() as f64, "Kraftwerke: {} + {} != {}", sum("capMW"), off, all);
+        assert!(sum("readyMW") <= sum("capMW") + 2.0 && sum("usedMW") <= sum("maxMW") * 1.05);
+    }
     // Inseln: nach Größe sortiert, jede mit Mitte und mindestens einer Maschine
     let isl = ds["islands"].as_array().unwrap();
     assert!(!isl.is_empty());

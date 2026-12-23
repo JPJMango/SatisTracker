@@ -44,11 +44,13 @@
       } else ok.push('Treibstoff (' + f1(100 * m / need) + ' % Reserve)');
     }
     // Strom
-    const cap = ov.get('capGW') || 0, cmax = ov.get('consMax') || 0;
+    // nur was am Stromnetz hängt; ältere Spielstände im Verlauf kennen das nicht
+    const cap = (ov.has('gridGW') ? ov.get('gridGW') : ov.get('capGW')) || 0, cmax = (ov.has('gridMax') ? ov.get('gridMax') : ov.get('consMax')) || 0;
     if (cap > 0) {
       if (cmax > cap * 0.9) {
         items.push({lvl: cmax > cap ? 'crit' : 'warn', title: 'Strom wird knapp, wenn alle Maschinen laufen',
-          text: 'Maximaler Verbrauch ' + f1(cmax) + ' GW bei ' + f1(cap) + ' GW Kraftwerkskapazität. Laufen die stehenden Maschinen wieder an, kann die Sicherung fliegen.'});
+          text: 'Maximaler Verbrauch ' + f1(cmax) + ' GW bei ' + f1(cap) + ' GW Kraftwerken am Netz. Laufen die stehenden Maschinen wieder an, kann die Sicherung fliegen.',
+          act: btn('ansehen', () => gwNav.show('strom'), true)});
       } else ok.push('Strom (' + Math.round(100 * (1 - cmax / cap)) + ' % Reserve bei Volllast)');
     }
     // Defizite mit knappem Lager

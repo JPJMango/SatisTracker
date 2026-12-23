@@ -386,7 +386,24 @@ pub fn build(w: &World, g: &Game) -> Built {
         act: f64,
         fuel: f64,
         fuel_item: String,
+        /// davon ohne Anschluss an ein Stromnetz: Anzahl und Leistung
+        off: usize,
+        off_cap: f64,
     }
+    // Je Stromnetz: Leistung der Kraftwerke, davon gerade verfügbar (Brennstoff da), Verbrauch beim Speichern und bei Volllast
+    #[derive(Default)]
+    struct Grid {
+        gens: usize,
+        users: usize,
+        cap: f64,
+        ready: f64,
+        used: f64,
+        max: f64,
+        bats: usize,
+        charge: f64,
+    }
+    let mut grids: std::collections::BTreeMap<i32, Grid> = w.grids.iter().map(|g| (*g, Grid::default())).collect();
+    let mut off_users: Vec<(String, usize, f64)> = vec![];
     let mut gen: Vec<(String, Gen)> = vec![];
     let mut genx: HashMap<String, usize> = HashMap::new();
     for b in bl {
@@ -400,6 +417,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         let gg = &mut gen[i].1;
         gg.n += 1;
         let gd = g.generators().get(&b.c.replace("Build_", "Desc_"));
+        let (cap0, act0) = (gg.cap, gg.act);
         let pw_nonempty = b.pwr.as_ref().map(|p| !p.0.is_empty()).unwrap_or(false);
         if let Some(gd) = gd {
             let cap = num(&gd["powerProduction"]) * b.clock;
@@ -420,6 +438,16 @@ pub fn build(w: &World, g: &Game) -> Built {
         } else {
             gg.cap += if pw_nonempty { 20.0 } else { 0.0 };
         }
+        let cap = gg.cap - cap0;
+        if let Some(n) = b.grid.and_then(|id| grids.get_mut(&id)) {
+            n.gens += 1;
+            n.cap += cap;
+            // Das Spiel speichert die verfügbare Leistung; Geysire haben das Feld nicht
+            n.ready += b.pwr.as_ref().and_then(|p| p.f("mDynamicProductionCapacity")).unwrap_or(gg.act - act0);
+        } else if cap > 0.0 {
+            gg.off += 1;
+            gg.off_cap += cap;
+        }
     }
     let mut cons = Ctr::default();
     let mut snap = Ctr::default();
@@ -431,12 +459,31 @@ pub fn build(w: &World, g: &Game) -> Built {
             let pc = num(&md["powerConsumption"]);
             if pc != 0.0 {
                 let ex = md["powerConsumptionExponent"].as_f64().unwrap_or(1.321928);
-                cons.add(&b.c, pc * b.clock.powf(ex) * b.boost * b.boost);
+                let full = pc * b.clock.powf(ex) * b.boost * b.boost;
+                cons.add(&b.c, full);
+                if let Some(n) = b.grid.and_then(|id| grids.get_mut(&id)) {
+                    n.users += 1;
+                    n.max += full;
+                } else if let Some(o) = off_users.iter_mut().find(|o| o.0 == b.c) {
+                    o.1 += 1;
+                    o.2 += full;
+                } else {
+                    off_users.push((b.c.clone(), 1, full));
+                }
+            }
+        }
+        if b.c.contains("PowerStorage") {
+            if let Some(n) = b.grid.and_then(|id| grids.get_mut(&id)) {
+                n.bats += 1;
+                n.charge += b.charge;
             }
         }
         if let Some(t) = b.pwr.as_ref().and_then(|p| p.f("mTargetConsumption")) {
             if t != 0.0 {
                 snap.add(&b.c, t);
+                if let Some(n) = b.grid.and_then(|id| grids.get_mut(&id)) {
+                    n.used += t;
+                }
             }
         }
     }
@@ -448,7 +495,8 @@ pub fn build(w: &World, g: &Game) -> Built {
             continue;
         }
         power.push(json!({"id": format!("gen_{c}"), "kind": "Erzeugung", "name": g.bname(c), "count": gg.n, "capacityMW": r0(gg.cap),
-            "runningMW": r0(gg.act), "fuelPerMin": rn(gg.fuel, 1), "fuel": gg.fuel_item}));
+            "runningMW": r0(gg.act), "fuelPerMin": rn(gg.fuel, 1), "fuel": gg.fuel_item,
+            "off": gg.off, "offMW": r0(gg.off_cap)}));
     }
     let mc = cons.most_common();
     for (c, v) in mc.iter().take(12) {
@@ -460,6 +508,16 @@ pub fn build(w: &World, g: &Game) -> Built {
         "count": rest.iter().map(|(c, _)| count_c.get(c) as i64).sum::<i64>(),
         "capacityMW": r0(rest.iter().map(|x| x.1).sum()), "runningMW": r0(rest.iter().map(|(c, _)| snap.get(c)).sum()), "fuelPerMin": 0, "fuel": ""}));
     out.insert("power".into(), Value::Array(power));
+    // Netze ohne Kraftwerk und ohne Verbraucher (nur Masten) zeigen nichts
+    let mut nets: Vec<(i32, Grid)> = grids.into_iter().filter(|(_, n)| n.gens + n.users + n.bats > 0).collect();
+    nets.sort_by(|a, b| (b.1.cap + b.1.max).partial_cmp(&(a.1.cap + a.1.max)).unwrap_or(std::cmp::Ordering::Equal));
+    let (grid_cap, grid_max) = (nets.iter().map(|n| n.1.cap).sum::<f64>() / 1000.0, nets.iter().map(|n| n.1.max).sum::<f64>() / 1000.0);
+    off_users.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+    out.insert("grids".into(), json!({
+        "nets": nets.iter().map(|(id, n)| json!({"id": id, "gens": n.gens, "users": n.users, "capMW": r0(n.cap), "readyMW": r0(n.ready),
+            "usedMW": r0(n.used), "maxMW": r0(n.max), "bats": n.bats, "batMWh": rn(n.charge, 1)})).collect::<Vec<_>>(),
+        "offUsers": off_users.iter().map(|(c, n, mw)| json!({"name": g.bname(c), "count": n, "maxMW": r0(*mw)})).collect::<Vec<_>>(),
+    }));
 
     // ---------- Förderung: Miner, Ölpumpen und Brunnen auf Knoten mit bekannter Reinheit ----------
     let known = match_nodes(&w.nodes);
@@ -950,6 +1008,10 @@ pub fn build(w: &World, g: &Game) -> Built {
         } else if b.c.contains("GeoThermal") {
             v["gen"] = json!(rn(b.pwr.as_ref().and_then(|p| p.f("mBaseProduction")).unwrap_or(0.0), 1));
         }
+        // Kraftwerk oder Maschine ohne Anschluss an ein Stromnetz
+        if !w.grids.is_empty() && b.grid.is_none() && (v.get("gen").is_some() || v.get("mw").is_some()) {
+            v["ng"] = json!(1);
+        }
         machines.push(v);
     }
     out.insert("machines".into(), Value::Array(machines));
@@ -1012,6 +1074,8 @@ pub fn build(w: &World, g: &Game) -> Built {
         ("capGW", "Kraftwerkskapazität", json!(rn(cap_gw, 1)), "GW"),
         ("runGW", "davon laufend", json!(rn(run_gw, 1)), "GW"),
         ("consMax", "Verbrauch maximal", json!(rn(cons_max, 1)), "GW"),
+        ("gridGW", "davon am Stromnetz", json!(rn(if w.grids.is_empty() { cap_gw } else { grid_cap }, 1)), "GW"),
+        ("gridMax", "Volllast am Stromnetz", json!(rn(if w.grids.is_empty() { cons_max } else { grid_max }, 1)), "GW"),
         ("consSnap", "Verbrauch beim Speichern", json!(rn(cons_snap, 1)), "GW"),
         ("fuelNeed", "Treibstoffbedarf Kraftwerke", json!(r0(fuel_need)), "m³/min"),
         ("fuelMade", "Treibstoffproduktion (Soll)", json!(r0(fuel_made)), "m³/min"),

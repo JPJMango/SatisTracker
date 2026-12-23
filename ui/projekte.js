@@ -95,7 +95,7 @@
     [[fmt(n), 'Maschinen'], [mwTxt(mw + dig), 'Strom mit Förderung'], [fmt(list.length), list.length === 1 ? 'Projekt geplant' : 'Projekte geplant']].forEach(([v, l]) => { const s = mk('span'); s.append(mk('b', null, v), ' ' + l); figs.append(s); });
     box.append(sec('Alles Geplante zusammen', figs));
     if (!list.length) { box.append(mk('p', 'note', 'Setzt ein Projekt auf „Geplant“, dann zählt es hier mit.')); return box; }
-    const ov = (k) => { const r = dash.data('overview'), x = r.status === 'ok' && r.data.find((y) => y.key === k); return x ? Number(x.value) * 1000 : 0; }, cap = ov('capGW'), spare = cap - ov('consMax');
+    const ov = (k) => { const r = dash.data('overview'), x = r.status === 'ok' && r.data.find((y) => y.key === k); return x ? Number(x.value) * 1000 : 0; }, cap = ov('gridGW') || ov('capGW'), spare = cap - (ov('gridMax') || ov('consMax'));
     if (cap) { const ok = spare >= mw + dig, l = mk('div', ok ? 'ok' : 'bad', ok ? 'Euer Netz reicht: ' + mwTxt(spare) + ' Reserve bei Volllast.' : 'Strom reicht nicht: ' + mwTxt(Math.max(0, spare)) + ' Reserve, es fehlen ' + mwTxt(mw + dig - spare) + '. '); if (!ok) l.append(button('gw-btn gw-btn-s', 'Stromplaner', () => gwNav.show('stromplaner'))); box.lastChild.append(l); }
     // Vorhandenes: Bedarf aller Projekte gegen Überschuss und Lieferung anderer Projekte
     const use = Array.from(F).filter(([, x]) => x.use > 1e-6).map(([id, x]) => { const net = Math.max(0, (bal.get(id) || {net: 0}).net), have = net + x.made; return {id, x, net, have, miss: x.use - have}; }).sort((a, b) => b.miss - a.miss);

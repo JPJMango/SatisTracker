@@ -56,7 +56,7 @@
     out.world = lv && gwLive.data.session && gwLive.data.session.SessionName ? gwLive.data.session.SessionName : (document.getElementById('gw-save') || {}).selectedOptions?.[0]?.textContent || '';
     out.at = lv ? new Date(gwLive.data.at).toLocaleTimeString('de-AT', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : (ov.get('saved') || '');
     if (P) out.power = {cons: P.cons, cap: P.cap, max: P.max, fuse: P.fuse};
-    else if (ov.size) out.power = {cons: (ov.get('consSnap') || 0) * 1000, cap: (ov.get('capGW') || 0) * 1000, max: (ov.get('consMax') || 0) * 1000, fuse: false};
+    else if (ov.size) out.power = {cons: (ov.get('consSnap') || 0) * 1000, cap: (ov.get(ov.has('gridGW') ? 'gridGW' : 'capGW') || 0) * 1000, max: (ov.get(ov.has('gridMax') ? 'gridMax' : 'consMax') || 0) * 1000, fuse: false};
     out.risks = window.gwRisks ? gwRisks().slice(0, 4) : [];
     out.starving = lv ? gwLive.starving().slice(0, 4).map((s) => ({id: s.id, name: s.name, miss: s.miss})) : [];
     const stp = lv ? gwLive.stopped() : null;

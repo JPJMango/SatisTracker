@@ -52,6 +52,7 @@ Die Skripte erwarten die eingebauten Spieldaten (englische Namen): `ui/dev-data.
 | `planviews.py` | Planer-Prototyp: Ansichten Bisher, Karten, Fluss, Bauliste je Plan (Heavy Modular Frame, Turbo Fuel), Merken der Auswahl, Zoom, keine JS-Fehler; Bilder hell/dunkel bei 1440 und 820 px nach `GW_TEST_OUT` |
 | `kompakt.py` | Planer, Ansicht Kompakt: passt ins Fenster, Ein- und Ausgänge ergänzen, ändern, erweitern und entfernen, Rezeptwahl, fertige Pläne, Nebenprodukte wiederverwenden, Rücksprung; dazu der Rechenkern über alle Waren (Warenbilanz, Bandstufe, Rezeptsuche) |
 | `takt.py` | Planer, Takt je Schritt: eigener Takt, feste Maschinenzahl, Shards, teilweise Somersloops, automatisch verteilen; Kapazität, Grenzen und Strom über alle Waren |
+| `netz.py` | Tab Strom: Stand des Netzes (Verbrauch, möglich, frei, Volllast), Kraftwerke und Verbraucher ohne Anschluss mit Sprung auf die Karte, mehrere Netze, ältere Daten ohne Netze |
 | `stromplan.py` | Stromplaner: bekannte Werte (Brennwerte, Wasser, Müll, Augmenter), Ziel nach Eigenbedarf, Bedienung in beiden Richtungen, Merken, Sprung in den Produktionsplaner |
 | `projekte.py` | Projekte: speichern, Status, Gesamtbedarf, Überschüsse nicht doppelt verplant, Lieferung zwischen Projekten, Umbenennen, Löschen; Förderung mit Miner-Stufe, Takt und freien Knoten; Bewegung in der Kette (Aufbau, Gleiten, laufende Bänder, aus bei „wenig“) |
 | `statistik.py [light\|dark]` | Verlauf und Vergleich (rechnet den Verlauf im Test auf 14 Stände hoch), Etagen-Filter und Inselnamen auf der Karte |

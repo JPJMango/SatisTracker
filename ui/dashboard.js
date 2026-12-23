@@ -216,10 +216,10 @@
   dash.draw('power', (el) => {
     if (!gwReady(el, 'power')) return;
     const kind = el.dataset.kind;
-    const rows = dash.data('power').data.filter((d) => d.kind === kind).map((d) => ({label: d.name + ' (' + d.count + ')', v: d.runningMW, v2: d.capacityMW, fuel: d.fuel, fpm: d.fuelPerMin}));
+    const rows = dash.data('power').data.filter((d) => d.kind === kind).map((d) => ({label: d.name + ' (' + d.count + ')', off: d.off, offMW: d.offMW, v: d.runningMW, v2: d.capacityMW, fuel: d.fuel, fpm: d.fuelPerMin}));
     gwBars(el, rows, {aria: kind === 'Erzeugung' ? 'Balken: Kraftwerkskapazität und laufende Leistung je Typ' : 'Balken: maximaler und aktueller Verbrauch je Gebäudetyp',
       text: (d) => gwFmt(d.v) + ' / ' + gwFmt(d.v2),
-      tip: (d) => (kind === 'Erzeugung' ? 'läuft ' : 'beim Speichern ') + gwFmt(d.v) + ' MW von ' + gwFmt(d.v2) + ' MW' + (d.fuel ? ' · ' + gwFmt(d.fpm, 1) + ' ' + d.fuel + '/min' : '')});
+      tip: (d) => (kind === 'Erzeugung' ? 'läuft ' : 'beim Speichern ') + gwFmt(d.v) + ' MW von ' + gwFmt(d.v2) + ' MW' + (d.fuel ? ' · ' + gwFmt(d.fpm, 1) + ' ' + d.fuel + '/min' : '') + (d.off ? ' · ' + gwFmt(d.off) + ' ohne Anschluss (' + gwFmt(d.offMW) + ' MW)' : '')});
   });
 
   // Rohstoffe: Bedarf (farbig) vor der Förderung (grau). Reicht die Förderung nicht, ist der Balken rot.

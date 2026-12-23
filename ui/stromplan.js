@@ -163,8 +163,9 @@
     return C;
   };
   const over = (k) => { const r = dash.data('overview'); const x = r.status === 'ok' && r.data.find((y) => y.key === k); return x ? Number(x.value) * 1000 : 0; };
+  const netz = () => over('gridGW') || over('capGW');   // Kraftwerke am Stromnetz
   const freeGeo = () => { const r = dash.data('nodes'), f = [0, 0, 0]; if (r.status === 'ok') r.data.forEach((n) => { if (n.k === 'g' && !n.o && n.p >= 0 && n.p <= 2) f[n.p]++; }); return f; };
-  const opt = () => ({clock: S.clock / 100, locked: S.locked, geo: S.geo, apa: S.apa, apaFed: Math.min(S.apaFed, 10 - S.apa), exist: over('capGW')});
+  const opt = () => ({clock: S.clock / 100, locked: S.locked, geo: S.geo, apa: S.apa, apaFed: Math.min(S.apaFed, 10 - S.apa), exist: netz()});
 
   // Rechnen in Häppchen, damit die Oberfläche flüssig bleibt; je Einstellung gemerkt
   const memo = {key: '', list: [], mix: [], done: false}, picks = new Map();
@@ -334,7 +335,7 @@
   const details = (e, X) => {
     const box = mk('aside', 'gw-st-det'); box.setAttribute('aria-label', 'Details');
     if (!e) { box.append(mk('p', 'note', 'Links einen Weg wählen.')); return box; }
-    const T = e.T, P = e.parts, cap = over('capGW'), use = over('consMax'), big = mk('div', 'gw-st-big');
+    const T = e.T, P = e.parts, cap = netz(), use = (over('gridMax') || over('consMax')), big = mk('div', 'gw-st-big');
     big.append(mk('b', T.net < 0 ? 'bad' : null, gw(T.net)), mk('span', 'lbl', ' nutzbarer Strom mehr'));
     const A = mk('section'); A.append(big);
     if (cap) { const after = cap + T.gross + T.geo + T.apa + T.boost, u = use + T.own + T.matrix; A.append(mk('div', 'lbl', 'Euer Netz: ' + gw(cap) + ' → ' + gw(after) + ' Kapazität bei höchstens ' + gw(u) + ' Verbrauch')); }

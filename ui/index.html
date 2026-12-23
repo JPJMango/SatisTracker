@@ -226,9 +226,11 @@
 </section>
 
 <section id="strom" class="card gw-sec" hidden aria-labelledby="h-strom">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-strom"/></svg><h2 id="h-strom" tabindex="-1">Strom</h2><span class="gw-sum">Kraftwerke und Verbraucher</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-strom"/></svg><h2 id="h-strom" tabindex="-1">Strom</h2><span class="gw-sum">Stand des Netzes, Kraftwerke und Verbraucher</span></div>
 <div class="sec">
   <p class="note gw-explain">Kraftwerke skalieren linear mit dem Takt, Verbraucher mit Takt<sup>1,32</sup>; ein voller Somersloop vervierfacht den Verbrauch. Hypertube-Eingänge: <span data-draw="cell" data-source="power" data-field="count" data-where="id=use_Build_PipeHyperStart_C">—</span> Stück, <span data-draw="cell" data-source="power" data-field="runningMW" data-where="id=use_Build_PipeHyperStart_C">—</span> MW. Fuel: Raffinerien zu <span data-draw="cell" data-source="production" data-field="efficiency" data-where="id=Recipe_LiquidFuel_C|Build_OilRefinery_C">—</span> % ausgelastet, <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelMade">—</span> m³/min für <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelNeed">—</span> m³/min Bedarf.</p>
+  <div id="stromnetz" data-draw="stromnetz" data-source="overview power grids machines"></div>
+  <div class="gw-nz-live"><h3>Jetzt live</h3><div data-draw="livepower"></div></div>
   <div class="legend"><span><span class="sw sq" data-c="cap"></span> Kapazität bzw. Maximum</span><span><span class="sw sq" data-c="run"></span> laufend bzw. beim Speichern</span></div>
   <div class="two">
     <div id="erzeugung"><h3>Kraftwerke (MW)</h3><div class="chart dash-skeleton" data-draw="power" data-kind="Erzeugung" data-source="power"></div></div>
@@ -537,6 +539,7 @@
 <script src="planviews.js"></script>
 <script src="plantakt.js"></script>
 <script src="projekte.js"></script>
+<script src="netz.js"></script>
 <script src="plankompakt.js"></script>
 <script src="stromplan.js"></script>
 <script src="plangraph.js"></script>

@@ -1113,3 +1113,19 @@ th[aria-sort=descending] .gw-alt-sort::after{border-top:5px solid currentColor;b
 .gw-pe-code{flex:1 1 180px;min-width:0}
 .gw-pe-stapel{display:grid;gap:var(--cds-gap-md);min-width:0}.gw-pe-stapel .gw-pe-teil:first-child{border-top:1px solid var(--color-border-line);padding-top:10px}
 .gw-ic-probe::before{content:'Zeichnung und Spiel-Icon im Vergleich';flex-basis:100%;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}.gw-ic-fehlt .gw-cempty{margin:4px 0 6px;font-size:var(--cds-font-size-caption)}.gw-ic-probe[hidden]{display:none}
+/* Tab Strom: Stand des Netzes (netz.js) */
+.gw-nz-when{margin:0 0 8px;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.gw-nz-ts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-sm)}
+.gw-nz-t{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg)}
+.gw-nz-t b{font:400 26px/1.2 var(--font-ui-serif);font-variant-numeric:tabular-nums}.gw-nz-t small{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.gw-nz-t.ok b{color:var(--color-ok)}.gw-nz-t.bad b,.gw-nz-t.bad small{color:var(--color-bad)}.gw-nz-t.warn b{color:var(--color-warn)}
+.gw-nz-m{margin:14px 0}.gw-nz-bar{position:relative;height:22px;border-radius:6px;background:var(--cds-chart-grid);overflow:hidden}
+.gw-nz-bar i{position:absolute;left:0;top:0;bottom:0}.gw-nz-bar .cap{background:color-mix(in srgb,var(--color-ok) 22%,var(--color-bg))}
+.gw-nz-bar .max{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--color-fg) 24%,transparent) 0 4px,transparent 4px 8px)}.gw-nz-bar .max.bad{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--color-bad) 60%,transparent) 0 4px,transparent 4px 8px)}
+.gw-nz-bar .use{background:var(--cds-chart-series-1,#3b82c4)}.gw-nz-bar .mark{width:3px;margin-left:-3px;background:var(--color-fg)}
+.gw-nz-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}.gw-nz-leg span{display:inline-flex;align-items:center;gap:6px}
+.gw-nz-leg i{width:14px;height:10px;border-radius:2px}.gw-nz-leg .use{background:var(--cds-chart-series-1,#3b82c4)}.gw-nz-leg .mark{width:3px;height:14px;background:var(--color-fg)}
+.gw-nz-leg .max{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--color-fg) 45%,transparent) 0 2px,transparent 2px 4px)}.gw-nz-leg .max.bad{background:repeating-linear-gradient(135deg,var(--color-bad) 0 2px,transparent 2px 4px)}
+.gw-nz-as{display:grid;gap:6px;margin:0 0 14px}.gw-nz-a{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--color-border-line);border-left:4px solid var(--color-fg-muted);border-radius:var(--cds-radius);background:var(--color-bg)}
+.gw-nz-a.bad{border-left-color:var(--color-bad)}.gw-nz-a.warn{border-left-color:var(--color-warn)}.gw-nz-a>div{flex:1;min-width:0}.gw-nz-a b,.gw-nz-a span{display:block}.gw-nz-a span{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}.gw-nz-a .gw-btn{flex:none}
+.gw-nz-tab{overflow-x:auto;margin-bottom:14px}.gw-nz-live{margin:0 0 14px}.gw-nz-live:has([data-draw]:empty){display:none}

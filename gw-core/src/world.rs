@@ -70,6 +70,10 @@ pub struct Building {
     pub built_by: Option<i32>,
     /// im Spiel angehalten (mIsProductionPaused)
     pub paused: bool,
+    /// Stromnetz (mCircuitID), None ohne Anschluss
+    pub grid: Option<i32>,
+    /// Ladung eines Stromspeichers in MWh
+    pub charge: f64,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -106,6 +110,8 @@ pub struct World {
     /// Absturzstellen: x, y, z (cm) und ob schon geleert
     pub pods: Vec<(f64, f64, f64, bool)>,
     pub subsystems: HashMap<String, Props>,
+    /// Stromnetze im Spielstand; leer, wenn er keine nennt
+    pub grids: Vec<i32>,
     pub play_seconds: i32,
     pub saved_ms: i64,
     pub session: String,
@@ -143,6 +149,18 @@ pub fn extract(save: &Save) -> World {
         save_name: save.header.save_name.clone(),
         ..Default::default()
     };
+    // Welches Gebäude hängt an welchem Stromnetz? Die Netze nennen ihre Anschlüsse als „<Gebäude>.<Anschluss>“.
+    let mut grid_of: HashMap<String, i32> = HashMap::new();
+    for o in save.objects.iter().filter(|o| o.class() == "FGPowerCircuit") {
+        let p = save.data(o).props;
+        let Some(id) = p.f("mCircuitID").map(|v| v as i32) else { continue };
+        w.grids.push(id);
+        for v in p.arr("mComponents") {
+            if let Some((b, _)) = v.as_s().and_then(|s| s.rsplit_once('.')) {
+                grid_of.insert(b.to_string(), id);
+            }
+        }
+    }
     for o in &save.objects {
         let c = o.class();
         let is_build = c.starts_with("Build_") || c.starts_with("BUILD_");
@@ -154,6 +172,8 @@ pub fn extract(save: &Save) -> World {
             if let Some(r) = p.s("mCurrentRecipe") {
                 b.recipe = Some(last(r).to_string());
             }
+            b.grid = grid_of.get(&o.instance).copied();
+            b.charge = f(p, "mPowerStore").unwrap_or(0.0);
             b.paused = matches!(p.get("mIsProductionPaused"), Some(V::Bool(true)));
             if let Some(v) = f(p, "mCurrentPotential") {
                 b.clock = v;
