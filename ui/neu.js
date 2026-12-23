@@ -1,6 +1,12 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.13', d: '2026-12-24', items: [
+    'Ausbau → „Produkt wählen“: Ware und Menge angeben, die App schlägt bis zu drei Standorte vor, mit freien Knoten, Reinheit, Fördermenge und Entfernung.',
+    'Der Vorschlag teilt die Fabrik in Module mit Maschinen und Strom. Fehlt ein Rohstoff in der Nähe, steht die nächste freie Stelle dabei.',
+    'Bahnhöfe auf der Karte mit Namen, unter „Wege“ ein- und ausschaltbar. Auch auf den kleinen Karten in Logistik und Ausbau.',
+    'Geteilte Ansicht: „Mehr Optionen“ deckt nur noch die Hälfte mit dem Planer ab.'
+  ]},
   {v: '0.1.12', d: '2026-12-23', items: [
     'Vollbild (F11 oder Knopf neben der Suche): Leitwarte mit Kennzahlen, Uhr und Tafeln. „Rundlauf“ blättert alle 20 Sekunden weiter, Esc beendet.',
     'Leiste links, rechts, oben oder unten, dazu Breite, Hintergrund, Symbole und Gruppen (Einstellungen → Navigation).',
