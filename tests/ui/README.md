@@ -40,6 +40,8 @@ Die Skripte erwarten die eingebauten Spieldaten (englische Namen): `ui/dev-data.
 | `plaene.py` | Planer: Pläne speichern, umbenennen, kopieren, löschen, öffnen; Plan-Code, Link, Export/Import, Text, kaputte Eingaben, gesperrte Rezepte |
 | `knoten.py [light\|dark] [Breite]` | Ressourcenknoten: Panel mit Zählung, Reinheit- und Rohstoff-Filter, „nur freie“, Klick-Details, Brunnen-Gruppe, Suche nach dem nächsten freien Knoten; einmal ohne und einmal mit dem nachgebauten FRM-Server (startet ihn selbst auf Port 8081); Bilder `k_*.png` |
 | `knotenmarke.py [light\|dark] [Breite]` | Knoten markieren (#30): Knopf in der Knotenkarte, ganzer Brunnen, Ring auf der Karte, Markieren und Entfernen per Auswahl (auch nach Ebene aus/an), Liste mit Entfernen, Merken über Neuladen, Hinweis bei belegten Knoten, „In den Ausbau“ (anhängen, zusammenzählen, ersetzen, Wasser nicht übernommen, höchstens 30 Zeilen, über 99 Miner in weitere Zeilen; in geteilter Ansicht neben der Karte), alle Knoten der Welt gemerkt, kaputter gespeicherter Wert. Bilder km*.png |
+| `standort.py` | Ausbau, Produkt wählen: Standort, Knoten je Rohstoff, Fehlendes, Weglassen, Ort und Umkreis, Module, Planer und große Karte, Merken, dunkel, 420 px, geteilte Ansicht, Leiste unten, Daten ohne Knoten und ohne Spielstand; Bilder `so_*.png` |
+| `bahnhof.py` | Bahnhöfe: Ebene auf der großen Karte und Schalter auf den kleinen Karten (gemerkt), Namen beim Hineinzoomen, Spielstand ohne Bahnhöfe; Bilder `bf_*.png` |
 | `bewegung.py` | Bewegung: Aufklappen und Zuklappen gleiten (auch per Tastatur, Zustand gemerkt), nach neuem Spielstand zählt die Spielzeit hoch und Balken wachsen vom alten Wert aus, im Planer zählt die Kennzahl nach einer Änderung; nichts davon beim ersten Zeigen, mit „Bewegung reduzieren“ im System und mit „Bewegung: wenig“ |
 | `einstellungen.py` | Einstellungen: Version oben, Themen ein- und ausklappen (gemerkt, Tastatur, Sprung aus der Suche, Kurzstand), Spalten bei 420 bis 1900 px, Dedicated Server nur in der Desktop-App, Update-Hinweis mit nachgestellter Desktop-App; Bilder `einst_*.png` |
 | `aussehen.py` | Aussehen: fertige und eigene Stile, Lesbarkeit aller Farbwelten, Schriften, Luft, Zeilenhöhe, Ecken, Kästen, Breite, Stil-Code (auch kaputte), Stil ab dem ersten Bild; Bilder `as_*.png` |
@@ -63,6 +65,6 @@ Die Skripte erwarten die eingebauten Spieldaten (englische Namen): `ui/dev-data.
 | `fakededicated/server.py [--port 8443] [--token T] [--newcert] [--pascal]` | nachgebauter Dedicated Server für die App selbst: in den Einstellungen Adresse `127.0.0.1`, Port 8443, Token `TEST-TOKEN`; mit `--newcert` ein anderes Zertifikat, um die Fingerprint-Warnung zu sehen |
 | `fakefrm/server.py ui/dev-data.json 8080` | nachgebauter FRM-Server für Live-Daten ohne laufendes Spiel (Icons sind einfarbige Platzhalter; Rohstoff und Reinheit der Knoten sind aus der Lage abgeleitet, nicht die echten) |
 
-Ein Befund ist gewollt: `tabs_audit.py` meldet im Planer, dass Eingabefeld und Knopf der Auswahlliste (`gw-combo`) überlappen.
+Ein Befund ist gewollt: `tabs_audit.py` meldet im Planer und im Ausbau, dass Eingabefeld und Knopf der Auswahlliste (`gw-combo`) überlappen.
 
 Die Rust-Tests laufen mit `GW_TEST_SAVE=/pfad/zu/WELT.sav cargo test -p gw-core --release`.

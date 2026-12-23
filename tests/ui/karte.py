@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # Tasten
     pg.mouse.move(cx, cy); a = T(); pg.keyboard.press('ArrowRight'); c = T(); check('Pfeil schiebt', abs(a[0] - c[0] - 90) < 1 and a[1] == c[1], (a, c)); pg.keyboard.press('+'); check('+ zoomt', T()[2] > c[2]); pg.keyboard.press('-'); check('− zurück', abs(T()[2] - c[2]) < 1e-6); pg.keyboard.press('f'); pg.wait_for_timeout(800); check('F zeigt die Fabrik', abs(T()[0] - a[0]) < 2, (T(), a))
     # Nur Karte: Leiste
-    cnt = lambda i: pg.inner_text(f'.gw-mv-lay[data-id={i}] .gw-mv-count'); was = cnt('wege'); pg.click('.gw-mv-lay[data-id=wege] .gw-mv-eye'); check('Auge blendet aus', cnt('wege') == '0/5' and not ev("() => gwMainMap.on.has('belt')")); pg.click('.gw-mv-lay[data-id=wege] .gw-mv-eye'); check('und mit derselben Auswahl ein', cnt('wege') == was)
+    cnt = lambda i: pg.inner_text(f'.gw-mv-lay[data-id={i}] .gw-mv-count'); was = cnt('wege'); pg.click('.gw-mv-lay[data-id=wege] .gw-mv-eye'); check('Auge blendet aus', cnt('wege') == '0/6' and not ev("() => gwMainMap.on.has('belt')")); pg.click('.gw-mv-lay[data-id=wege] .gw-mv-eye'); check('und mit derselben Auswahl ein', cnt('wege') == was)
     for i in ('ansicht', 'gebäude', 'wege', 'welt', 'farbe', 'knoten'):
         i = 'geb' if i == 'gebäude' else i
         if 'auf' not in pg.get_attribute(f'.gw-mv-lay[data-id={i}]', 'class').split(): pg.click(f'.gw-mv-lay[data-id={i}] .gw-mv-t')

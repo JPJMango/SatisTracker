@@ -74,6 +74,8 @@ pub struct Building {
     pub grid: Option<i32>,
     /// Ladung eines Stromspeichers in MWh
     pub charge: f64,
+    /// Name im Spiel, nur bei Bahnhöfen
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -161,6 +163,16 @@ pub fn extract(save: &Save) -> World {
             }
         }
     }
+    // Bahnhofsnamen stehen nicht am Gebäude, sondern in einem eigenen Objekt, das auf den Bahnhof zeigt
+    let mut station_name: HashMap<String, String> = HashMap::new();
+    for o in save.objects.iter().filter(|o| o.class() == "FGTrainStationIdentifier") {
+        let p = save.data(o).props;
+        if let (Some(st), Some(V::S(n))) = (p.s("mStation"), p.get("mStationName")) {
+            if !n.trim().is_empty() {
+                station_name.insert(st.to_string(), n.trim().to_string());
+            }
+        }
+    }
     for o in &save.objects {
         let c = o.class();
         let is_build = c.starts_with("Build_") || c.starts_with("BUILD_");
@@ -172,6 +184,7 @@ pub fn extract(save: &Save) -> World {
             if let Some(r) = p.s("mCurrentRecipe") {
                 b.recipe = Some(last(r).to_string());
             }
+            b.name = station_name.remove(&o.instance);
             b.grid = grid_of.get(&o.instance).copied();
             b.charge = f(p, "mPowerStore").unwrap_or(0.0);
             b.paused = matches!(p.get("mIsProductionPaused"), Some(V::Bool(true)));

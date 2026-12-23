@@ -217,7 +217,7 @@
       const st = gwMap.mount(el, {
         label: 'Karte mit der vorgeschlagenen Sammel-Route',
         height: (W) => Math.max(340, Math.min(560, Math.round(W * 0.75))),
-        layers: () => BACKDROP,
+        layers: () => BACKDROP, bahn: true,
         start: () => null,
         overlay: (ctx, sx, sy, k) => {
           const r = getRoute();
@@ -514,7 +514,7 @@
       const st = gwMap.mount(el, {
         label: 'Karte mit den Fabrik-Inseln und der gewählten Strecke',
         height: (W) => Math.max(340, Math.min(560, Math.round(W * 0.75))),
-        layers: () => BACKDROP,
+        layers: () => BACKDROP, bahn: true,
         overlay: (ctx, sx, sy, k) => {
           const fg = getComputedStyle(document.documentElement).getPropertyValue('--color-fg').trim();
           const bg = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim();

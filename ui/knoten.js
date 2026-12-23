@@ -901,6 +901,8 @@
     rows: () => (model() || {rows: []}).rows,
     open: openCard, close: closeCard, zoomTo,
     state: () => S,
+    // Bausteine für den Ausbau (standort.js)
+    symbol, shapePath, colorOf, resName, PUR,
     // Markieren für den Ausbau (#30)
     mark: setMarked, marked: markedRows, inArea, isMarked, toAusbau, take: takeToAusbau
   };

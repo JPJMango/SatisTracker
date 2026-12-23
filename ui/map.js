@@ -2,8 +2,8 @@
 // Detailstufen: weit draußen Inseln als Blasen und Sammelobjekte gruppiert, mittig Symbole je Gebäudeart,
 // nah dran zusätzlich Namen. Namen und Zahlen kommen erst, wenn die Karte ruht, damit Ziehen flüssig bleibt.
 (function () {
-  const R = {node: 1.7, slug: 1.6, mercer: 2.2, sloop: 2.8, pod: 3.4, podx: 2.8, prod: 2.6, extract: 3, power: 3.1, storage: 2.5, special: 3.9, crate: 3.4, player: 5};
-  const ORDER = ['node', 'storage', 'prod', 'extract', 'power', 'special', 'podx', 'slug', 'mercer', 'sloop', 'pod', 'crate', 'player'];
+  const R = {node: 1.7, slug: 1.6, mercer: 2.2, sloop: 2.8, pod: 3.4, podx: 2.8, prod: 2.6, extract: 3, power: 3.1, storage: 2.5, special: 3.9, station: 4.2, crate: 3.4, player: 5};
+  const ORDER = ['node', 'storage', 'prod', 'extract', 'power', 'special', 'station', 'podx', 'slug', 'mercer', 'sloop', 'pod', 'crate', 'player'];
   const LINES = [['wire', 0.6], ['rail', 1.6], ['pipe', 1.2], ['belt', 1.4], ['tube', 1.2]];
   const X0 = -3400, X1 = 4400, Y0 = -3900, Y1 = 3900;
   const MACH = new Set(['prod', 'extract', 'power']);
@@ -12,6 +12,7 @@
   const GHOST = 0.1;   // Deckkraft für alles außerhalb der gewählten Etage
   const PPM_FAR = 0.5;   // Pixel je Meter: darunter Inseln als Blasen und Sammelobjekte gruppiert
   const PPM_NAMES = 2.2; // darüber Namen an den Maschinen
+  const PPM_BAHN = 0.25; // darüber Namen an den Bahnhöfen
   const CELL = 34;       // Kantenlänge einer Gruppe in Pixeln
   const TAU = Math.PI * 2;
 
@@ -28,10 +29,11 @@
     box: [[-1.15, -0.62], [1.15, -0.62], [1.15, 0.62], [-1.15, 0.62]],
     star: star(5, 1.4, 0.62),
     cross: [[-0.4, -1.2], [0.4, -1.2], [0.4, -0.4], [1.2, -0.4], [1.2, 0.4], [0.4, 0.4], [0.4, 1.2], [-0.4, 1.2], [-0.4, 0.4], [-1.2, 0.4], [-1.2, -0.4], [-0.4, -0.4]],
-    hex: ngon(6, 1.12, 0)
+    hex: ngon(6, 1.12, 0),
+    schild: [[-1, -1.05], [1, -1.05], [1, 0.3], [0, 1.25], [-1, 0.3]]
   };
-  // Fertigung Quadrat, Förderung Dreieck (bohrt nach unten), Strom Raute, Lager Kiste, Sonderbauten Stern
-  const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', crate: 'hex', pod: 'cross', podx: 'cross', node: 'ring', well: 'ring', geyser: 'diamond'};
+  // Fertigung Quadrat, Förderung Dreieck (bohrt nach unten), Strom Raute, Lager Kiste, Sonderbauten Stern, Bahnhof Schild
+  const SHAPE = {prod: 'square', extract: 'tri', power: 'diamond', storage: 'box', special: 'star', station: 'schild', crate: 'hex', pod: 'cross', podx: 'cross', node: 'ring', well: 'ring', geyser: 'diamond'};
   const shapeOf = (cat) => SHAPE[cat] || 'circle';
 
   // Teilpfad für ein Symbol. closePath nur, wenn der Pfad danach auch einen Rand bekommt (close): Chrome und WebView2
@@ -635,7 +637,7 @@
         ctx.fill();
         ctx.globalAlpha = 1;
       }
-      const edge = r >= 4.5 || cat === 'player' || cat === 'crate';   // bekommt unten einen Rand
+      const edge = r >= 4.5 || cat === 'player' || cat === 'crate' || cat === 'station';   // bekommt unten einen Rand
       ctx.beginPath();
       for (const d of arr) if (d.x >= vx0 && d.x <= vx1 && d.y >= vy0 && d.y <= vy1 && (!zf || !FLOOR.has(cat) || inFloor(st, d))) addShape(ctx, sh, sx(d.x), sy(d.y), r, edge);
       if (sh === 'ring') {
@@ -692,6 +694,10 @@
     // Spielernamen immer, Maschinennamen nah dran, sobald die Karte ruht
     if (on.has('player')) (st.byCat.get('player') || []).forEach((d) => {
       label(ctx, C, taken, String(d.label || '').replace(/^Spieler: /, ''), sx(d.x) + 9, sy(d.y) - 10, '600 11px ' + C.font, C.fg, 'left');
+    });
+    if (on.has('station') && ppm >= PPM_BAHN && calmNow) (st.byCat.get('station') || []).forEach((d) => {
+      const x = sx(d.x), y = sy(d.y), name = String(d.label || '').replace(/^Bahnhof:? ?/, '');
+      if (name && x > -20 && y > -20 && x < W + 20 && y < H + 20) label(ctx, C, taken, name, x + R.station * rk + 5, y, '600 11px ' + C.font, C.fg, 'left');
     });
     if (st.cfg.names && ppm >= PPM_NAMES && calmNow) {
       const vis = [];
@@ -1126,6 +1132,7 @@
       // Esc bricht eine angefangene Form ab
       st.cancelDraw = () => { if (!st.drag) return false; st.drag = null; st.draft = null; st.justDrew = true; request(st); return true; };
     }
+    if (st.cfg.bahn) bahnSchalter(el, st);
     if ('ResizeObserver' in window) {
       // Größe geändert (Fenster, geteilte Ansicht, Trenner): unbewegte Karte neu einpassen, sonst Bildmitte und Maßstab beibehalten
       st.ro = new ResizeObserver(() => {
@@ -1152,7 +1159,7 @@
     if (!gwReady(el, 'mappoints', 'maplines')) { st.P = null; return false; }
     const fresh = st.P !== dash.data('mappoints').data || st.L !== dash.data('maplines').data;
     size(el, st);
-    st.on = st.cfg.layers();
+    st.on = layersOf(st);
     let kept = false;
     if (fresh) {
       const had = !!st.tree;
@@ -1165,9 +1172,37 @@
       const isl = dash.data('islands');
       st.isles = isl.status === 'ok' && Array.isArray(isl.data) ? isl.data : [];
     }
+    if (st.bahn) st.bahn.hidden = !(st.byCat && st.byCat.has('station'));
     request(st);
     // true heißt für die Ansichten: neu einpassen
     return fresh && !kept;
+  }
+
+  // Bahnhöfe auf den kleinen Karten (Logistik, Ausbau): ein gemeinsamer Schalter unten links in jeder Karte.
+  // Die große Karte hat ihre eigene Ebene; beides wird getrennt gemerkt.
+  const BKEY = 'gw-bahnhof-v1', BAHN = {gross: true, klein: true};
+  try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}') || {}; Object.keys(BAHN).forEach((k) => { if (typeof o[k] === 'boolean') BAHN[k] = o[k]; }); } catch (e) { /* Standard: an */ }
+  const setBahn = (k, on) => { BAHN[k] = on; try { localStorage.setItem(BKEY, JSON.stringify(BAHN)); } catch (e) { /* egal */ } };
+  function layersOf(st) {
+    const on = st.cfg.layers();
+    return st.bahn && BAHN.klein ? new Set([...on, 'station']) : on;
+  }
+  function bahnSchalter(el, st) {
+    const l = document.createElement('label'), cb = document.createElement('input'), sw = document.createElement('span');
+    l.className = 'gw-bhfan';
+    l.hidden = true;
+    cb.type = 'checkbox';
+    cb.checked = BAHN.klein;
+    cb.addEventListener('change', () => {
+      setBahn('klein', cb.checked);
+      ALL.forEach((s) => { if (!s.bahn) return; s.bahn.querySelector('input').checked = BAHN.klein; if (s.on) { s.on = layersOf(s); request(s); } });
+    });
+    sw.className = 'sw sym';
+    sw.dataset.c = 'station';
+    sw.append(symbolSVG('station', gwColor('station')));
+    l.append(cb, sw, document.createTextNode('Bahnhöfe'));
+    el.append(l);
+    st.bahn = l;
   }
 
   window.gwMap = {redraw: () => ALL.forEach((st) => request(st)), mount, update, fabT, X0, X1, Y0, Y1, symbolSVG, shapePath, inShape, bbox, pip, simplify};
@@ -1175,7 +1210,7 @@
   // Ebenen-Vorlagen über der Legende
   const PRESETS = {
     fabrik: ['prod', 'extract', 'power', 'storage', 'special', 'found', 'belt', 'pipe', 'player'],
-    logistik: ['prod', 'extract', 'power', 'storage', 'special', 'belt', 'pipe', 'tube', 'rail', 'wire', 'player'],
+    logistik: ['prod', 'extract', 'power', 'storage', 'special', 'belt', 'pipe', 'tube', 'rail', 'station', 'wire', 'player'],
     erkunden: ['special', 'player', 'crate', 'sloop', 'mercer', 'slug', 'pod', 'podx', 'node', 'well', 'geyser', 'found']
   };
 
@@ -1184,6 +1219,8 @@
       const sec = el.closest('section') || document;
       paintSymbols();
       const A = () => window.gwArea || null;
+      const bcb = sec.querySelector('.gw-layer[value=station]');
+      if (bcb) { bcb.checked = BAHN.gross; bcb.addEventListener('change', () => setBahn('gross', bcb.checked)); }
       const st = mount(el, {layers: () => layersOn(sec), label: 'Karte der Welt mit Fabrikgebäuden, Förderbändern, Spielern und Sammelobjekten',
         islands: true, names: true, nodes: true,
         // Höhe gibt das Stylesheet vor (#karte-svg), die Zeichenfläche folgt dem Rahmen
@@ -1245,7 +1282,7 @@
       const onLayer = () => { st.on = layersOn(sec); request(st); markPreset(); markGroups(); };
       groups.forEach((g) => {
         const all = g.querySelector('.gw-lgall');
-        if (all) all.addEventListener('change', () => { g.querySelectorAll('.gw-layer').forEach((c) => { c.checked = all.checked; }); onLayer(); });
+        if (all) all.addEventListener('change', () => { g.querySelectorAll('.gw-layer').forEach((c) => { c.checked = all.checked; }); if (bcb && g.contains(bcb)) setBahn('gross', bcb.checked); onLayer(); });
       });
       markGroups();
       sec.querySelectorAll('.gw-layer').forEach((c) => c.addEventListener('change', onLayer));

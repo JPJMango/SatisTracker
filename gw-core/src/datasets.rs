@@ -751,6 +751,8 @@ pub fn build(w: &World, g: &Game) -> Built {
             Some("storage")
         } else if any(&["SpaceElevator", "HubTerminal", "Mam", "ResourceSink", "RadarTower", "TradingPost"]) {
             Some("special")
+        } else if c == "Build_TrainStation_C" {
+            Some("station")
         } else {
             None
         }
@@ -759,7 +761,11 @@ pub fn build(w: &World, g: &Game) -> Built {
     let mut pts = vec![];
     for b in bl {
         if let Some(mc) = mcat(&b.c) {
-            let label = g.bname(&b.c) + &b.recipe.as_ref().and_then(|r| recipes.get(r)).map(|r| format!(" – {}", s(&r["name"]))).unwrap_or_default();
+            let label = if mc == "station" {
+                b.name.as_ref().map_or("Bahnhof".to_string(), |n| format!("Bahnhof: {n}"))
+            } else {
+                g.bname(&b.c) + &b.recipe.as_ref().and_then(|r| recipes.get(r)).map(|r| format!(" – {}", s(&r["name"]))).unwrap_or_default()
+            };
             // z: Höhe in m, u: Handle des Bauenden (BuiltBy), nur wenn der Spielstand eins nennt
             let mut pt = json!({"cat": mc, "x": m(b.x), "y": m(b.y), "z": m(b.z), "n": 1, "label": label});
             if let Some(u) = b.built_by {

@@ -218,6 +218,7 @@
       if (rest < r.n) added++;
       if (rest > 0) dropped++;
     });
+    if (window.gwStandort) gwStandort.mode('vorkommen');
     changed();
     if (ST) drawRows();
     return {added, dropped};

@@ -33,6 +33,16 @@ fn echter_spielstand() {
     assert!(nodes.iter().filter(|n| n["k"] == "n").all(|n| n["r"].is_string() && n["p"].is_number()));
     assert!(nodes.iter().filter(|n| n["k"] == "s").all(|n| n["r"].is_string() && n["p"].is_number()));
     assert!(nodes.iter().filter(|n| n["k"] == "g").all(|n| n["p"].is_number()));
+    // Bahnhöfe: jeder steht auf der Karte, und jeder Name aus dem Spielstand kommt dort an
+    let built: Vec<_> = world.buildings.iter().filter(|b| b.c == "Build_TrainStation_C").collect();
+    let shown: Vec<_> = ds["mappoints"].as_array().unwrap().iter().filter(|p| p["cat"] == "station").collect();
+    let ids = save.objects.iter().filter(|o| o.class() == "FGTrainStationIdentifier").count();
+    eprintln!("Bahnhöfe: {}, mit Namen {}", built.len(), built.iter().filter(|b| b.name.is_some()).count());
+    assert_eq!(built.len(), shown.len());
+    assert!(ids == 0 || built.iter().any(|b| b.name.is_some()), "kein Bahnhofsname gelesen");
+    for n in built.iter().filter_map(|b| b.name.as_ref()) {
+        assert!(shown.iter().any(|p| p["label"] == format!("Bahnhof: {n}")));
+    }
     // angehaltene Maschinen: Grund „Pausiert“, nur bei Maschinen, die auch stillstehen
     let prod = ds["production"].as_array().unwrap();
     assert!(prod.iter().filter(|p| p["reason"] == "Pausiert").all(|p| p["idle"].as_u64().unwrap_or(0) > 0));

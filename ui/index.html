@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="kartenansicht.css">
 <link rel="stylesheet" href="vorhaben.css">
 <link rel="stylesheet" href="ansichten.css">
+<link rel="stylesheet" href="standort.css">
 <link rel="stylesheet" href="vollbild.css">
 <script src="start.js"></script>
 </head>
@@ -191,6 +192,7 @@
         <label><input type="checkbox" class="gw-layer" value="pipe" checked><span class="sw ln" data-c="pipe"></span>Rohre</label>
         <label><input type="checkbox" class="gw-layer" value="tube" checked><span class="sw ln" data-c="tube"></span>Hypertubes</label>
         <label><input type="checkbox" class="gw-layer" value="rail"><span class="sw ln" data-c="rail"></span>Schienen</label>
+        <label><input type="checkbox" class="gw-layer" value="station" checked><span class="sw sym" data-c="station"></span>Bahnhöfe</label>
         <label><input type="checkbox" class="gw-layer" value="wire"><span class="sw ln" data-c="wire"></span>Stromleitungen</label>
       </div>
     </fieldset>
@@ -413,7 +415,15 @@
 </section>
 
 <section id="ausbau" data-wikify class="card gw-sec" hidden aria-labelledby="h-ausbau">
-<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-ausbau"/></svg><h2 id="h-ausbau" tabindex="-1">Ausbau</h2><span class="gw-sum">Was neue Vorkommen ermöglichen</span></div>
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-ausbau"/></svg><h2 id="h-ausbau" tabindex="-1">Ausbau</h2><span class="gw-sum">Standort und Vorkommen</span></div>
+<div class="sec gw-so" id="gw-so" hidden>
+  <div class="gw-sotop dash-skeleton" data-draw="soctl"></div>
+  <div class="gw-sogrid" id="gw-sogrid" hidden>
+    <div class="map gw-lmap" data-draw="somap"></div>
+    <div class="gw-sonodes" data-draw="soinfo"></div>
+  </div>
+  <div data-draw="somod"></div>
+</div>
 <div class="sec gw-ausbau" data-draw="ausbau"></div>
 </section>
 
@@ -576,6 +586,7 @@
 <script src="komfort.js"></script>
 <script src="suche.js"></script>
 <script src="ausbau.js"></script>
+<script src="standort.js"></script>
 <script src="tour.js"></script>
 <script src="neu.js"></script>
 <script src="aenderungen.js"></script>

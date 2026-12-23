@@ -295,6 +295,19 @@ fn read_simple(r: &mut Reader, ty: &str) -> R<V> {
             r.i32()?;
             V::Ref(p)
         }
+        // FText: nur freier Text (Art -1, z. B. Bahnhofsnamen) und einfache Übersetzungstexte (Art 0)
+        "TextProperty" => {
+            r.u32()?;
+            match r.i8()? {
+                -1 => V::S(if r.i32()? != 0 { r.string()? } else { String::new() }),
+                0 => {
+                    r.string()?;
+                    r.string()?;
+                    V::S(r.string()?)
+                }
+                t => return err(format!("Textart {t} wird nicht gelesen")),
+            }
+        }
         _ => return err(format!("Typ {ty} wird nicht gelesen")),
     })
 }
