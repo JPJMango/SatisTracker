@@ -75,7 +75,6 @@
     clearTimeout(syncT);
     syncT = setTimeout(() => { if (window.gwBus) gwBus.send('ovdata', payload(), 'overlay'); }, 150);
   }
-  window.gwOverlaySync = sync;
   if (window.gwBus) {
     gwBus.on('ovhello', () => { gwBus.send('ovcfg', O, 'overlay'); gwBus.send('ovdata', payload(), 'overlay'); sendRecipes(true); });
     // Änderungen aus dem Overlay übernehmen (nicht zurücksenden)
@@ -193,7 +192,6 @@
     const t = document.getElementById('gw-toast');
     if (t) { t.style.cursor = 'pointer'; t.dataset.upd = txt; }
   }
-  window.gwUpdateNotice = announce;
   // Für den Tab „Änderungen“: liegt ein Update bereit?
   window.gwUpdateInfo = () => (upd.state === 'available' ? upd.info : null);
   const toastEl = document.getElementById('gw-toast');

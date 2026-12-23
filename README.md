@@ -79,6 +79,9 @@ Wie eine neue Version veröffentlicht wird: [docs/RELEASE.md](docs/RELEASE.md).
 Neu in der Desktop-App:
 
 - **Risiko-Radar** in der Übersicht: Treibstoff ohne Reserve, Defizite, deren Lager bald leer ist, volle Ausgänge, offene Festplatten; jeweils mit Knopf zum passenden Plan.
+- **Vorhaben**: Brett mit Jetzt, Als Nächstes, Später und Fertig; jedes Vorhaben sammelt Texte, Listen, Produktions- und Strompläne.
+- **Stand des Stromnetzes** im Tab Strom: Verbrauch, freie Leistung, Volllast, getrennte Netze sowie Kraftwerke und Maschinen ohne Anschluss.
+- **Ansichten je Seite**: Umschalter oben rechts, z. B. Leitstand, Mosaik, Blasen, Stromfluss, Flächen.
 - **Weltraumlift-Countdown** unter Fortschritt: Phasenkosten (Stand 1.0), Geliefertes, Lager, Produktion, geschätzte Zeit und ein Plan „Phase fertig in X Stunden“.
 - **Seit dem letzten Spielstand** und **Verlauf**: Die App merkt sich die Kennzahlen jedes Spielstands in `history.json` im App-Datenordner (unter Windows `%APPDATA%\app.satistracker`), auch wenn die Autosaves längst überschrieben sind.
 - **Karte mit Detailstufen**: weit draußen Inseln als beschriftete Blasen und Sammelobjekte als Zahlen, mittig eine Form je Gebäudeart (auch in der Legende), nah dran Namen an den Maschinen. Ebenen-Vorlagen Fabrik, Logistik, Erkunden. Nur der sichtbare Ausschnitt wird gezeichnet, Namen erst wenn die Karte ruht; Bänder werden zu Zügen verbunden.

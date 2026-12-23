@@ -136,12 +136,6 @@
 .gw .gw-symbols .sy-m{fill:var(--color-bg);stroke:var(--color-fg-muted);stroke-width:1px}
 .gw .gw-symbols .sy-oc{stroke:var(--color-fg);stroke-width:2.2px}
 .gw .gw-symbols .sy-s{fill:var(--color-warn)}
-.gw .gw-sub>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:var(--cds-gap-sm)}
-.gw .gw-sub>summary::-webkit-details-marker{display:none}
-.gw .gw-sub>summary::before{content:'';width:6px;height:6px;border-right:1.5px solid var(--color-fg-muted);border-bottom:1.5px solid var(--color-fg-muted);transform:rotate(-45deg);align-self:center;margin-right:4px}
-.gw .gw-sub[open]>summary::before{transform:rotate(45deg)}
-.gw .gw-sub>summary h3{margin:0}
-.gw .gw-sub>.note,.gw .gw-sub>.tw{margin-top:var(--cds-gap-sm)}
 .gw select.gw-recsel{max-width:240px;font-size:var(--cds-font-size-caption)}
 .gw td.pick{font-weight:600}
 .gw .gw-planview.big{position:fixed;top:0;left:0;right:0;height:100vh;z-index:50;background:var(--color-bg);padding:12px;box-sizing:border-box}

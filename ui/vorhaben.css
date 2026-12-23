@@ -46,4 +46,4 @@ button.gw-vh-undo,#gw-vh-undo{position:static;transform:none;box-shadow:none}
 /* schmal (geteilte Ansicht): entweder Brett oder Vorhaben */
 .gw-vh.schmal .gw-vh-body{grid-template-columns:minmax(0,1fr)}.gw-vh.schmal:not(.offen) .gw-vh-side,.gw-vh.schmal.offen .gw-vh-board{display:none}
 @media (prefers-reduced-motion:no-preference){.gw-vh-bar i{transition:width .25s ease}.gw-vh-card{transition:border-color .15s ease}}
-.gw-vh-head .gw-note,.gw-vh-head p{margin:0}
+.gw-vh-head p{margin:0}

@@ -140,6 +140,5 @@
 
   window.gwInfo = gwInfo;
   window.gwNote = gwNote;
-  window.gwInfoConvert = convert;
   convert(document);
 })();
