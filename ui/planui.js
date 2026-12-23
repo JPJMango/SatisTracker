@@ -1040,7 +1040,7 @@
         const card = mk('div', 'gw-cmpo' + (isCur ? ' cur' : ''));
         const top = mk('div', 'gw-cmpt');
         const nm = mk('span', 'gw-cmpn', z.o.name);
-        if (!z.o.unlocked) nm.append(mk('span', 'gw-tag', 'gesperrt'));
+        if (!z.o.unlocked) nm.append(gwRezept.status(z.o.id) || mk('span', 'gw-tag', 'gesperrt'));
         top.append(nm);
         if (isCur) top.append(mk('span', 'gw-tag on', 'aktiv'));
         else {
@@ -1060,7 +1060,8 @@
         stat(inMode ? fmt(z.rate) + ' /min Ausgabe' : fmt(Math.round(z.pts)) + ' Rohstoffpunkte', Math.abs(z[k1] - b1) < 1e-6);
         stat(fmt(z.machines) + ' Maschinen', z.machines === b2);
         stat(mwTxt(z.mw), Math.abs(z.mw - b3) < 1e-6);
-        card.append(top, stats);
+        const wie = {ware: s.itemId, rate: s.rate, gegen: s.recipeId};
+        card.append(...[top, gwRezept.fluss(z.o.id, wie), gwRezept.daten(z.o.id, wie), stats].filter(Boolean));
         grid.append(card);
       });
       box.append(grid, gwNote('Grün = bester Wert.', (inMode ? 'Ausgabe mit euren Eingängen. ' : 'Rohstoffe als gewichtete Punkte pro Minute; seltene Erze zählen mehr, 1 Punkt = 1 Eisenerz. ')

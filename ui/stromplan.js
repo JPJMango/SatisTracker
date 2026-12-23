@@ -409,7 +409,7 @@
     box.append(head(o, X), mk('div', 'gw-st-body'));
     el.replaceChildren(box);
     const top = box.getBoundingClientRect().top + scrollY;
-    box.style.setProperty('--st-h', Math.max(560, Math.floor(innerHeight - 14 - top)) + 'px');
+    box.style.setProperty('--st-h', Math.max(560, Math.floor(innerHeight - gwRand() - 14 - top)) + 'px');
     compute(o, X);
     paint();
     const f = fid && document.getElementById(fid); if (f) f.focus({preventScroll: true});

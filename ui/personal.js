@@ -1,6 +1,6 @@
 // Anpassen: Aussehen, Navigation und Übersicht nach eigenem Geschmack. Alles liegt in localStorage ('gw-personal-v1'),
 // wirkt sofort und lässt sich je Bereich zurücksetzen. Die Bedienung steht in den Einstellungen („Anpassen“).
-// Format: {v:1, look:{theme, accent, scale, density, motion, intro, … Felder aus stil.js}, styles:[{n, look}], nav:{order:[tab-ids], hidden:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
+// Format: {v:1, look:{theme, accent, scale, density, motion, intro, … Felder aus stil.js}, styles:[{n, look}], nav:{order:[tab-ids], hidden:[tab-ids], fav:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
 (function () {
   if (!window.dash || !document.querySelector('.gw-nav')) return;
   const KEY = 'gw-personal-v1';
@@ -37,7 +37,7 @@
     v: 1,
     look: {theme: 'system', accent: '', scale: 100, density: 'normal', motion: 'system', intro: true, ...gwStil.DEF},
     styles: [],
-    nav: {order: allTabs.slice(), hidden: [], start: 'last'},
+    nav: {order: allTabs.slice(), hidden: [], fav: [], start: 'last'},
     home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))},
     plan: {view: 'kompakt'}
   });
@@ -73,6 +73,7 @@
     const ord = (Array.isArray(nv.order) ? nv.order : []).filter((id) => allTabs.includes(id) && !seen.has(id) && seen.add(id));
     d.nav.order = ord.concat(allTabs.filter((id) => !seen.has(id)));
     d.nav.hidden = (Array.isArray(nv.hidden) ? nv.hidden : []).filter((id, i, a) => allTabs.includes(id) && a.indexOf(id) === i);
+    d.nav.fav = (Array.isArray(nv.fav) ? nv.fav : []).filter((id, i, a) => allTabs.includes(id) && a.indexOf(id) === i);
     d.nav.start = nv.start === 'last' || nv.start === 'einstellungen' || allTabs.includes(nv.start) ? nv.start : 'last';
     if (!nv.start) d.nav.start = 'last';
     d.home.blocks = normList(hm.blocks, BLOCKS, false);
@@ -102,6 +103,7 @@
     if (L.theme === 'light' || L.theme === 'dark') { if (!ownTheme) { hostTheme = 'gwHostTheme' in window ? window.gwHostTheme : root.dataset.theme; ownTheme = true; } root.dataset.theme = L.theme; }
     else if (ownTheme) { ownTheme = false; if (hostTheme) root.dataset.theme = hostTheme; else delete root.dataset.theme; }
     gwStil.apply(L);
+    if (window.gwNav) gwNav.place();
     if (gw) {
       if (L.accent) { gw.style.setProperty('--gw-accent', L.accent); gw.style.setProperty('--gw-on-accent', onAccent(L.accent)); }
       else { gw.style.removeProperty('--gw-accent'); gw.style.removeProperty('--gw-on-accent'); }
@@ -117,15 +119,63 @@
   }
 
   // ---------- Navigation anwenden ----------
+  const favLbl = mk('div', 'gw-navlbl', 'Favoriten');
+  groups[0].lbl.before(favLbl);
   function applyNav() {
-    const rank = (id) => P.nav.order.indexOf(id);
+    const rank = (id) => P.nav.order.indexOf(id), fav = P.nav.fav;
+    let last = favLbl;
+    fav.forEach((id) => { const a = navEl.querySelector('a[data-nav="' + id + '"]'); last.after(a); last = a; a.hidden = P.nav.hidden.includes(id); });
+    favLbl.hidden = fav.every((id) => P.nav.hidden.includes(id));
     groups.forEach((g) => {
-      const sorted = g.links.slice().sort((a, b) => rank(a.dataset.nav) - rank(b.dataset.nav));
+      const sorted = g.links.filter((a) => !fav.includes(a.dataset.nav)).sort((a, b) => rank(a.dataset.nav) - rank(b.dataset.nav));
       let prev = g.lbl;
       sorted.forEach((a) => { prev.after(a); prev = a; a.hidden = P.nav.hidden.includes(a.dataset.nav); });
       g.lbl.hidden = sorted.every((a) => a.hidden);
     });
   }
+
+  // ---------- Menü und Ziehen in der Leiste ----------
+  const navDone = () => { save(); applyNav(); rebuild('gw-pe-nav'); if (window.gwNav) gwNav.place(); };
+  const setLage = (k, v) => { P.look[k] = v; afterLook(); rebuild('gw-pe-nav'); };
+  const LAGEN = [['links', 'Links'], ['rechts', 'Rechts'], ['oben', 'Oben'], ['unten', 'Unten']];
+  // Einträge fürs Kontextmenü (nav.js): am Tab oder, ohne Tab, auf der freien Fläche
+  window.gwLeiste = {
+    menu(tab) {
+      const zu = ['Leiste anpassen …', () => { gwNav.show('gw-pe-nav'); const d = groupEls['gw-pe-nav'].body.closest('details'); if (d) d.open = true; }];
+      if (!tab) return LAGEN.map(([v, t]) => ['Leiste ' + t.toLowerCase(), () => setLage('nav', v), P.look.nav === v])
+        .concat([[P.look.navart === 'band' ? 'Förderband abbauen' : 'Als Förderband', () => setLage('navart', P.look.navart === 'band' ? 'schlicht' : 'band')], zu]);
+      if (!allTabs.includes(tab)) return [zu];
+      const isFav = P.nav.fav.includes(tab);
+      return [[isFav ? 'Aus Favoriten nehmen' : 'Zu Favoriten', () => { P.nav.fav = isFav ? P.nav.fav.filter((x) => x !== tab) : P.nav.fav.concat(tab); navDone(); }],
+        ['Ausblenden', () => { P.nav.hidden.push(tab); navDone(); gwApp.toast('Ausgeblendet. Wieder einblenden: Einstellungen → Navigation'); }], zu];
+    },
+    favs: () => P.nav.fav.filter((id) => !P.nav.hidden.includes(id))
+  };
+  // Tab auf einen anderen seiner Gruppe ziehen: umordnen
+  const gruppe = (id) => (P.nav.fav.includes(id) ? P.nav.fav : (groups.find((g) => g.links.some((a) => a.dataset.nav === id)) || {links: []}).links.map((a) => a.dataset.nav).filter((x) => !P.nav.fav.includes(x)));
+  let zieht = null, ziel = null;
+  const weg = () => { if (ziel) ziel.classList.remove('gw-nziel', 'nach'); ziel = null; };
+  const nach = (a, ev) => { const r = a.getBoundingClientRect(); return root.classList.contains('gw-navh') ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2; };
+  navEl.addEventListener('dragstart', (ev) => { const a = ev.target.closest && ev.target.closest('a[data-nav]'); zieht = a && allTabs.includes(a.dataset.nav) ? a.dataset.nav : null; if (zieht && ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move'; });
+  navEl.addEventListener('dragover', (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[data-nav]');
+    weg();
+    if (!zieht || !a || a.dataset.nav === zieht || !gruppe(zieht).includes(a.dataset.nav)) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+    ziel = a; a.classList.add('gw-nziel'); a.classList.toggle('nach', nach(a, ev));
+  });
+  navEl.addEventListener('dragleave', (ev) => { if (!navEl.contains(ev.relatedTarget)) weg(); });
+  navEl.addEventListener('drop', (ev) => {
+    if (!zieht || !ziel) return;
+    ev.preventDefault();
+    const list = P.nav.fav.includes(zieht) ? P.nav.fav : P.nav.order, to = ziel.dataset.nav, dahinter = nach(ziel, ev);
+    weg();
+    list.splice(list.indexOf(zieht), 1);
+    list.splice(list.indexOf(to) + (dahinter ? 1 : 0), 0, zieht);
+    navDone();
+  });
+  navEl.addEventListener('dragend', () => { weg(); zieht = null; });
 
   // ---------- Übersicht anwenden ----------
   const pinEls = new Map();
@@ -312,7 +362,7 @@
     return l;
   };
   // Diese Felder lässt ein fertiger Stil stehen
-  const KEEP = ['motion', 'intro', 'nav', 'width'];
+  const KEEP = ['motion', 'intro', 'width'].concat(gwStil.NAVK);
   const styleLook = (x) => normLook(Object.assign(defaults().look, x));
   const sameStyle = (x) => { const s = styleLook(x); return Object.keys(s).every((k) => KEEP.includes(k) || (k === 'toneOwn' && s.tone !== 'eigen') || (k === 'fontOwn' && s.font !== 'eigen') || s[k] === P.look[k]); };
   function wear(x) {
@@ -468,8 +518,7 @@
       seg('gw-pe-rows', 'Höhe von Zeilen und Knöpfen', 'rows', [['eng', 'Niedrig'], ['normal', 'Normal'], ['hoch', 'Hoch']]),
       seg('gw-pe-corner', 'Ecken', 'corner', [['eckig', 'Eckig'], ['klein', 'Leicht'], ['normal', 'Normal'], ['rund', 'Rund'], ['sehr', 'Sehr rund']]),
       seg('gw-pe-card', 'Kästen', 'card', [['rahmen', 'Rahmen'], ['schatten', 'Schatten'], ['flach', 'Flach']]),
-      seg('gw-pe-width', 'Breite des Inhalts', 'width', [['voll', 'Ganzes Fenster'], ['breit', '1.600 px'], ['mittel', '1.300 px']]),
-      seg('gw-pe-navside', 'Navigation', 'nav', [['links', 'Links'], ['rechts', 'Rechts']]));
+      seg('gw-pe-width', 'Breite des Inhalts', 'width', [['voll', 'Ganzes Fenster'], ['breit', '1.600 px'], ['mittel', '1.300 px']]));
 
     // Bewegung
     const mo = mk('select', 'dash-select');
@@ -512,8 +561,43 @@
     return {el: d, upd};
   }
 
+  // Kleines Bild eines Fensters mit Leiste
+  function bild(lage, band) {
+    const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), quer = lage === 'oben' || lage === 'unten';
+    const add = (n, o) => { const e = document.createElementNS(NS, n); Object.keys(o).forEach((k) => e.setAttribute(k, o[k])); s.append(e); };
+    s.setAttribute('viewBox', '0 0 62 42'); s.setAttribute('aria-hidden', 'true');
+    add('rect', {x: 1, y: 1, width: 60, height: 40, rx: 4});
+    const b = quer ? {x: 4, y: lage === 'oben' ? 4 : 30, width: 54, height: 8} : {x: lage === 'links' ? 4 : 46, y: 4, width: 12, height: 34};
+    add('rect', {class: band ? 'g' : 'b', rx: 1.5, ...b});
+    if (band) for (let i = 0; i < (quer ? 5 : 4); i++) add('rect', {class: 'q', rx: 1, width: 7, height: 6, x: quer ? 7 + i * 10 : b.x + 2.5, y: quer ? b.y + 1 : 7 + i * 7.6});
+    const x = lage === 'links' ? 21 : 8, y = lage === 'oben' ? 19 : 11;
+    for (let i = 0; i < (quer ? 2 : 3); i++) add('path', {class: 't', d: 'M' + x + ' ' + (y + i * 8) + 'h' + (quer ? 44 : 32)});
+    return s;
+  }
+  function wahl(id, label, key, opts, pic) {
+    const w = mk('div', 'gw-pe-feld'), g = mk('div', 'gw-pe-lagen');
+    g.id = id; g.setAttribute('role', 'group'); g.setAttribute('aria-label', label);
+    opts.forEach(([v, t]) => {
+      const b = btn('gw-pe-lage', '', () => { setLage(key, v); const n = document.querySelector('#' + id + ' [data-v="' + v + '"]'); if (n) n.focus({preventScroll: true}); });
+      b.dataset.v = v; b.setAttribute('aria-pressed', String(P.look[key] === v)); b.append(pic(v), mk('span', null, t)); g.append(b);
+    });
+    w.append(mk('span', 'gw-pe-lbl', label), g);
+    return w;
+  }
+
   function buildNav() {
     const box = mk('div', 'gw-pe-col');
+    const quer = P.look.nav === 'oben' || P.look.nav === 'unten';
+    box.append(wahl('gw-pe-navside', 'Lage', 'nav', LAGEN, (v) => bild(v, P.look.navart === 'band')),
+      wahl('gw-pe-navart', 'Stil', 'navart', [['schlicht', 'Schlicht'], ['band', 'Förderband']], (v) => bild(P.look.nav, v === 'band')));
+    if (!quer) box.append(seg('gw-pe-navbr', 'Breite', 'navbr', [['schmal', 'Schmal'], ['normal', 'Normal'], ['breit', 'Breit']]));
+    if (P.look.navart !== 'band') box.append(seg('gw-pe-navfl', 'Hintergrund', 'navfl', [['ohne', 'Ohne'], ['kasten', 'Kasten'], ['akzent', 'Akzentfarbe']]));
+    const haken = row(), mini = mk('label', 'gw-check'), mc = mk('input');
+    mc.type = 'checkbox'; mc.id = 'gw-pe-navmini'; mc.checked = document.querySelector('.gw-shell').classList.contains('gw-navmini');
+    mc.addEventListener('change', () => gwNav.mini(mc.checked));
+    mini.append(mc, document.createTextNode('Nur Symbole'));
+    haken.append(mini, check('gw-pe-navico', 'Symbole neben dem Text', 'navico'), check('gw-pe-navgrp', 'Gruppen anzeigen', 'navgrp'));
+    box.append(haken);
     const st = mk('select', 'dash-select');
     st.id = 'gw-pe-start';
     st.setAttribute('aria-label', 'Start-Tab');
@@ -547,7 +631,7 @@
       cols.append(wrap);
     });
     box.append(nf.el);
-    box.append(gwNote('Einstellungen und Feedback bleiben sichtbar.', 'Ausgeblendete Tabs findet ihr weiter mit der Suche (Strg+K).', 'Ausgeblendete Tabs'));
+    box.append(gwNote('Rechtsklick auf einen Tab: Favorit, ausblenden. Ziehen ordnet um.', 'Einstellungen und Feedback bleiben immer sichtbar. Ausgeblendete Tabs findet ihr weiter mit der Suche (Strg+K). Rechtsklick auf die freie Fläche der Leiste ändert ihre Lage.', 'Ausgeblendete Tabs'));
     return box;
   }
 
@@ -600,8 +684,8 @@
   }
   function renderHome() { rebuild('gw-pe-home'); }
 
-  group('gw-pe-look', () => { P.look = defaults().look; afterLook(); rebuild('gw-pe-look'); }, buildLook);
-  group('gw-pe-nav', () => { P.nav = defaults().nav; save(); applyNav(); rebuild('gw-pe-nav'); }, buildNav);
+  group('gw-pe-look', () => { const n = {}; gwStil.NAVK.forEach((k) => { n[k] = P.look[k]; }); P.look = Object.assign(defaults().look, n); afterLook(); rebuild('gw-pe-look'); }, buildLook);
+  group('gw-pe-nav', () => { P.nav = defaults().nav; gwStil.NAVK.forEach((k) => { P.look[k] = gwStil.DEF[k]; }); afterLook(); if (window.gwNav) gwNav.mini(false); applyNav(); rebuild('gw-pe-nav'); }, buildNav);
   group('gw-pe-home', () => { P.home = defaults().home; save(); applyHome(); rebuild('gw-pe-home'); }, buildHome);
   group('gw-pe-plan', () => { setPlanView(defaults().plan.view); rebuild('gw-pe-plan'); }, buildPlan);
   sums();

@@ -3,7 +3,7 @@
 (function () {
   if (!window.dash || !window.gwPU || !window.gwPlanAlt) return;
   const {planRows, fmt, unitOf, mwTxt, mk, colorMap, beltTxt, byItem, surplusList, usefulSurplus, stockTxt, itemList, isIngredient, syncCtl, lockedLine, goBack, getBack, select, freeOf} = window.gwPU;
-  const {search, score, withPick, pickList, effectText} = window.gwPlanAlt;
+  const {search, score, withPick, pickList} = window.gwPlanAlt;
   const NS = 'http://www.w3.org/2000/svg';
   const round = (v) => Math.round(v * 100) / 100;
   const pairs = (k) => (dash.params()[k] || []).map((x) => String(x).split('=')).map(([id, v]) => [id, Number(v) || 0]);
@@ -292,13 +292,12 @@
     s.options.filter(ok).forEach((o, i) => {
       const cur = o.id === s.recipeId, b = btn('gw-pk-rec', '', () => { if (!cur) dash.setParams({planPick: withPick(pickList(dash.params()), id, o.id)}); }, 'gw-pk-r' + i);
       b.setAttribute('aria-pressed', String(cur));
-      b.append(mk('b', null, o.name.replace(/^Alt(ernate)?: /, '')));
+      const kopf = mk('span'), wie = {ware: id, rate: s.rate, gegen: s.recipeId}; kopf.append(mk('b', null, o.name.replace(/^Alt(ernate)?: /, ''))); if (o.std) kopf.append(mk('span', 'gw-tag', 'Standard'));
+      b.append(...[kopf, gwRezept.fluss(o.id, wie), gwRezept.daten(o.id, wie)].filter(Boolean));
       const e = mk('span', 'gw-pk-eff');
       if (cur) e.textContent = o.unlocked ? 'aktiv' : 'aktiv, noch gesperrt';
       else {
-        const parts = effectText(score(window.gwPlan(rc.data, item.data, Object.assign({}, p, {planPick: withPick(pickList(p), id, o.id)}))), base, inMode());
-        if (!parts.length) e.textContent = 'gleich';
-        parts.forEach((x, j) => { if (j) e.append(' · '); e.append(mk('span', x.good ? 'ok' : 'bad', x.t)); });
+        e.append(gwRezept.wirkung(score(window.gwPlan(rc.data, item.data, Object.assign({}, p, {planPick: withPick(pickList(p), id, o.id)}))), base, inMode()));
       }
       b.append(e);
       B.append(b);
@@ -403,7 +402,7 @@
     foot.append(ps.box, notes());
     el.replaceChildren(top, strips(), body, foot);
     const z = el.currentCSSZoom || 1;
-    el.style.setProperty('--pk-h', Math.max(560, Math.floor((innerHeight - 14) / z - (el.getBoundingClientRect().top + scrollY) / z)) + 'px');
+    el.style.setProperty('--pk-h', Math.max(560, Math.floor((innerHeight - gwRand() - 14) / z - (el.getBoundingClientRect().top + scrollY) / z)) + 'px');
     ps.draw();
     variants(() => { ps.draw(); });
     drawGraph(g);

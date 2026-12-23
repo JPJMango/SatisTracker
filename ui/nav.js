@@ -1,4 +1,4 @@
-// Tabs: ein Abschnitt sichtbar, bei genug Breite auch zwei nebeneinander (geteilte Ansicht). Navigation links (einklappbar),
+// Tabs: ein Abschnitt sichtbar, bei genug Breite auch zwei nebeneinander (geteilte Ansicht). Navigation links, rechts, oben oder unten (einklappbar; Lage und Stil: stil.js, leiste.css),
 // Hash, letzter Tab und Scrollposition je Tab werden gemerkt. Danach wird der Spielstand geladen.
 (function () {
   const KEY = 'gw-nav-v1';
@@ -42,6 +42,39 @@
   const isSplit = () => !!(P.r && P.l && wide);
   const inSplitDom = () => !!(main && main.classList.contains('gw-split'));
   const other = () => (P.r ? (P.act === 'r' ? P.l : P.r) : null);
+
+  // ---------- Lage der Leiste ----------
+  // Quer liegt sie oben und unten, in schmalen Fenstern immer und im Vollbild (dort unten, vollbild.js)
+  const root = document.documentElement, navEl = document.querySelector('.gw-nav'), gwEl = document.querySelector('.gw');
+  const has = (c) => root.classList.contains(c);
+  let lage = '', tipVb = false;
+  function place() {
+    const vb = has('gw-vb'), h = vb || has('gw-navo') || has('gw-navu') || gwEl.clientWidth <= 760, d = h && (vb || has('gw-navu'));
+    root.classList.toggle('gw-navh', h);
+    root.classList.toggle('gw-navd', d);
+    const neu = [h, d, has('gw-navr'), has('gw-nbd'), shell.classList.contains('gw-navmini'), vb].join();
+    if (neu === lage) return;
+    const erst = !lage;
+    lage = neu;
+    if (!erst && has('gw-vb') !== tipVb) { tipVb = has('gw-vb'); applyCollapse(); }
+    // Seiten, die sich ins Fenster einpassen, messen bei „resize“ neu
+    if (!erst) requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); reveal(); });
+  }
+  // Höhe, die eine Leiste unten verdeckt (für Seiten, die genau ins Fenster passen)
+  window.gwRand = () => (has('gw-navd') && navEl ? navEl.offsetHeight : 0);
+  // Gewählter Tab bleibt in der Leiste sichtbar
+  function reveal() {
+    const a = navEl.querySelector('a.on');
+    if (!a) return;
+    const h = has('gw-navh'), at = h ? a.offsetLeft : a.offsetTop, len = h ? a.offsetWidth : a.offsetHeight, pos = h ? navEl.scrollLeft : navEl.scrollTop, room = h ? navEl.clientWidth : navEl.clientHeight;
+    if (at >= pos + 30 && at + len <= pos + room - 30) return;
+    navEl.scrollTo({[h ? 'left' : 'top']: Math.max(0, at - (room - len) / 2), behavior: calm() ? 'auto' : 'smooth'});
+  }
+  navEl.addEventListener('wheel', (ev) => {
+    if (!has('gw-navh') || ev.ctrlKey || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX) || navEl.scrollWidth <= navEl.clientWidth) return;
+    ev.preventDefault();
+    navEl.scrollLeft += ev.deltaY;
+  }, {passive: false});
 
   let cur = null;
   const subs = [];
@@ -188,6 +221,7 @@
     if (sp) { makeBar(); bar.hidden = false; paintBar(); } else if (bar) bar.hidden = true;
     S.tab = cur;
     markLinks();
+    reveal();
     setHash(cur);
     save();
     note();
@@ -384,6 +418,8 @@
     list: () => shownIds(),   // sichtbare Tabs in Leistenreihenfolge (Alt+Zahl, Tab-Wechsel)
     all: () => allIds(),      // auch ausgeblendete (Suche)
     on: (f) => { subs.push(f); },
+    place,                    // Lage der Leiste neu bestimmen (nach Änderungen unter Anpassen)
+    mini: (v) => { if (v !== undefined) { S.collapsed = !!v; save(); applyCollapse(); } return shell.classList.contains('gw-navmini'); },
     step(dir) {
       const v = shownIds();
       if (!v.length) return;
@@ -427,15 +463,15 @@
       if (items.length) items[(i + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus({preventScroll: true});
     }
   }
-  function openMenu(a) {
+  function openMenu(a, at) {
     closeMenu(false);
-    const tab = a.dataset.nav;
-    if (!isTab(tab)) return;
+    const tab = a ? a.dataset.nav : null;
+    if (a && !isTab(tab)) return;
     const canSplit = wide;
     menu = document.createElement('div');
     menu.className = 'gw-fb-menu gw-splitmenu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', 'Tab-Aktionen');
+    menu.setAttribute('aria-label', a ? 'Tab-Aktionen' : 'Leiste einrichten');
     menuFrom = a;
     const item = (label, fn, off) => {
       const b = document.createElement('button');
@@ -445,18 +481,25 @@
       menu.append(b);
       return b;
     };
-    const sp = isSplit();
-    const noRight = !canSplit || (!P.r && tab === cur) || (P.r && tab === P.r);
-    item(sp && tab === P.l ? 'Nach rechts tauschen' : 'Rechts daneben öffnen', () => { openSide(tab, 'r'); }, noRight);
-    if (sp) item(tab === P.r ? 'Nach links tauschen' : 'Links öffnen', () => { openSide(tab, 'l'); }, tab === P.l);
-    if (P.r) item('Geteilte Ansicht schließen', () => { closeSplit(); });
-    if (!canSplit) { const n = document.createElement('span'); n.className = 'gw-fb-mnote'; n.textContent = 'Fenster zu schmal für zwei Seiten'; menu.append(n); }
+    if (a) {
+      const sp = isSplit();
+      const noRight = !canSplit || (!P.r && tab === cur) || (P.r && tab === P.r);
+      item(sp && tab === P.l ? 'Nach rechts tauschen' : 'Rechts daneben öffnen', () => { openSide(tab, 'r'); }, noRight);
+      if (sp) item(tab === P.r ? 'Nach links tauschen' : 'Links öffnen', () => { openSide(tab, 'l'); }, tab === P.l);
+      if (P.r) item('Geteilte Ansicht schließen', () => { closeSplit(); });
+      if (!canSplit) { const n = document.createElement('span'); n.className = 'gw-fb-mnote'; n.textContent = 'Fenster zu schmal für zwei Seiten'; menu.append(n); }
+    }
+    if (window.gwLeiste) {
+      if (a) menu.append(document.createElement('hr'));
+      gwLeiste.menu(tab).forEach(([t, f, on]) => { const b = item(t, f); if (on != null) { b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(on)); } });
+    }
     document.body.append(menu);
-    const r = a.getBoundingClientRect(), m = menu.getBoundingClientRect();
-    let left = r.right + 6;
-    if (left + m.width > window.innerWidth - 8) left = Math.max(8, r.left + 12);
-    menu.style.left = left + 'px';
-    menu.style.top = Math.max(8, Math.min(r.top, window.innerHeight - m.height - 8)) + 'px';
+    const r = a ? a.getBoundingClientRect() : {left: at.clientX, right: at.clientX, top: at.clientY, bottom: at.clientY}, m = menu.getBoundingClientRect(), quer = has('gw-navh');
+    let left = quer ? r.left : r.right + 6;
+    if (left + m.width > window.innerWidth - 8) left = quer ? window.innerWidth - m.width - 8 : Math.max(8, r.left - m.width - 6);
+    const top = quer ? (has('gw-navd') ? r.top - m.height - 6 : r.bottom + 6) : r.top;
+    menu.style.left = Math.max(8, left) + 'px';
+    menu.style.top = Math.max(8, Math.min(top, window.innerHeight - m.height - 8)) + 'px';
     document.addEventListener('pointerdown', onMenuDoc, true);
     document.addEventListener('keydown', onMenuKey, true);
     window.addEventListener('blur', onMenuBlur);
@@ -464,6 +507,8 @@
     if (first) first.focus({preventScroll: true});
   }
   links.forEach((a) => a.addEventListener('contextmenu', (ev) => { ev.preventDefault(); ev.stopPropagation(); openMenu(a); }));
+  // Rechtsklick auf die freie Fläche der Leiste: Leiste einrichten
+  navEl.addEventListener('contextmenu', (ev) => { if (!window.gwLeiste || ev.target.closest('.gw-navfb')) return; ev.preventDefault(); ev.stopPropagation(); openMenu(null, ev); });
 
   // ---------- Tab an den rechten Rand ziehen ----------
   let zones = [];
@@ -510,6 +555,7 @@
   window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') endDrag(); });
 
   // ---------- Breite beobachten ----------
+  if ('ResizeObserver' in window) new ResizeObserver(place).observe(gwEl);
   if (main && 'ResizeObserver' in window) new ResizeObserver(() => relayout()).observe(main);
   window.addEventListener('resize', () => relayout());
 
@@ -523,11 +569,11 @@
   // ---------- Navigation ein- und ausklappen ----------
   const narrow = window.matchMedia('(max-width: 999px)');
   function applyCollapse() {
-    const mini = S.collapsed == null ? narrow.matches : !!S.collapsed;
+    const mini = S.collapsed == null ? narrow.matches : !!S.collapsed, tip = mini || has('gw-vb');
     if (shell) shell.classList.toggle('gw-navmini', mini);
     links.forEach((a) => {
       const t = a.querySelector('.gw-navtxt');
-      if (mini && t) a.title = t.textContent; else a.removeAttribute('title');
+      if (tip && t) a.title = t.textContent; else a.removeAttribute('title');
     });
     if (toggleBtn) {
       toggleBtn.setAttribute('aria-pressed', String(mini));
@@ -536,6 +582,7 @@
       if (t) t.textContent = mini ? 'Ausklappen' : 'Einklappen';
       if (mini) toggleBtn.title = 'Navigation ausklappen'; else toggleBtn.removeAttribute('title');
     }
+    place();
   }
   if (toggleBtn) toggleBtn.addEventListener('click', () => {
     S.collapsed = !(shell && shell.classList.contains('gw-navmini'));

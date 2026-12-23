@@ -474,3 +474,35 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 .gw .gw-greift,.gw .gw-greift *{cursor:grabbing!important}
 .gw .gw-pk-nd>span{flex:1 1 auto;min-width:0}.gw .gw-pk-nd small:has(.gw-bild){display:flex;align-items:center;justify-content:space-between;gap:4px}.gw .gw-pk-nd small .gw-bild{width:18px;height:18px;margin:-3px 0 -2px}
 .gw .gw-pk-nd>span:has(.gw-bild){padding-bottom:3px}
+
+/* Rezeptkarten (rezept.js): Zutaten → Maschine → Ergebnis, Eckdaten, Wirkung */
+.gw-rz-fluss{display:grid;grid-template-columns:minmax(0,1.15fr) auto minmax(0,1fr);align-items:center;gap:6px;width:100%;font-size:12px;font-weight:400;color:var(--color-fg)}
+.gw-rz-seite{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gw-rz-ware{display:flex;align-items:center;gap:6px;min-width:0}
+.gw .gw-rz-ware .gw-pv-ic{width:24px;height:24px;border-radius:6px}
+.gw-rz-t{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.gw-rz-t b{margin:0 !important;font-variant-numeric:tabular-nums}
+.gw-rz-t span{overflow-wrap:break-word;font-size:11px;color:var(--color-fg-muted)}
+.gw-rz-t small{display:inline-block;margin-left:5px;font-weight:400;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--gw-accent,#2a78b5) 16%,transparent);color:var(--gw-accent,#2a78b5);font-size:10px;line-height:1.5}
+.gw-rz-masch{position:relative;display:flex;align-items:center;padding:0 15px}
+.gw-rz-masch::before,.gw-rz-masch::after{content:'';position:absolute;top:50%;width:6px;height:6px;margin-top:-4px;border:solid var(--color-fg-muted);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.gw-rz-masch::before{left:2px}.gw-rz-masch::after{right:4px}
+.gw .gw-rz-masch .gw-pv-ic{width:32px;height:32px}
+.gw-rz-daten{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;font-weight:400}
+.gw-rz-daten>span{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;background:var(--color-panel);color:var(--color-fg-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gw .gw-rz-daten .gw-pv-ic{width:16px;height:16px;border-radius:4px}
+.gw-rz-wirk{display:flex;flex-wrap:wrap;gap:4px 16px}
+.gw-rz-wirk>span{display:flex;flex-direction:column;line-height:1.25;color:var(--color-fg-muted)}
+.gw-rz-wirk b{margin:0 !important;font-size:13px;font-variant-numeric:tabular-nums}
+.gw-rz-wirk small{font-size:10.5px;color:var(--color-fg-muted)}
+.gw .gw-rz-wirk>.ok{color:var(--color-ok)}.gw .gw-rz-wirk>.bad{color:var(--color-bad)}
+.gw .gw-pa-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+.gw .gw-pa-opt{min-width:0;max-width:none;gap:8px;padding:10px 12px;align-items:stretch}
+.gw .gw-pa-opt .gw-pa-d{margin-top:auto}
+.gw-pa-on .pill,.gw-pk-rec .pill,.gw-cmpn .pill{margin-left:5px;font-size:11px;font-weight:400}
+.gw .gw-pa-item{flex-direction:row;gap:10px}
+.gw .gw-pa-item>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gw .gw-pa-item .gw-pv-ic{width:36px;height:36px;border-radius:9px}
+.gw .gw-pk-rec{display:flex;flex-direction:column;gap:7px;padding:8px 10px}
+.gw .gw-cmpo{gap:7px;padding:9px 10px}
+.gw-alt-det .gw-rz-kopf{display:flex;flex-direction:column;gap:8px;max-width:560px;padding:8px 12px}

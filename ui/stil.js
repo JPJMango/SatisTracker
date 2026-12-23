@@ -20,10 +20,13 @@
   const DENS = {tight: 0.5, compact: 0.72, normal: 1, airy: 1.35, wide: 1.75};
   const CORNERS = {eckig: 2, klein: 5, normal: 8, rund: 14, sehr: 20};
   const WIDTHS = {voll: 0, breit: 1600, mittel: 1300};
-  const DEF = {font: 'standard', fontOwn: '', head: 'standard', rows: 'normal', corner: 'normal', tone: 'standard', toneOwn: '#3b78b5', card: 'rahmen', width: 'voll', nav: 'links', sig: 'standard', contrast: false};
+  const DEF = {font: 'standard', fontOwn: '', head: 'standard', rows: 'normal', corner: 'normal', tone: 'standard', toneOwn: '#3b78b5', card: 'rahmen', width: 'voll', nav: 'links', navart: 'schlicht', navbr: 'normal', navfl: 'ohne', navico: true, navgrp: true, sig: 'standard', contrast: false};
+  // Alles zur Leiste: gehört nicht zum Stil und bleibt bei Stilwechsel, Stil-Code und Zurücksetzen des Aussehens stehen
+  const NAVK = ['nav', 'navart', 'navbr', 'navfl', 'navico', 'navgrp'];
+  const NAVW = {schmal: 168, normal: 200, breit: 252};
   const PAL = ['--color-fg', '--color-bg', '--color-panel', '--color-page', '--color-border-line', '--color-fg-muted', '--cds-text-secondary', '--color-ok', '--color-bad', '--color-warn',
     '--cds-chart-grid', '--cds-chart-muted', '--cds-chart-reference', '--cds-chart-status-critical', '--cds-surface-popover', '--cds-border'];
-  const CLS = ['gw-z-eng', 'gw-z-hoch', 'gw-eckig', 'gw-k-schatten', 'gw-k-flach', 'gw-navr', 'gw-breite'];
+  const CLS = ['gw-z-eng', 'gw-z-hoch', 'gw-eckig', 'gw-k-schatten', 'gw-k-flach', 'gw-navr', 'gw-navo', 'gw-navu', 'gw-nbd', 'gw-navk', 'gw-navak', 'gw-navoi', 'gw-navog', 'gw-breite'];
 
   const hex = (h) => /^#[0-9a-f]{6}$/i.test(h || '');
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -43,7 +46,8 @@
       rows: one(l.rows, ['eng', 'normal', 'hoch'], DEF.rows), corner: one(l.corner, Object.keys(CORNERS), DEF.corner),
       tone: one(l.tone, TONES.map((t) => t[0]), DEF.tone), toneOwn: hex(l.toneOwn) ? l.toneOwn.toLowerCase() : DEF.toneOwn,
       card: one(l.card, ['rahmen', 'schatten', 'flach'], DEF.card), width: one(l.width, Object.keys(WIDTHS), DEF.width),
-      nav: one(l.nav, ['links', 'rechts'], DEF.nav), sig: one(l.sig, ['standard', 'blau'], DEF.sig), contrast: l.contrast === true
+      nav: one(l.nav, ['links', 'rechts', 'oben', 'unten'], DEF.nav), navart: one(l.navart, ['schlicht', 'band'], DEF.navart), navbr: one(l.navbr, Object.keys(NAVW), DEF.navbr),
+      navfl: one(l.navfl, ['ohne', 'kasten', 'akzent'], DEF.navfl), navico: l.navico !== false, navgrp: l.navgrp !== false, sig: one(l.sig, ['standard', 'blau'], DEF.sig), contrast: l.contrast === true
     };
   }
 
@@ -98,8 +102,10 @@
     if (L.head !== 'standard') set['--font-ui-serif'] = L.head === 'text' ? family(L.font, L.fontOwn) : family(L.head);
     if (L.corner !== 'normal') set['--cds-radius'] = CORNERS[L.corner] + 'px';
     if (WIDTHS[L.width]) set['--gw-breite'] = WIDTHS[L.width] + 'px';
-    PAL.concat('--font-ui-sans', '--font-ui-serif', '--cds-radius', '--gw-breite').forEach((k) => { if (set[k]) root.style.setProperty(k, set[k]); else root.style.removeProperty(k); });
-    const cls = [L.rows === 'eng' && 'gw-z-eng', L.rows === 'hoch' && 'gw-z-hoch', L.corner === 'eckig' && 'gw-eckig', L.card === 'schatten' && 'gw-k-schatten', L.card === 'flach' && 'gw-k-flach', L.nav === 'rechts' && 'gw-navr', !!WIDTHS[L.width] && 'gw-breite'].filter(Boolean);
+    if (L.navbr !== 'normal') set['--gw-navw'] = NAVW[L.navbr] + 'px';
+    PAL.concat('--font-ui-sans', '--font-ui-serif', '--cds-radius', '--gw-breite', '--gw-navw').forEach((k) => { if (set[k]) root.style.setProperty(k, set[k]); else root.style.removeProperty(k); });
+    const cls = [L.rows === 'eng' && 'gw-z-eng', L.rows === 'hoch' && 'gw-z-hoch', L.corner === 'eckig' && 'gw-eckig', L.card === 'schatten' && 'gw-k-schatten', L.card === 'flach' && 'gw-k-flach', L.nav === 'rechts' && 'gw-navr', L.nav === 'oben' && 'gw-navo', L.nav === 'unten' && 'gw-navu',
+      L.navart === 'band' && 'gw-nbd', L.navfl === 'kasten' && 'gw-navk', L.navfl === 'akzent' && 'gw-navak', !L.navico && 'gw-navoi', !L.navgrp && 'gw-navog', !!WIDTHS[L.width] && 'gw-breite'].filter(Boolean);
     CLS.forEach((c) => root.classList.toggle(c, cls.includes(c)));
     try { if (Object.keys(set).length || cls.length) localStorage.setItem(CACHE, JSON.stringify({d: dark, set, cls})); else localStorage.removeItem(CACHE); } catch (e) { /* egal */ }
   }
@@ -132,5 +138,6 @@
     ['terminal', 'Terminal', {theme: 'dark', tone: 'gruen', font: 'mono', head: 'text', accent: '#5cbf83', corner: 'eckig', card: 'flach', density: 'compact'}],
     ['lesbar', 'Gut lesbar', {font: 'verdana', head: 'text', scale: 110, contrast: true, sig: 'blau', density: 'airy', rows: 'hoch'}]
   ];
-  window.gwStil = {norm, apply, palette, family, installed, hier, recolor, FONTS, TONES, DENS, CORNERS, WIDTHS, DEF, PRESETS, isDark};
+  window.gwRand = () => 0;   // nav.js: Höhe einer Leiste am unteren Rand
+  window.gwStil = {norm, apply, palette, family, installed, hier, recolor, FONTS, TONES, DENS, CORNERS, WIDTHS, DEF, NAVK, PRESETS, isDark};
 })();

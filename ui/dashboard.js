@@ -373,6 +373,7 @@
       th.setAttribute('aria-sort', so.key === th.dataset.sortkey ? (so.dir === 'desc' ? 'descending' : 'ascending') : 'none');
     });
     const el = (tag, c, t) => { const e = document.createElement(tag); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
+    const rc = dash.data('recipes'), main = new Map(rc.status === 'ok' ? rc.data.map((x) => [x.id, x.outs[0] && x.outs[0][0]]) : []), prodOf = (id) => main.get(id);
     const out = [];
     rows.forEach((d) => {
       const pill = el('span', 'pill ' + (cls[d.status] || ''), d.status);
@@ -390,7 +391,7 @@
       tg.append(el('span', 'gw-alt-chev'));
       const nmT = el('span', 'gw-alt-nm', d.name), mk = el('span', 'gw-alt-mk', d.makes || ''), tx = el('span', 'gw-alt-tx');
       tx.append(nmT, mk);
-      const cw = el('div', 'gw-alt-cw'); cw.append(tg, tx); tdN.append(cw);
+      const cw = el('div', 'gw-alt-cw'); cw.append(tg); if (window.gwPV) { const o = prodOf(d.id); if (o) cw.append(gwPV.glyph(o, 'item', d.product, 'sm')); } cw.append(tx); tdN.append(cw);
       if (window.gwPlanRecipe) {
         const go = el('button', 'gw-alt-go', 'Planen'); go.type = 'button';
         go.setAttribute('aria-label', d.name + ' im Planer ausprobieren');
@@ -413,6 +414,7 @@
       if (d.drive != null) add('Festplatte', String(d.drive));
       add('eure Maschinen fürs Produkt', gwFmt(d.producing));
       add('Hinweis', d.note, 'gw-alt-note');
+      if (window.gwRezept) { const k = el('div', 'gw-rz-kopf'), f = gwRezept.fluss(d.id); if (f) { k.append(f, gwRezept.daten(d.id)); dtd.append(k); } }
       dtd.append(dl); dt.append(dtd);
       hl(nmT); hl(mk); hits.forEach(hl);
       // Treffer nur in den Details: Zeile von selbst aufklappen

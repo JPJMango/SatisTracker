@@ -34,7 +34,7 @@
 .gw-an-karte,.gw-an-duell{display:flex;flex-direction:column;gap:8px;padding:11px 13px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);font-size:var(--cds-font-size-caption);min-width:0}.gw-an-duell p{margin:0}
 .gw-an-kh{display:flex;gap:10px;align-items:flex-start}.gw-an-kh>div:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.gw-an-kh .n{font-weight:600;font-size:var(--cds-font-size-body);overflow-wrap:anywhere}
 .gw-an-sav{display:flex;flex-direction:column;align-items:flex-end}.gw-an-sav b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.gw-an-sav small{color:var(--color-fg-muted)}
-.gw-an-io{display:flex;flex-direction:column;color:var(--color-fg-muted)}.gw-an-kf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.gw-an-kf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
 .gw-an-zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}.gw-an-opt{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);min-width:0}.gw-an-opt.best{border-color:var(--color-ok);background:color-mix(in srgb,var(--color-ok) 6%,var(--color-bg))}.gw-an-opt .gw-an-io{display:block}.gw-an-opt .gw-an-sav{align-items:flex-start;margin-top:auto}
 /* Ringe */
 .gw-an-ringe{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.gw-an-ring{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg)}

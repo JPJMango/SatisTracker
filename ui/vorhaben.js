@@ -282,7 +282,7 @@
     el.classList.remove('dash-skeleton');
     if (!root || !el.contains(root)) { root = mk('div', 'gw-vh'); board = mk('div', 'gw-vh-board'); side = mk('aside', 'gw-vh-side'); side.setAttribute('aria-label', 'Vorhaben im Detail'); const b = mk('div', 'gw-vh-body'); b.append(board, side); root.append(head(), b); el.replaceChildren(root); }
     root.classList.toggle('schmal', el.clientWidth > 0 && el.clientWidth < 900);
-    const r = root.getBoundingClientRect(); if (r.width) root.style.setProperty('--vh-h', Math.max(520, Math.floor(innerHeight - 46 - r.top - scrollY)) + 'px');
+    const r = root.getBoundingClientRect(); if (r.width) root.style.setProperty('--vh-h', Math.max(520, Math.floor(innerHeight - gwRand() - 46 - r.top - scrollY)) + 'px');
     redraw();
   });
   let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => dash.draw('vorhaben'), 150); });

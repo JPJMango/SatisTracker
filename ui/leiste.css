@@ -1,0 +1,120 @@
+/* Navigationsleiste: Lage (links, rechts, oben, unten), Breite, Fläche und die Spielart „Förderband“.
+   Klassen am Wurzelelement setzt stil.js: gw-navr rechts, gw-navo oben, gw-navu unten, gw-nbd Förderband, gw-navk/gw-navak Fläche, gw-navoi ohne Symbole, gw-navog ohne Gruppen.
+   nav.js rechnet daraus gw-navh (Leiste liegt quer, auch in schmalen Fenstern) und gw-navd (quer und unten). */
+:root{--gw-bar:58px}
+:root.gw-navh{--gw-ob:calc(52px + var(--gw-bar));--gw-un:14px}
+:root.gw-navh.gw-navd{--gw-ob:60px;--gw-un:calc(20px + var(--gw-bar))}
+:root.gw-navh:has(.gw-navmini){--gw-bar:44px}
+:root.gw-navh.gw-nbd{--gw-bar:76px}
+:root.gw-navh.gw-nbd:has(.gw-navmini){--gw-bar:62px}
+
+/* ---------- senkrecht ---------- */
+:root:not(.gw-navh).gw-navr .gw-shell{grid-template-columns:minmax(0,1fr) var(--gw-navw)}
+:root:not(.gw-navh).gw-navr .gw-shell.gw-navmini{grid-template-columns:minmax(0,1fr) 52px}
+:root:not(.gw-navh).gw-navr .gw-shell>.gw-nav{order:2}
+.gw-navr:not(.gw-navh) .gw-navtoggle .gw-tabico{transform:rotate(180deg)}
+.gw-navr:not(.gw-navh) .gw-navmini .gw-navtoggle .gw-tabico{transform:none}
+:root.gw-navk .gw-nav{background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:8px 6px}
+:root.gw-navak .gw-nav{background:color-mix(in srgb,var(--gw-accent) 13%,var(--color-bg));border:1px solid color-mix(in srgb,var(--gw-accent) 35%,var(--color-border-line));border-radius:var(--cds-radius);padding:8px 6px}
+:root.gw-navk .gw-navmini .gw-nav,:root.gw-navak .gw-navmini .gw-nav{padding:6px 2px}
+:root.gw-navak .gw-nav a.on{background:var(--color-bg)}
+:root.gw-navoi .gw-shell:not(.gw-navmini) .gw-nav a>.gw-tabico{display:none}
+:root.gw-navog .gw-nav .gw-navlbl{display:none}
+.gw-nav a.gw-nziel::after{content:'';position:absolute;left:4px;right:4px;top:-2px;height:3px;border-radius:2px;background:var(--gw-accent)}
+.gw-nav a.gw-nziel.nach::after{top:auto;bottom:-2px}
+.gw-navh .gw-nav a.gw-nziel::after{left:-2px;right:auto;top:6px;bottom:6px;width:3px;height:auto}
+.gw-navh .gw-nav a.gw-nziel.nach::after{left:auto;right:-2px}
+
+/* ---------- quer ---------- */
+.gw-navh .gw-shell,.gw-navh .gw-shell.gw-navmini{grid-template-columns:minmax(0,1fr);gap:var(--cds-gap-md)}
+.gw-navh .gw-nav,:root.gw-navh.gw-navk .gw-nav,:root.gw-navh.gw-navak .gw-nav{flex-direction:row;align-items:stretch;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;height:var(--gw-bar);top:44px;z-index:19;padding:4px 0;border-bottom:1px solid var(--color-border-line)}
+.gw-navh .gw-nav{background:var(--color-page)}
+.gw-nav::-webkit-scrollbar:horizontal{display:none}
+:root.gw-navh.gw-navk .gw-nav,:root.gw-navh.gw-navak .gw-nav{padding:4px 6px}
+.gw-navh .gw-nav .gw-navtitle,.gw-navh .gw-nav .gw-navsp{display:none}
+.gw-navh .gw-nav .gw-navlbl,.gw-navh .gw-navmini .gw-navlbl{flex:none;width:1px;height:auto;margin:8px 3px;padding:0;font-size:0;background:var(--color-border-line);overflow:hidden}
+.gw-navh .gw-nav .gw-navtitle + .gw-navlbl,.gw-navh .gw-nav .gw-navtitle + .gw-navlbl[hidden] + .gw-navlbl,.gw-navmini .gw-navtitle + .gw-navlbl[hidden] + .gw-navlbl{display:none}
+.gw-navh .gw-nav a,.gw-navh .gw-nav .gw-navfb,.gw-navh .gw-nav .gw-navtoggle,:root.gw-navh .gw-navmini .gw-nav a{flex:1 0 auto;width:auto;min-width:52px;max-width:110px;flex-direction:column;justify-content:center;gap:2px;padding:3px 7px;white-space:nowrap;font-size:11px;text-align:center}
+.gw-navh .gw-nav .gw-navtxt{flex:none;max-width:96px}
+:root.gw-navh .gw-navmini .gw-nav a,.gw-navh .gw-navmini .gw-nav .gw-navfb,.gw-navh .gw-navmini .gw-nav .gw-navtoggle{min-width:38px;max-width:64px;padding:3px 4px}
+.gw-navh .gw-nav a::before{left:8px;right:8px;top:auto;bottom:-3px;width:auto;height:3px}
+.gw-navh .gw-nav .gw-navbadge{position:absolute;top:1px;right:4px}
+.gw-navh .gw-nav .gw-navtoggle{margin:0;border:0;border-radius:var(--cds-radius)}
+.gw-navh .gw-navtoggle .gw-tabico,.gw-navh .gw-navmini .gw-navtoggle .gw-tabico{transform:rotate(90deg)}
+.gw-navh.gw-navd .gw-shell{min-height:calc(100vh - 60px);grid-template-rows:1fr auto}
+.gw-navh.gw-navd .gw-nav,:root.gw-navh.gw-navd.gw-navk .gw-nav,:root.gw-navh.gw-navd.gw-navak .gw-nav{order:2;top:auto;bottom:0;border-bottom:0;border-top:1px solid var(--color-border-line)}
+.gw-navh.gw-navd .gw-nav a::before{top:-3px;bottom:auto}
+.gw-navh.gw-navd body{padding-bottom:0}
+.gw-navh.gw-navd .gw-toast,.gw-navh.gw-navd .gw-totop{bottom:calc(var(--gw-bar) + 16px)}
+@media print{:root .gw-shell,:root .gw-shell.gw-navmini{grid-template-columns:minmax(0,1fr) !important}}
+
+/* ---------- Förderband (band.js) ---------- */
+.gw-band,.gw-bandi{display:none}
+.gw-nbd .gw-band{display:block;position:sticky;top:var(--gw-ob);height:calc(100vh - var(--gw-ob) - var(--gw-un));grid-area:1/1;overflow:hidden;pointer-events:none;border-radius:6px;
+  background:color-mix(in srgb,var(--color-fg) 15%,var(--color-page));border-inline:4px solid color-mix(in srgb,var(--color-fg) 38%,var(--color-page))}
+.gw-band i{position:absolute;inset:-28px 0;will-change:transform;background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--color-fg) 24%,transparent) 0 2px,transparent 2px 14px,color-mix(in srgb,var(--color-fg) 11%,transparent) 14px 16px,transparent 16px 28px)}
+.gw-nbd .gw-shell>.gw-nav,:root.gw-nbd.gw-navk .gw-shell>.gw-nav,:root.gw-nbd.gw-navak .gw-shell>.gw-nav{grid-area:1/1;background:none;border:0;padding:0 8px 6px;gap:5px;scrollbar-width:none}
+.gw-nbd .gw-nav::-webkit-scrollbar{display:none}
+.gw-nbd .gw-shell>.gw-main{grid-area:1/2}
+:root:not(.gw-navh).gw-nbd.gw-navr .gw-shell>.gw-main{grid-area:1/1}
+:root:not(.gw-navh).gw-nbd.gw-navr .gw-shell>.gw-nav,:root:not(.gw-navh).gw-nbd.gw-navr .gw-shell>.gw-band{grid-area:1/2}
+/* Maschine am Anfang: hier fallen die Kisten heraus */
+.gw-nbd .gw-nav .gw-navtitle{position:relative;flex:none;margin:0 -8px 4px;padding:7px 10px 11px;font:600 11px/1.3 var(--font-ui-sans);letter-spacing:.05em;text-transform:uppercase;color:#f3efe6;background:#3c4148;border-bottom:5px solid;border-image:repeating-linear-gradient(135deg,#f2a83b 0 7px,#23262b 7px 14px) 5}
+.gw-nbd .gw-nav .gw-navtitle::after{content:'';position:absolute;right:11px;top:10px;width:8px;height:8px;border-radius:50%;background:#7ddc8a;box-shadow:0 0 6px #7ddc8a}
+.gw-nbd .gw-nav .gw-navlbl{flex:none;align-self:flex-start;margin:5px 0 0;padding:1px 7px;border-radius:3px;background:#3c4148;color:#f3efe6;opacity:1;font-size:10px;line-height:1.5}
+.gw-nbd .gw-nav a,.gw-nbd .gw-nav .gw-navfb,.gw-nbd .gw-nav .gw-navtoggle{--kiste:var(--gw-accent);flex:none;width:calc(100% - 29px);margin:0;padding:5px 8px;border:1px solid color-mix(in srgb,var(--kiste) 55%,var(--color-fg-muted));border-radius:4px;color:var(--color-fg);
+  background:linear-gradient(90deg,var(--kiste) 0 4px,transparent 4px),color-mix(in srgb,var(--kiste) 13%,var(--color-bg));box-shadow:0 2px 0 color-mix(in srgb,var(--color-fg) 32%,transparent)}
+.gw-navr.gw-nbd:not(.gw-navh) .gw-nav a,.gw-navr.gw-nbd:not(.gw-navh) .gw-nav .gw-navfb,.gw-navr.gw-nbd:not(.gw-navh) .gw-nav .gw-navtoggle{margin-left:29px}
+.gw-nbd .gw-nav a::before{display:none}
+.gw-nbd .gw-nav a:hover,.gw-nbd .gw-nav .gw-navfb:hover,.gw-nbd .gw-nav .gw-navtoggle:hover{background:linear-gradient(90deg,var(--kiste) 0 4px,transparent 4px),color-mix(in srgb,var(--kiste) 24%,var(--color-bg))}
+.gw-nbd .gw-nav a.on{border-color:var(--gw-accent);box-shadow:0 0 0 1px var(--gw-accent),0 3px 0 color-mix(in srgb,var(--color-fg) 40%,transparent)}
+.gw-nbd .gw-navmini .gw-nav{padding:0 5px 6px}
+.gw-nbd .gw-navmini .gw-nav a,.gw-nbd .gw-navmini .gw-nav .gw-navfb,.gw-nbd .gw-navmini .gw-nav .gw-navtoggle,.gw-navr.gw-nbd:not(.gw-navh) .gw-navmini .gw-nav :is(a,.gw-navfb,.gw-navtoggle){width:100%;margin:0;padding:5px 0}
+.gw-nbd .gw-navmini .gw-nav .gw-navlbl{height:3px;align-self:stretch;margin:3px 6px;padding:0;font-size:0}
+/* Bandi, der Helfer: fährt zur gewählten Kiste */
+.gw-nbd .gw-bandi{display:block;position:absolute;left:0;top:0;width:28px;height:30px;padding:0;border:0;background:none;cursor:pointer;z-index:3;flex:none}
+.gw-bandi svg{display:block;width:100%;height:100%;overflow:visible}
+.gw-bandi .k{fill:#f2a83b;stroke:#23262b;stroke-width:1.4}
+.gw-bandi .d{fill:#23262b}.gw-bandi .w{fill:#fff}.gw-bandi .r{fill:#23262b;stroke:#8b9099;stroke-width:1.6;stroke-dasharray:2.4 2.1}
+.gw-bandi .r,.gw-bandi .augen,.gw-bandi .a{transform-box:fill-box;transform-origin:center}
+.gw-bandi .z{font:700 8px var(--font-ui-sans);fill:var(--color-fg);opacity:0}
+.gw-bandi.schlaeft .augen{transform:scaleY(.12)}
+.gw-bandi.schlaeft .z{opacity:1}
+.gw-bandi-sagt{position:fixed;z-index:95;padding:5px 10px;border-radius:10px;background:var(--color-fg);color:var(--color-bg);font:13px/1.35 var(--font-ui-sans);box-shadow:var(--cds-shadow-popover);pointer-events:none;max-width:230px}
+.gw-schraube{position:fixed;z-index:94;pointer-events:none;width:14px;height:14px;fill:none;stroke:var(--gw-accent,#d0782f);stroke-width:3}
+@media (prefers-reduced-motion: no-preference){
+.gw-nbd .gw-nav a{transition:transform .14s var(--cds-ease-out),background-color .15s}
+.gw-nbd .gw-nav a:hover{transform:translateY(-2px)}
+.gw-bandi .augen{animation:gw-blinzeln 5s infinite}
+.gw-bandi.faehrt .r{animation:gw-rad .35s linear infinite}
+.gw-bandi.schlaeft .augen{animation:none}
+.gw-bandi.schlaeft .z{animation:gw-zzz 2.4s ease-in-out infinite}
+.gw-bandi:hover .a{animation:gw-wink .5s ease-in-out 2}
+.gw-nbd .gw-nav .gw-navtitle::after{animation:gw-lampe 2s steps(2,jump-none) infinite}
+}
+@keyframes gw-blinzeln{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
+@keyframes gw-rad{to{transform:rotate(360deg)}}
+@keyframes gw-zzz{0%{opacity:0;transform:none}50%{opacity:1}100%{opacity:0;transform:translate(4px,-7px)}}
+@keyframes gw-wink{50%{transform:rotate(18deg)}}
+@keyframes gw-lampe{from{opacity:1}to{opacity:.35}}
+/* Band quer: oben fährt Bandi über den Kisten */
+.gw-nbd.gw-navh .gw-band{top:44px;height:var(--gw-bar);border:0;border-block:4px solid color-mix(in srgb,var(--color-fg) 38%,var(--color-page));border-radius:0;z-index:18}
+.gw-nbd.gw-navh .gw-band i{inset:0 -28px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--color-fg) 24%,transparent) 0 2px,transparent 2px 14px,color-mix(in srgb,var(--color-fg) 11%,transparent) 14px 16px,transparent 16px 28px)}
+:root.gw-nbd.gw-navh .gw-shell>.gw-nav{padding:23px 6px 7px;gap:4px;border:0;background:none}
+.gw-nbd.gw-navh .gw-nav a,.gw-nbd.gw-navh .gw-nav .gw-navfb,.gw-nbd.gw-navh .gw-nav .gw-navtoggle{flex:1 0 auto;width:auto;padding:2px 7px}
+.gw-nbd.gw-navh .gw-nav .gw-navlbl{align-self:stretch;font-size:0;margin:4px 1px;width:3px;padding:0;height:auto}
+.gw-nbd.gw-navh .gw-shell>.gw-main{grid-area:2/1}
+.gw-nbd.gw-navh.gw-navd .gw-shell>.gw-main{grid-area:1/1}
+.gw-nbd.gw-navh.gw-navd .gw-shell>.gw-nav,.gw-nbd.gw-navh.gw-navd .gw-shell>.gw-band{grid-area:2/1;top:auto;bottom:0;align-self:end}
+
+/* ---------- Einstellungen ---------- */
+.gw-pe-lagen{display:flex;flex-wrap:wrap;gap:8px}
+.gw-pe-lage{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer}
+.gw-pe-lage:hover{border-color:var(--color-fg-muted)}
+.gw-pe-lage[aria-pressed=true]{border-color:var(--gw-accent);box-shadow:inset 0 0 0 1px var(--gw-accent)}
+.gw-pe-lage:focus-visible{outline:2px solid var(--gw-accent);outline-offset:1px}
+.gw-pe-lage svg{width:62px;height:42px;fill:none;stroke:var(--color-fg-muted);stroke-width:1.5}
+.gw-pe-lage svg .b{fill:var(--gw-accent);stroke:none}
+.gw-pe-lage svg .t{stroke:var(--color-border-line);stroke-width:3}
+.gw-pe-lage svg .q{fill:var(--gw-accent);stroke:var(--color-bg);stroke-width:1}
+.gw-pe-lage svg .g{fill:var(--color-border-line);stroke:none}

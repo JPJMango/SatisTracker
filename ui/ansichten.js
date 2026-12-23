@@ -174,8 +174,8 @@
     rows.forEach((d) => {
       const c = mk('article', 'gw-an-karte'), h = mk('div', 'gw-an-kh'), t = mk('div'), id = ids.get(d.id); t.append(wl(id, d.name, 'n'), mk('span', 'pill ' + (PC[d.status] || ''), d.status)); h.append(pic(id, d.product), t);
       const s = mk('div', 'gw-an-sav'); s.append(sav(d.saving), mk('small', null, 'Rohstoffe')); h.append(s);
-      const io = mk('div', 'gw-an-io'); io.append(mk('span', null, d.inputs), mk('span', null, '→ ' + d.makes)); c.append(h, io);
-      const f = mk('div', 'gw-an-kf'); f.append(mk('span', 'lbl', d.machine + (d.producing ? ' · ihr habt ' + fmt(d.producing) + ' Maschinen dafür' : ''))); if (window.gwPlanRecipe) { const b = btn('Planen', () => gwPlanRecipe(d.id)); b.setAttribute('aria-label', d.name + ' im Planer ausprobieren'); f.append(b); }
+      c.append(...[h, gwRezept.fluss(d.id), gwRezept.daten(d.id)].filter(Boolean));
+      const f = mk('div', 'gw-an-kf'); f.append(mk('span', 'lbl', (d.drive != null ? 'Festplatte ' + d.drive : '') + (d.drive != null && d.producing ? ' · ' : '') + (d.producing ? 'ihr habt ' + fmt(d.producing) + ' Maschinen dafür' : ''))); if (window.gwPlanRecipe) { const b = btn('Planen', () => gwPlanRecipe(d.id)); b.setAttribute('aria-label', d.name + ' im Planer ausprobieren'); f.append(b); }
       c.append(f); g.append(c);
     });
     if (!rows.length) g.append(mk('p', 'note', 'Keine Rezepte für diese Auswahl.'));
@@ -191,7 +191,7 @@
       [['optionA', 'savingA'], ['optionB', 'savingB']].forEach(([o, s]) => {
         const a = alt.get(d[o]), win = d[o] === d.recommend, e = mk('div', 'gw-an-opt' + (win ? ' best' : '')), id = a && ids.get(a.id), t = mk('div'), h = mk('div', 'gw-an-kh');
         t.append(wl(id, d[o], 'n')); if (win) t.append(mk('small', 'ok', 'Empfehlung')); h.append(pic(id, a ? a.product : d[o], 'sm'), t); e.append(h);
-        if (a) e.append(mk('div', 'gw-an-io', a.inputs + ' → ' + a.makes));
+        if (a) e.append(...[gwRezept.fluss(a.id), gwRezept.daten(a.id)].filter(Boolean));
         const v = mk('div', 'gw-an-sav'); v.append(sav(d[s]), mk('small', null, 'Rohstoffe je Stück')); e.append(v); two.append(e);
       });
       c.append(two, mk('p', 'lbl', d.reason)); g.append(c);

@@ -89,7 +89,7 @@
     body.classList.toggle('gw-mv-sel', s);
     if (drawer) { drawer.classList.toggle('da', s); if (!s) drawer.classList.remove('auf'); drawer.querySelector('.gw-mv-dh b').textContent = s ? gwArea.summary() : ''; }
   };
-  const size = () => { if (sec.hidden || eff === 'alt') return; body.style.setProperty('--gw-mv-h', Math.max(520, innerHeight - 46 - Math.round(body.getBoundingClientRect().top + scrollY)) + 'px'); };
+  const size = () => { if (sec.hidden || eff === 'alt') return; body.style.setProperty('--gw-mv-h', Math.max(520, innerHeight - gwRand() - 46 - Math.round(body.getBoundingClientRect().top + scrollY)) + 'px'); };
   const apply = () => {
     const w = sec.clientWidth, next = v === 'ueberblick' && w && w < MIN_UEBERBLICK ? 'karte' : v;
     bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === next)));

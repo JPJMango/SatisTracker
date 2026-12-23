@@ -128,7 +128,7 @@
     if (!l.length) left.append(mk('p', 'note', 'Noch kein Projekt. Rechnet im Produktionsplaner einen Plan und drückt dort „Als Projekt speichern“. Mehrere Projekte teilen sich dann eure Überschüsse, ohne sie doppelt zu verplanen.'));
     body.append(left, totals(l.filter((p) => p.st === 'geplant')));
     box.append(head, body); el.replaceChildren(box); left.scrollTop = y;
-    box.style.setProperty('--st-h', Math.max(560, Math.floor(innerHeight - 14 - box.getBoundingClientRect().top - scrollY)) + 'px');
+    box.style.setProperty('--st-h', Math.max(560, Math.floor(innerHeight - gwRand() - 14 - box.getBoundingClientRect().top - scrollY)) + 'px');
     if (old) gwMotion.flip(el, '.gw-pj-card', old);
     const f = fid && document.getElementById(fid); if (f) f.focus({preventScroll: true});
   });

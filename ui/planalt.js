@@ -120,21 +120,6 @@
     };
     step();
   }
-  function effectText(sc, base, inMode) {
-    const rel = (a, b) => (Math.abs(b) < 1e-9 ? (Math.abs(a) < 1e-9 ? 0 : Infinity) : (a - b) / b * 100);
-    const parts = [];
-    const add = (v, name, goodLow, abs) => {
-      if (!isFinite(v)) { parts.push({t: 'mehr ' + name, good: false}); return; }
-      if (Math.abs(v) < (abs ? 0.5 : 1)) return;
-      const r = Math.round(v);
-      parts.push({t: (r > 0 ? '+' : '−') + Math.abs(r) + (abs ? ' ' : ' % ') + name, good: goodLow ? r < 0 : r > 0});
-    };
-    if (sc.hand > base.hand + 1e-6) parts.push({t: 'braucht Zulieferung', good: false});
-    if (inMode) add(rel(sc.out, base.out), 'Ausgabe', false);
-    else add(rel(sc.raw, base.raw), 'Rohstoffe', true);
-    add(sc.machines - base.machines, sc.machines - base.machines === 1 || base.machines - sc.machines === 1 ? 'Maschine' : 'Maschinen', true, true);
-    return parts;
-  }
   const fmtTip = (sc, inMode) => {
     const f = PU().fmt;
     return (inMode ? 'Ausgabe ' + f(sc.out) + ' /min · ' : 'Rohstoffpunkte ' + f(Math.round(sc.raw)) + ' · ') + f(sc.machines) + ' Maschinen · ' + PU().mwTxt(sc.mw);
@@ -193,7 +178,9 @@
       const head = mk('div', 'gw-pa-item');
       const nm = mk('span', 'gw-pa-name', s.item);
       nm.dataset.item = s.itemId;
-      head.append(nm, mk('span', 'gw-pa-sub', PU().fmt(s.machines) + ' × ' + s.machine));
+      const ht = mk('span');
+      ht.append(nm, mk('span', 'gw-pa-sub', PU().fmt(s.rate) + PU().unitOf(s.liquid) + '/min'), mk('span', 'gw-pa-sub', PU().fmt(s.machines) + ' × ' + s.machine));
+      head.append(gwPV.glyph(s.itemId, 'item', s.item), ht);
       const opts = mk('div', 'gw-pa-opts');
       opts.setAttribute('role', 'group');
       opts.setAttribute('aria-label', 'Rezept für ' + s.item);
@@ -204,9 +191,10 @@
         b.setAttribute('aria-pressed', String(cur));
         const top = mk('span', 'gw-pa-on', label(o));
         if (o.std) top.append(mk('span', 'gw-tag', 'Standard'));
-        if (!o.unlocked) top.append(mk('span', 'gw-tag', 'gesperrt'));
+        if (!o.unlocked) top.append(gwRezept.status(o.id) || mk('span', 'gw-tag', 'gesperrt'));
         const eff = mk('span', 'gw-pa-d', cur ? 'aktiv' : ' ');
-        b.append(top, eff);
+        const wie = {ware: s.itemId, rate: s.rate, gegen: s.recipeId};
+        b.append(...[top, gwRezept.fluss(o.id, wie), gwRezept.daten(o.id, wie), eff].filter(Boolean));
         if (!usable(o)) {
           b.disabled = true;
           b.title = 'Gesperrt. Oben „gesperrte Rezepte erlauben“ anhaken, um es im Plan zu nutzen.';
@@ -237,13 +225,7 @@
     effects(work, base, c, (s, o, sc) => {
       const e = spans.get(s.itemId + '=' + o.id);
       if (!e || !e[0].isConnected) return;
-      const parts = effectText(sc, base, inMode);
-      e[0].replaceChildren();
-      if (!parts.length) e[0].textContent = 'gleich';
-      parts.forEach((x, i) => {
-        if (i) e[0].append(document.createTextNode(' · '));
-        e[0].append(mk('span', x.good ? 'ok' : 'bad', x.t));
-      });
+      e[0].replaceChildren(gwRezept.wirkung(sc, base, inMode));
       e[1].title = (e[1].disabled ? e[1].title + '\n' : '') + 'Ganzer Plan damit: ' + fmtTip(sc, inMode);
     });
   });
@@ -265,7 +247,7 @@
     det.addEventListener('toggle', () => { S.open = det.open; save(); if (det.open) dash.draw('planalts'); });
   }
 
-  window.gwPlanAlt = {search, score: (rows) => { const c = ctx(); return c ? score(rows, c.wt) : null; }, withPick, pickList, effectText};
+  window.gwPlanAlt = {search, score: (rows) => { const c = ctx(); return c ? score(rows, c.wt) : null; }, withPick, pickList};
 
   // Aus dem Tab Alternativrezepte: Rezept im Planer ausprobieren
   window.gwPlanRecipe = (rid) => {
