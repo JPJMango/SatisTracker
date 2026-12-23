@@ -25,6 +25,15 @@
     if (window.gwNav) gwNav.show(id);
   };
 
+  // Reicht eine Ware gerade, obwohl die Soll-Rechnung ein Defizit zeigt? Ja, wenn ihre Maschinen mit vollem Ausgang stehen
+  // und keine andere Maschine auf sie wartet.
+  const nowOk = window.gwGeradeGenug = (id) => {
+    const p = dash.data('production');
+    if (p.status !== 'ok') return false;
+    if (p.data.some((r) => r.idle > 0 && (r.missingIds || '').split(',').includes(id))) return false;
+    return p.data.some((r) => r.outputId === id && r.idle > 0 && r.reason === 'Ausgang voll');
+  };
+
   // ---------- Risiko-Radar ----------
   // Risiken berechnen; das Overlay nutzt dieselbe Liste
   function computeRisks() {
@@ -34,15 +43,16 @@
     const items = [];
     const ok = [];
     // Treibstoff der Kraftwerke
-    const need = ov.get('fuelNeed') || 0, made = ov.get('fuelMade') || 0, margin = ov.get('fuelMargin');
-    if (need > 0) {
-      const m = margin != null ? margin : made - need;
-      if (m < need * 0.02) {
-        items.push({lvl: m < 0 ? 'crit' : 'warn', title: 'Treibstoff für die Kraftwerke ohne Reserve',
-          text: 'Die Raffinerien stellen ' + f1(made) + ' m³/min Fuel her, die Kraftwerke brauchen ' + f1(need) + ' m³/min (Reserve ' + (m < 0 ? '−' : '+') + f1(Math.abs(m)) + ' m³/min). Stockt das Öl oder fällt eine Raffinerie aus, sinkt sofort die Stromleistung.',
-          act: btn('Plan: +10 % Fuel', () => planFor([['Desc_LiquidFuel_C', Math.ceil(need * 0.1)]]), true)});
-      } else ok.push('Treibstoff (' + f1(100 * m / need) + ' % Reserve)');
-    }
+    // Je Brennstoff zählt, was nach allen anderen Verbrauchern übrig bleibt (ältere Spielstände im Verlauf: nur die Summe)
+    const fu = dash.data('fuels');
+    (fu.status === 'ok' ? fu.data : []).forEach((f) => {
+      if (f.net >= f.need * 0.02) { ok.push(f.item + ' für Kraftwerke (' + f1(f.net) + ' ' + f.unit + ' übrig)'); return; }
+      const short = f.net <= -0.5, late = nowOk(f.itemId);
+      items.push({lvl: short && !late ? 'crit' : late ? 'info' : 'warn', title: f.item + (short ? ' reicht nicht für die Kraftwerke' : ' für die Kraftwerke ohne Reserve') + (late ? ', wenn alles läuft' : ''),
+        text: 'Die Kraftwerke brauchen ' + f1(f.need) + ' ' + f.unit + '. Hergestellt werden ' + f1(f.made) + ', der Rest geht an andere Maschinen, ' + (short ? 'es fehlen ' + f1(-f.net) : 'übrig bleibt praktisch nichts') + '.'
+          + (late ? ' Gerade ist genug da: Maschinen für ' + f.item + ' stehen mit vollem Ausgang.' : ' Fällt eine Maschine aus, sinkt die Stromleistung.'),
+        act: btn('Plan: +10 %', () => planFor([[f.itemId, Math.ceil(f.need * 0.1 + Math.max(0, -f.net))]]), true)});
+    });
     // Strom
     // nur was am Stromnetz hängt; ältere Spielstände im Verlauf kennen das nicht
     const cap = (ov.has('gridGW') ? ov.get('gridGW') : ov.get('capGW')) || 0, cmax = (ov.has('gridMax') ? ov.get('gridMax') : ov.get('consMax')) || 0;
@@ -56,14 +66,14 @@
     // Defizite mit knappem Lager
     const empty = bal.filter((r) => !r.raw && r.itemId && r.net <= -0.5).map((r) => {
       const s = (stock.get(r.itemId) || {}).amount || 0;
-      return {r, min: s / -r.net, s};
-    }).filter((x) => x.min < 120).sort((a, b) => a.min - b.min);
-    empty.slice(0, 3).forEach(({r, min, s}) => {
-      items.push({lvl: min < 30 ? 'crit' : 'warn', title: r.item + (s > 0 ? ': Lager in ≈ ' + dur(min) + ' leer' : ': fehlt, nichts im Lager'),
-        text: 'Es fehlen ' + f1(-r.net) + ' pro Minute' + (s ? ', im Lager liegen noch ' + fmt(s) : ', im Lager liegt nichts') + '. Verbraucht von ' + (r.usedBy || '–') + '.',
+      return {r, min: s / -r.net, s, late: nowOk(r.itemId)};
+    }).filter((x) => x.min < 120).sort((a, b) => a.late - b.late || a.min - b.min);
+    empty.slice(0, 3).forEach(({r, min, s, late}) => {
+      items.push({lvl: late ? 'info' : min < 30 ? 'crit' : 'warn', title: late ? r.item + ' reicht nicht, wenn alle Maschinen laufen' : r.item + (s > 0 ? ': Lager in ≈ ' + dur(min) + ' leer' : ': fehlt, nichts im Lager'),
+        text: (late ? 'Gerade ist genug da, die Maschinen dafür stehen mit vollem Ausgang. Bei Volllast: ' : '') + 'Es fehlen ' + f1(-r.net) + ' pro Minute' + (s ? ', im Lager liegen noch ' + fmt(s) : ', im Lager liegt nichts') + '. Verbraucht von ' + (r.usedBy || '–') + '.',
         act: btn('planen', () => planFor([[r.itemId, Math.ceil(-r.net * 10) / 10]]), true)});
     });
-    if (empty.length > 3) items.push({lvl: 'warn', title: (empty.length - 3) + ' weitere Defizite mit knappem Lager', text: 'Alle stehen unter „Wo die Fabrik stockt“.', act: btn('ansehen', () => scrollTo('defizite'), true)});
+    if (empty.length > 3) items.push({lvl: empty.slice(3).every((x) => x.late) ? 'info' : 'warn', title: (empty.length - 3) + ' weitere Defizite mit knappem Lager', text: 'Alle stehen unter „Wo die Fabrik stockt“.', act: btn('ansehen', () => scrollTo('defizite'), true)});
     // Volle Ausgänge
     const blocked = ov.get('blocked') || 0, machines = ov.get('machines') || 0;
     if (machines && blocked > machines * 0.15) {
@@ -137,6 +147,9 @@
       const rate = Math.max(0, p.net);
       return Object.assign({}, p, {have, rem, rate, min: rem <= 0 ? 0 : rate > 0 ? rem / rate : Infinity});
     });
+    // Soll-Rate, aber die Maschinen stehen: dazusagen
+    const pr = dash.data('production');
+    if (pr.status === 'ok') parts.forEach((p) => { const l = pr.data.filter((x) => x.outputId === p.itemId); p.halt = p.rem > 0 && p.rate > 0 && l.length > 0 && l.reduce((a, x) => a + x.actual, 0) < 0.05 * l.reduce((a, x) => a + x.nominal, 0); });
     const open = parts.filter((p) => p.rem > 0);
     const eta = Math.max(0, ...parts.map((p) => p.min));
     const slow = parts.slice().sort((a, b) => b.min - a.min)[0];
@@ -159,9 +172,9 @@
       nm.dataset.item = p.itemId;
       row.append(nm, bar,
         mk('span', 'gw-elev-v', fmt(Math.min(p.have, p.need)) + ' / ' + fmt(p.need)),
-        mk('span', 'gw-elev-v', p.rate > 0 ? '+' + f1(p.rate) + '/min' : 'keine Produktion'),
+        mk('span', 'gw-elev-v', p.halt ? 'steht gerade' : p.rate > 0 ? '+' + f1(p.rate) + '/min' : 'keine Produktion'),
         mk('span', 'gw-elev-v ' + (p.rem <= 0 ? 'ok' : Number.isFinite(p.min) ? '' : 'bad'), p.rem <= 0 ? 'da' : dur(p.min)));
-      row.title = 'geliefert ' + fmt(p.delivered) + ' · im Lager ' + fmt(p.stock) + ' · fehlt ' + fmt(p.rem);
+      row.title = 'geliefert ' + fmt(p.delivered) + ' · im Lager ' + fmt(p.stock) + ' · fehlt ' + fmt(p.rem) + (p.halt ? ' · Zeit gilt, wenn die Maschinen laufen (' + f1(p.rate) + '/min)' : '');
       list.append(row);
     });
     box.append(list);

@@ -183,9 +183,12 @@ pub fn extract(save: &Save) -> World {
                     b.boost = v;
                 }
             }
-            if let Some(dur) = f(p, "mLastProductivityMeasurementDuration") {
-                if dur > 0.0 {
-                    b.prod = f(p, "mLastProductivityMeasurementProduceDuration").unwrap_or(0.0) / dur;
+            // Letzte abgeschlossene Messung; frisch gebaute Maschinen haben erst die laufende
+            for (all, run) in [("mLastProductivityMeasurementDuration", "mLastProductivityMeasurementProduceDuration"),
+                ("mCurrentProductivityMeasurementDuration", "mCurrentProductivityMeasurementProduceDuration")] {
+                if let Some(dur) = f(p, all).filter(|d| *d > 0.0) {
+                    b.prod = (f(p, run).unwrap_or(0.0) / dur).min(1.0);
+                    break;
                 }
             }
             if let Some(r) = p.s("mExtractableResource") {

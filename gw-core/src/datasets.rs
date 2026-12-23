@@ -297,6 +297,9 @@ pub fn build(w: &World, g: &Game) -> Built {
         if b.paused {
             return "Pausiert".into();
         }
+        if !w.grids.is_empty() && b.grid.is_none() {
+            return "Kein Stromanschluss".into();
+        }
         for (it, _) in amounts(&rec["products"]) {
             let liq = g.liquid(&it);
             let have = b.output_inv.get(&it);
@@ -366,7 +369,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         let reason = rc.most_common().first().map(|x| x.0.clone()).unwrap_or_default();
         prod.push(json!({
             "id": format!("{r}|{c}"), "recipe": rec_name(rec), "machine": g.bname(c), "machines": bs.len(),
-            "clock": r0(100.0 * bs.iter().map(|b| b.clock).sum::<f64>() / n), "sloops": bs.iter().filter(|b| b.boost > 1.0).count(),
+            "clock": r0(100.0 * bs.iter().map(|b| b.clock).sum::<f64>() / n), "sloops": bs.iter().map(|b| b.potential_inv.get("Desc_WAT1_C")).sum::<f64>() as i64,
             "output": g.iname(&o.0), "nominal": rn(nom, 1), "actual": rn(act, 1),
             "efficiency": if nom != 0.0 { r0(100.0 * act / nom) } else { 0 }, "idle": idle.len(),
             "reason": reason, "recipeId": r, "outputId": o.0, "missingIds": missid.get(&reason).cloned().unwrap_or_default()
@@ -406,6 +409,8 @@ pub fn build(w: &World, g: &Game) -> Built {
     let mut off_users: Vec<(String, usize, f64)> = vec![];
     let mut gen: Vec<(String, Gen)> = vec![];
     let mut genx: HashMap<String, usize> = HashMap::new();
+    // Brennstoffe der Kraftwerke (ohne Biomasse, die von Hand kommt): Bedarf pro Minute
+    let mut burn = Ctr::default();
     for b in bl {
         if !b.c.contains("Generator") {
             continue;
@@ -428,8 +433,19 @@ pub fn build(w: &World, g: &Game) -> Built {
                 if ev > 0.0 {
                     gg.fuel += cap / ev * 60.0;
                     gg.fuel_item = g.iname(fuel);
-                    item_cons.add(fuel, cap / ev * 60.0);
+                    let rate = cap / ev * 60.0;
+                    item_cons.add(fuel, rate);
+                    users.entry(fuel.clone()).or_default().add(&g.bname(&b.c), rate);
+                    if !b.c.contains("Biomass") {
+                        burn.add(fuel, rate);
+                    }
                 }
+            }
+            // Kohle- und Atomkraftwerke brauchen zusätzlich Wasser
+            let water = cap * num(&gd["waterToPowerRatio"]) * 60.0 / 1000.0;
+            if water > 0.0 {
+                item_cons.add("Desc_Water_C", water);
+                users.entry("Desc_Water_C".to_string()).or_default().add(&g.bname(&b.c), water);
             }
         } else if b.c.contains("GeoThermal") {
             let v = b.pwr.as_ref().and_then(|p| p.f("mBaseProduction")).unwrap_or(0.0);
@@ -547,16 +563,32 @@ pub fn build(w: &World, g: &Game) -> Built {
     }
     bal.sort_by(|a, b| num(&a["net"]).partial_cmp(&num(&b["net"])).unwrap_or(std::cmp::Ordering::Equal));
     out.insert("balance".into(), Value::Array(bal));
+    // Je Brennstoff: was die Kraftwerke brauchen, was hergestellt wird und was nach allen anderen Verbrauchern übrig bleibt
+    out.insert("fuels".into(), Value::Array(burn.most_common().iter().map(|(it, need)| {
+        let made = item_prod.get(it);
+        json!({"itemId": it, "item": g.iname(it), "need": rn(*need, 1), "made": rn(made, 1), "net": rn(made - item_cons.get(it), 1),
+            "unit": if g.liquid(it) { "m³/min" } else { "/min" }})
+    }).collect()));
 
     // ---------- Fortschritt ----------
     let sm = w.sub("BP_SchematicManager_C");
     let bought: HashSet<String> = refs(sm.arr("mPurchasedSchematics")).into_iter().collect();
     let schem = g.schematics();
     let mut tiers = vec![];
+    // höchstes Tier mit gekauftem Meilenstein; sind bis dahin alle gekauft, zeigt die Liste schon das nächste
+    let (mut top_tier, mut all_done) = (0, true);
     for t in 1..10 {
         let ms: Vec<&String> = schem.iter().filter(|(_, s_)| s(&s_["type"]) == "EST_Milestone" && s_["tier"].as_i64() == Some(t)).map(|(k, _)| k).collect();
-        tiers.push(json!({"tier": format!("Tier {t}"), "done": ms.iter().filter(|k| bought.contains(k.as_str())).count(), "total": ms.len()}));
+        let done = ms.iter().filter(|k| bought.contains(k.as_str())).count();
+        tiers.push(json!({"tier": format!("Tier {t}"), "done": done, "total": ms.len()}));
+        if done > 0 {
+            top_tier = t;
+        }
     }
+    for t in &tiers[..top_tier as usize] {
+        all_done &= t["done"] == t["total"];
+    }
+    let show_tier = if all_done { top_tier + 1 } else { top_tier };
     out.insert("tiers".into(), Value::Array(tiers));
     let active = sm.s("mActiveSchematic").map(|x| last(x).to_string()).unwrap_or_default();
     let mut paid: HashMap<String, HashMap<String, f64>> = HashMap::new();
@@ -575,7 +607,7 @@ pub fn build(w: &World, g: &Game) -> Built {
     let mut ms = vec![];
     for (k, s_) in schem {
         let tier = s_["tier"].as_i64().unwrap_or(0);
-        if s(&s_["type"]) == "EST_Milestone" && !bought.contains(k) && (paid.contains_key(k) || *k == active || tier == 8) {
+        if s(&s_["type"]) == "EST_Milestone" && !bought.contains(k) && (paid.contains_key(k) || *k == active || (tier > 0 && tier <= show_tier)) {
             for (it, a) in amounts(&s_["cost"]) {
                 let got = paid.get(k).and_then(|m| m.get(&it)).copied().unwrap_or(0.0);
                 ms.push(json!({"key": format!("{k}|{it}"), "milestone": s(&s_["name"]), "active": *k == active, "item": g.iname(&it),
@@ -1066,7 +1098,7 @@ pub fn build(w: &World, g: &Game) -> Built {
         ("day", "Ingame-Tag", json!(tod.f("mNumberOfPassedDays").unwrap_or(0.0) as i64), ""),
         ("phase", "Weltraumlift-Phasen geliefert", json!(gp), "von 5"),
         ("targetPhase", "Weltraumlift-Phase in Arbeit", json!(target_phase), ""),
-        ("tier", "Höchstes Tier", json!(8), ""),
+        ("tier", "Höchstes Tier", json!(top_tier), ""),
         ("buildings", "Platzierte Bauteile", json!(bl.len() + w.lightweight.len()), ""),
         ("machines", "Produktionsmaschinen", json!(prodm), ""),
         ("idle", "Maschinen unter 50 %", json!(idle), ""),

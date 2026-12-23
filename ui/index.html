@@ -111,18 +111,18 @@
 <section id="uebersicht" data-wikify class="card gw-sec" aria-labelledby="h-uebersicht">
 <header id="kopf">
   <h1 data-draw="savetitle" class="dash-skeleton">Spielstand</h1>
-  <p class="sub">Spielstand <span data-draw="saveinfo" class="dash-skeleton">—</span> · gespeichert am <span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=saved">—</span> · Spieler: <span data-draw="names" class="dash-skeleton" data-source="players" data-field="name">—</span></p>
+  <p class="sub">Spielstand <span data-draw="saveinfo" class="dash-skeleton">—</span> · gespeichert am <span data-draw="savedat" class="dash-skeleton">—</span> · Spieler: <span data-draw="names" class="dash-skeleton" data-source="players" data-field="name">—</span></p>
   <p class="lead">Tier <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=tier">—</b> · Weltraumlift <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=phase">—</b>/5 · <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=idle">—</b> von <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=machines">—</b> Maschinen unter 50 %, <b data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=blocked">—</b> davon mit vollem Ausgang</p>
 </header>
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-uebersicht"/></svg><h2 id="h-uebersicht" tabindex="-1">Übersicht</h2><span class="gw-sum">Risiken und Kennzahlen</span></div>
 <div class="sec">
-  <div id="radar"><h3>Was gerade Aufmerksamkeit braucht</h3><div class="dash-skeleton" data-draw="risks" data-source="overview balance storage elevator"></div></div>
+  <div id="radar"><h3>Was gerade Aufmerksamkeit braucht</h3><div class="dash-skeleton" data-draw="risks" data-source="overview balance storage elevator production fuels"></div></div>
   <div id="seit"><h3>Seit dem letzten Spielstand</h3><div data-draw="changes" data-source="overview"></div></div>
   <div hidden data-draw="persopins" data-source="balance"></div>
   <div class="tiles" id="kennzahlen">
   <div class="card" id="k-zeit"><div class="lbl">Spielzeit</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=playHours">—</span><span class="unit">h</span></div><div class="ctx">Ingame-Tag <span data-draw="cell" data-source="overview" data-field="value" data-where="key=day">—</span></div></div>
-  <div class="card" id="k-kap"><div class="lbl">Kraftwerkskapazität</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=capGW">—</span><span class="unit">GW</span></div><div class="ctx">davon laufend <span data-draw="cell" data-source="overview" data-field="value" data-where="key=runGW">—</span> GW</div></div>
-  <div class="card" id="k-verbr"><div class="lbl">Stromverbrauch beim Speichern</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=consSnap">—</span><span class="unit">GW</span></div><div class="ctx">maximal möglich <span data-draw="cell" data-source="overview" data-field="value" data-where="key=consMax">—</span> GW</div></div>
+  <div class="card" id="k-kap"><div class="lbl">Kraftwerke am Netz</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=gridGW" data-sonst="key=capGW">—</span><span class="unit">GW</span></div><div class="ctx">davon laufend <span data-draw="cell" data-source="overview" data-field="value" data-where="key=runGW">—</span> GW<span data-draw="kapoff" data-source="power"></span></div></div>
+  <div class="card" id="k-verbr"><div class="lbl">Stromverbrauch beim Speichern</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=consSnap">—</span><span class="unit">GW</span></div><div class="ctx">wenn alles läuft <span data-draw="cell" data-source="overview" data-field="value" data-where="key=gridMax" data-sonst="key=consMax">—</span> GW</div></div>
   <div class="card" id="k-sink"><div class="lbl">AWESOME-Sink-Punkte</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=sinkPoints">—</span></div><div class="ctx"><span data-draw="cell" data-source="overview" data-field="value" data-where="key=coupons">—</span> Coupons ungenutzt · zuletzt <span data-draw="cell" data-source="overview" data-field="value" data-where="key=sinkRate">—</span> Punkte/min</div></div>
   <div class="card" id="k-hd"><div class="lbl">Festplatten ohne Rezeptwahl</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=unclaimed">—</span></div><div class="ctx">erforscht, noch nicht gewählt</div></div>
   <div class="card" id="k-sloop"><div class="lbl">Somersloops in Maschinen</div><div class="val"><span data-draw="cell" class="dash-skeleton" data-source="overview" data-field="value" data-where="key=sloopsUsed">—</span></div><div class="ctx">dazu <span data-draw="cell" data-source="overview" data-field="value" data-where="key=shards">—</span> Power Shards</div></div>
@@ -231,7 +231,7 @@
 <section id="strom" class="card gw-sec" hidden aria-labelledby="h-strom">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-strom"/></svg><h2 id="h-strom" tabindex="-1">Strom</h2><span class="gw-sum">Stand des Netzes, Kraftwerke und Verbraucher</span></div>
 <div class="sec">
-  <p class="note gw-explain">Kraftwerke skalieren linear mit dem Takt, Verbraucher mit Takt<sup>1,32</sup>; ein voller Somersloop vervierfacht den Verbrauch. Hypertube-Eingänge: <span data-draw="cell" data-source="power" data-field="count" data-where="id=use_Build_PipeHyperStart_C">—</span> Stück, <span data-draw="cell" data-source="power" data-field="runningMW" data-where="id=use_Build_PipeHyperStart_C">—</span> MW. Fuel: Raffinerien zu <span data-draw="cell" data-source="production" data-field="efficiency" data-where="id=Recipe_LiquidFuel_C|Build_OilRefinery_C">—</span> % ausgelastet, <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelMade">—</span> m³/min für <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelNeed">—</span> m³/min Bedarf.</p>
+  <p class="note gw-explain">Kraftwerke skalieren linear mit dem Takt, Verbraucher mit Takt<sup>1,32</sup>; ein voller Somersloop vervierfacht den Verbrauch. Hypertube-Eingänge: <span data-draw="cell" data-source="power" data-field="count" data-where="id=use_Build_PipeHyperStart_C">—</span> Stück, <span data-draw="cell" data-source="power" data-field="runningMW" data-where="id=use_Build_PipeHyperStart_C">—</span> MW. Fuel: Raffinerien zu <span data-draw="cell" data-source="production" data-field="efficiency" data-where="id=Recipe_LiquidFuel_C|Build_OilRefinery_C">—</span> % ausgelastet, <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelMade">—</span> m³/min für <span data-draw="cell" data-source="overview" data-field="value" data-where="key=fuelNeed">—</span> m³/min, die alle Kraftwerke zusammen verbrennen (auch Rocket Fuel und andere).</p>
   <div id="stromnetz" data-draw="stromnetz" data-source="overview power grids machines"></div>
   <div class="gw-nz-live"><h3>Jetzt live</h3><div data-draw="livepower"></div></div>
   <div class="legend"><span><span class="sw sq" data-c="cap"></span> Kapazität bzw. Maximum</span><span><span class="sw sq" data-c="run"></span> laufend bzw. beim Speichern</span></div>
@@ -461,13 +461,13 @@
 <section id="fortschritt" data-wikify class="card gw-sec" hidden aria-labelledby="h-fortschritt">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-fortschritt"/></svg><h2 id="h-fortschritt" tabindex="-1">Fortschritt</h2><span class="gw-sum">Weltraumlift, Meilensteine, Festplatten</span></div>
 <div class="sec">
-  <div id="weltraumlift"><h3 data-draw="elevtitle" data-source="elevator">Weltraumlift</h3><div class="dash-skeleton" data-draw="elevator" data-source="elevator overview"></div></div>
+  <div id="weltraumlift"><h3 data-draw="elevtitle" data-source="elevator">Weltraumlift</h3><div class="dash-skeleton" data-draw="elevator" data-source="elevator overview production"></div></div>
   <div class="two">
     <div id="tiers"><h3>Meilensteine je Tier</h3><div class="chart dash-skeleton" data-draw="tiers" data-source="tiers"></div></div>
     <div id="offen">
-      <h3>Was in Tier 8 noch fehlt</h3>
+      <h3>Offene Meilensteine</h3>
       <p class="note">Im HUB aktiv: <span data-draw="cell" data-source="milestones" data-field="milestone" data-where="active=true">—</span><span data-info="Eingezahlt laut Spielstand, Kosten aus den Spieldaten 1.0."></span></p>
-      <div class="tw"><table class="stack-md" data-source="milestones" data-row-key="key"><thead><tr><th data-field="milestone">Meilenstein</th><th data-field="item">Ware</th><th class="r" data-field="needed">Kosten</th><th class="r" data-field="paid">eingezahlt</th><th class="r" data-field="missing">fehlt</th></tr></thead><tbody data-draw="mstable" data-source="milestones"></tbody></table></div>
+      <div class="tw"><table class="stack-sm" data-source="milestones" data-row-key="key"><thead><tr><th data-field="milestone">Meilenstein</th><th data-field="item">Ware</th><th class="r" data-field="needed">Kosten</th><th class="r" data-field="paid">eingezahlt</th><th class="r" data-field="missing">fehlt</th></tr></thead><tbody data-draw="mstable" data-source="milestones"></tbody></table></div>
     </div>
   </div>
   <div id="festplatten">
@@ -483,7 +483,7 @@
 <div class="sec">
   <div class="two">
     <div id="sammelobjekte"><h3>Eingesammelt</h3><p class="note gw-explain">Gesamtzahlen laut Spiel 1.0. Eingesammelte haben im Spielstand keinen Ort; die Karte zeigt unter „Erkunden“ die übrigen, bei Absturzstellen auch die geleerten.</p>
-      <div class="tw"><table class="stack-md" data-source="collectibles" data-row-key="name"><thead><tr><th data-field="name">Objekt</th><th class="r" data-field="collected">gesammelt</th><th class="r" data-field="total">gesamt</th><th>Anteil</th></tr></thead><tbody data-draw="colltable" data-source="collectibles"></tbody></table></div></div>
+      <div class="tw"><table class="stack-sm" data-source="collectibles" data-row-key="name"><thead><tr><th data-field="name">Objekt</th><th class="r" data-field="collected">gesammelt</th><th class="r" data-field="total">gesamt</th><th>Anteil</th></tr></thead><tbody data-draw="colltable" data-source="collectibles"></tbody></table></div></div>
     <div id="kreaturen"><h3>Erlegte Kreaturen</h3>
       <div class="tw"><table data-source="kills" data-row-key="creature"><thead><tr><th data-field="creature">Kreatur</th><th class="r" data-field="count">Anzahl</th></tr></thead><tbody data-draw="killtable" data-source="kills"></tbody></table></div></div>
   </div>

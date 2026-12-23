@@ -136,6 +136,7 @@
       if (idle.length) c.append(mk('div', 'gw-cmps warn', 'deshalb stehen: ' + idle.map((x) => x.idle + '× ' + x.recipe).join(', ')));
       const s0 = stock.get(r.itemId);
       if (s0) c.append(mk('div', 'gw-cmps', stockTxt(s0.amount, -r.net)));
+      if (window.gwGeradeGenug && gwGeradeGenug(r.itemId)) c.append(mk('div', 'gw-cmps', 'gerade genug da, fehlt erst bei Volllast'));
       grid.append(c);
     });
     box.replaceChildren(bar, grid);

@@ -38,7 +38,7 @@
     const wOf = (s, cls) => { const t = meas.append('text').attr('class', cls).text(s); const w = t.node().getComputedTextLength(); t.remove(); return w; };
     // Bild links neben dem Namen
     const iw = window.gwBild && rows.some((r) => r.item) ? 24 : 0;
-    const lw = Math.min(W * 0.42, (d3.max(rows, (r) => wOf(r.label, 'bl')) || 0) + 10 + iw);
+    const lw = Math.min(W * (W < 440 ? 0.52 : 0.42), (d3.max(rows, (r) => wOf(r.label, 'bl')) || 0) + 10 + iw);
     const vw = (d3.max(rows, (r) => wOf(o.text(r), 'bv')) || 0) + 10;
     // zu lange Namen kürzen, damit sie nicht links aus der Grafik laufen (schmale Spalten)
     const room = lw - 8 - iw;
@@ -144,10 +144,25 @@
     if (r.status !== 'ok') { el.textContent = '—'; return; }
     const i = where.indexOf('=');
     const k = decodeURIComponent(where.slice(0, i)), v = decodeURIComponent(where.slice(i + 1));
-    const row = r.data.find((d) => String(d[k]) === v);
+    let row = r.data.find((d) => String(d[k]) === v);
+    // Spielstände aus älteren Versionen kennen manche Kennzahl nicht
+    if (!row && el.dataset.sonst) { const o = el.dataset.sonst.split('='); row = r.data.find((d) => String(d[o[0]]) === o[1]); }
     if (!row) { el.textContent = '—'; return; }
     const val = row[field];
     el.textContent = typeof val === 'number' ? gwFmt(val) : String(val);
+  });
+
+  // Zeit wie oben in der Leiste: Ortszeit statt UTC
+  dash.draw('savedat', (el) => {
+    const r = dash.data('__save');
+    if (r.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    const ms = r.status === 'ok' && r.data[0] && r.data[0].savedMs;
+    el.textContent = ms ? new Date(ms).toLocaleString('de-AT', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—';
+  });
+  dash.draw('kapoff', (el) => {
+    const r = dash.data('power'), mw = r.status === 'ok' ? r.data.reduce((a, p) => a + (p.offMW || 0), 0) : 0;
+    el.textContent = mw >= 50 ? ' · ' + gwFmt(Math.round(mw / 100) / 10) + ' GW ohne Anschluss' : '';
   });
 
   dash.draw('names', (el) => {
@@ -216,10 +231,10 @@
   dash.draw('power', (el) => {
     if (!gwReady(el, 'power')) return;
     const kind = el.dataset.kind;
-    const rows = dash.data('power').data.filter((d) => d.kind === kind).map((d) => ({label: d.name + ' (' + d.count + ')', off: d.off, offMW: d.offMW, v: d.runningMW, v2: d.capacityMW, fuel: d.fuel, fpm: d.fuelPerMin}));
+    const rows = dash.data('power').data.filter((d) => d.kind === kind).map((d) => ({label: d.name + ' (' + (d.count - (d.off || 0)) + ')', off: d.off, offMW: d.offMW, v: d.runningMW, v2: d.capacityMW - (d.offMW || 0), fuel: d.fuel, fpm: d.fuelPerMin}));
     gwBars(el, rows, {aria: kind === 'Erzeugung' ? 'Balken: Kraftwerkskapazität und laufende Leistung je Typ' : 'Balken: maximaler und aktueller Verbrauch je Gebäudetyp',
       text: (d) => gwFmt(d.v) + ' / ' + gwFmt(d.v2),
-      tip: (d) => (kind === 'Erzeugung' ? 'läuft ' : 'beim Speichern ') + gwFmt(d.v) + ' MW von ' + gwFmt(d.v2) + ' MW' + (d.fuel ? ' · ' + gwFmt(d.fpm, 1) + ' ' + d.fuel + '/min' : '') + (d.off ? ' · ' + gwFmt(d.off) + ' ohne Anschluss (' + gwFmt(d.offMW) + ' MW)' : '')});
+      tip: (d) => (kind === 'Erzeugung' ? 'läuft ' : 'beim Speichern ') + gwFmt(d.v) + ' MW von ' + gwFmt(d.v2) + ' MW' + (d.fuel ? ' · ' + gwFmt(d.fpm, 1) + ' ' + d.fuel + '/min' : '') + (d.off ? ' · ' + 'dazu ' + gwFmt(d.off) + ' ohne Anschluss (' + gwFmt(d.offMW) + ' MW)' : '')});
   });
 
   // Rohstoffe: Bedarf (farbig) vor der Förderung (grau). Reicht die Förderung nicht, ist der Balken rot.
@@ -233,23 +248,46 @@
       tip: (d) => 'Bedarf ' + gwFmt(d.v) + ' · Förderung ' + gwFmt(d.v2) + ' ' + d.unit + (d.by ? ' (' + d.by + ')' : '')});
   });
 
+  // Lange Listen: erst die größten, auf Wunsch alle
+  const more = {};
+  let stockQ = '';
+  const moreBtn = (el, key, n) => {
+    const d = document.createElement('div'), b = document.createElement('button');
+    d.className = 'gw-barmore';
+    b.type = 'button'; b.className = 'gw-btn gw-btn-s'; b.id = 'gw-more-' + key;
+    b.textContent = more[key] ? 'weniger zeigen' : 'alle ' + n + ' zeigen';
+    b.addEventListener('click', () => { more[key] = !more[key]; dash.draw(key); const f = document.getElementById(b.id); if (f) f.focus({preventScroll: true}); });
+    d.append(b); el.append(d);
+  };
+
   dash.draw('net', (el) => {
     if (!gwReady(el, 'balance')) return;
     const neg = el.dataset.sign === 'neg';
     let rows = dash.data('balance').data.filter((d) => !d.raw && (neg ? d.net <= -0.5 : d.net >= 0.5));
     rows.sort((a, b) => neg ? a.net - b.net : b.net - a.net);
-    if (!neg) rows = rows.slice(0, 15);
+    const n = rows.length;
+    if (!neg && !more.net) rows = rows.slice(0, 15);
     gwBars(el, rows.map((d) => ({label: d.item, item: d.itemId, v: Math.abs(d.net), net: d.net, p: d.produced, c: d.consumed, unit: d.unit})), {
       aria: neg ? 'Balken: Waren mit Soll-Defizit pro Minute' : 'Balken: Waren mit größtem Soll-Überschuss pro Minute',
       text: (d) => (neg ? '−' : '+') + gwFmt(d.v, 1) + ' ' + d.unit,
       color: () => neg ? 'var(--cds-chart-status-critical)' : dash.colors[0],
       tip: (d) => 'hergestellt ' + gwFmt(d.p, 1) + ' · verbraucht ' + gwFmt(d.c, 1) + ' ' + d.unit});
+    if (!neg && n > 15) moreBtn(el, 'net', n);
   });
 
   dash.draw('storage', (el) => {
     if (!gwReady(el, 'storage')) return;
-    const rows = dash.data('storage').data.slice(0, 20).map((d) => ({label: d.item, item: d.itemId, v: d.amount, where: d.where}));
-    gwBars(el, rows, {aria: 'Balken: größte Lagerbestände', text: (d) => gwFmt(d.v), color: () => dash.colors[3 % dash.colors.length], tip: (d) => gwFmt(d.v) + ' Stück · ' + d.where});
+    const all = dash.data('storage').data, q = stockQ.trim().toLowerCase();
+    if (el.previousElementSibling && !document.getElementById('gw-stock-q')) {
+      const s = document.createElement('input');
+      s.type = 'search'; s.id = 'gw-stock-q'; s.className = 'dash-select'; s.placeholder = 'Ware suchen …'; s.setAttribute('aria-label', 'Lagerbestand suchen');
+      s.addEventListener('input', () => { stockQ = s.value; dash.draw('storage'); });
+      el.before(s);
+    }
+    const found = q ? all.filter((d) => d.item.toLowerCase().includes(q)) : all;
+    const rows = (more.storage || q ? found : found.slice(0, 20)).map((d) => ({label: d.item, item: d.itemId, v: d.amount, where: d.where}));
+    gwBars(el, rows, {empty: q ? 'Davon liegt nichts im Lager.' : '', aria: 'Balken: größte Lagerbestände', text: (d) => gwFmt(d.v), color: () => dash.colors[3 % dash.colors.length], tip: (d) => gwFmt(d.v) + ' Stück · ' + d.where});
+    if (!q && all.length > 20) moreBtn(el, 'storage', all.length);
   });
 
   dash.draw('buildings', (el) => {

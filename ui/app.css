@@ -281,10 +281,10 @@ input, select, button { color: inherit; }
 .gw-stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--cds-font-size-caption)}
 .gw-stops li{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-bottom:1px solid var(--color-border-line)}
 .gw-sn{flex:none;width:20px;height:20px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;background:var(--color-fg-muted)}
-.gw-st{display:flex;flex-direction:column;gap:1px;min-width:0}
-.gw-st .ctx{margin:0}
+.gw-stp{display:flex;flex-direction:column;gap:1px;min-width:0}
+.gw-stp .ctx{margin:0}
 .gw-xy{color:var(--color-fg-muted);font-size:11px;font-variant-numeric:tabular-nums}
-.gw-home .gw-st{color:var(--color-fg-muted)}
+.gw-home .gw-stp{color:var(--color-fg-muted)}
 .gw-tcards{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cds-gap-sm)}
 .gw-tcard{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);padding:10px 12px}
 .gw-tcard.best{border-color:var(--color-ok);box-shadow:inset 3px 0 0 var(--color-ok)}
@@ -459,7 +459,7 @@ input.gw-dedport{width:84px}
 .gw-appbar{flex-wrap:nowrap}
 .gw-appbar > *{flex-shrink:0}
 .gw-appbar > label:first-of-type{flex:0 1 auto;min-width:190px;display:flex;align-items:center;gap:6px}
-.gw-appbar #gw-save{min-width:110px;max-width:340px;flex:1 1 auto}
+.gw-appbar #gw-save{min-width:110px;max-width:400px;flex:1 1 auto}
 .gw-appbar > label.gw-check{flex:0 1 auto;min-width:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gw-appbar .gw-loadinfo{flex:1 1 0;min-width:0}
 @media (max-width:1100px){.gw-appbar .gw-brand{font-size:0}.gw-appbar .gw-brand img{margin:0}}
@@ -477,7 +477,7 @@ td[data-item]{white-space:normal}
   radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.18),transparent) left/10px 100% no-repeat scroll,
   radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.18),transparent) right/10px 100% no-repeat scroll}
 /* Breite Tabellen als Karten, wenn der Platz nicht reicht */
-@container (max-width: 1150px){
+@container (max-width: 900px){
   .gw table.stack-lg thead{display:none}
   .gw table.stack-lg,.gw table.stack-lg tbody{display:block}
   .gw table.stack-lg tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 16px;padding:10px 2px;border-bottom:1px solid var(--color-border-line)}
@@ -507,6 +507,18 @@ td[data-item]{white-space:normal}
   .gw table.stack-md td:first-child::before,.gw table.stack-md td:empty,.gw table.stack-md td[data-label=""]::before{display:none}
 }
 .gw td .bar{width:clamp(48px,9vw,120px)}
+/* schmale Tabellen mit wenigen Spalten bleiben länger eine Tabelle */
+@container (max-width: 470px){
+  .gw table.stack-sm thead{display:none}
+  .gw table.stack-sm,.gw table.stack-sm tbody{display:block}
+  .gw table.stack-sm tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:4px 14px;padding:9px 2px;border-bottom:1px solid var(--color-border-line)}
+  .gw table.stack-sm td{display:block;border:0;padding:0;max-width:none;min-width:0;text-align:left;white-space:normal}
+  .gw table.stack-sm td::before{content:attr(data-label);display:block;font-size:11px;color:var(--color-fg-muted);margin-bottom:1px}
+  .gw table.stack-sm td:first-child{grid-column:1/-1;font-weight:var(--cds-font-weight-medium)}
+  .gw table.stack-sm td:first-child::before,.gw table.stack-sm td:empty{display:none}
+}
+.gw-barmore{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.gw-radar-list + .note,.gw-chips + .note,#defizite .gw-sugg + .gw-btn{margin-top:var(--cds-gap-sm)}
 
 /* Tabellen richten sich nach ihrem eigenen Platz */
 .gw .tw{container-type:inline-size}
@@ -524,7 +536,7 @@ td[data-item]{white-space:normal}
 kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-border-line);border-bottom-width:2px;border-radius:5px;background:var(--color-bg);white-space:nowrap}
 /* in der Kartenansicht dürfen auch Zahlenzellen mit Zusatztext umbrechen */
 @container (max-width: 1450px){.gw table.stack-xl td{white-space:normal}}
-@container (max-width: 1150px){.gw table.stack-lg td{white-space:normal}}
+@container (max-width: 900px){.gw table.stack-lg td{white-space:normal}}
 @container (max-width: 1040px){.gw table.stack-md td{white-space:normal}}
 /* Bereich messen */
 .gw .map{container-type:inline-size}

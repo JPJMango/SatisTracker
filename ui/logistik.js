@@ -325,7 +325,7 @@
       const li = mk('li');
       const dot = mk('span', 'gw-sn', String(s.n));
       dot.style.background = HUE[s.k];
-      const t = mk('div', 'gw-st');
+      const t = mk('div', 'gw-stp');
       t.append(mk('b', null, ONE[s.k]));
       t.append(mk('span', 'ctx', km(s.d) + ' Richtung ' + s.dir + (s.dz != null ? ' · ' + up(s.dz) : '')));
       t.append(mk('span', 'gw-xy', 'X ' + gwFmt(s.x) + ' · Y ' + gwFmt(s.y) + ' · Höhe ' + gwFmt(s.z) + ' m'));
@@ -334,7 +334,7 @@
     });
     if (r.home) {
       const li = mk('li', 'gw-home');
-      li.append(mk('span', 'gw-sn', '↩'), mk('div', 'gw-st', 'zurück zum Start · ' + km(r.home.d)));
+      li.append(mk('span', 'gw-sn', '↩'), mk('div', 'gw-stp', 'zurück zum Start · ' + km(r.home.d)));
       ol.append(li);
     }
     el.append(ol);
@@ -724,7 +724,7 @@
       const sub = [];
       if (i.prod) sub.push(i.prod + ' Produktion');
       if (i.extract) sub.push(i.mined.join(', '));
-      if (i.power) sub.push(i.power + ' Kraftwerke');
+      if (i.power) sub.push(i.power + (i.power === 1 ? ' Kraftwerk' : ' Kraftwerke'));
       nameTd.append(mk('div', 'ctx', sub.join(' · ')));
       tr.append(nameTd, mk('td', 'r', gwFmt(i.machines)), mk('td', 'wrap', listTxt(i.gives)), mk('td', 'wrap', listTxt(i.needs)), mk('td', 'wrap', listTxt(i.raw)));
       const act = mk('td');

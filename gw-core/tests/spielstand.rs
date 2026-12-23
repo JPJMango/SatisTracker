@@ -41,6 +41,16 @@ fn echter_spielstand() {
     if nodes.iter().any(|n| n["k"] == "n" && n["o"] == 1 && n["p"].is_number()) {
         assert!(bal.iter().any(|b| b["raw"] == true && b["itemId"] != "Desc_Water_C" && b["produced"].as_f64().unwrap_or(0.0) > 0.0), "keine Förderung in der Bilanz");
     }
+    // Brennstoffe: Bedarf der Kraftwerke steckt im Verbrauch der Bilanz, Rest = Saldo
+    for f in ds["fuels"].as_array().unwrap() {
+        let b = bal.iter().find(|b| b["itemId"] == f["itemId"]).expect("Brennstoff fehlt in der Bilanz");
+        assert!(f["need"].as_f64().unwrap() <= b["consumed"].as_f64().unwrap() + 0.1 && f["net"] == b["net"]);
+    }
+    let ov = |k: &str| ds["overview"].as_array().unwrap().iter().find(|o| o["key"] == k).unwrap()["value"].as_f64().unwrap();
+    let top = ds["tiers"].as_array().unwrap().iter().rposition(|t| t["done"].as_u64() > Some(0)).map_or(0, |i| i + 1);
+    assert_eq!(ov("tier") as usize, top);
+    // Alle Sloops in den Rezeptzeilen zusammen höchstens so viele wie insgesamt verbaut
+    assert!(prod.iter().map(|p| p["sloops"].as_f64().unwrap()).sum::<f64>() <= ov("sloopsUsed"));
     assert!(bal.iter().filter(|b| b["produced"].as_f64().unwrap_or(0.0) > 0.0).all(|b| !b["madeBy"].as_str().unwrap_or("").is_empty()));
     // Stromnetze: am Netz und ohne Anschluss ergeben zusammen alle Kraftwerke, verfügbar ist nie mehr als gebaut
     let nets = ds["grids"]["nets"].as_array().unwrap();

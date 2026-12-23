@@ -238,7 +238,7 @@
 
   // ---------- Verlauf ----------
   const CHARTS = [
-    {title: 'Strom', unit: 'GW', series: [['capGW', 'Kapazität'], ['consMax', 'Verbrauch max.'], ['consSnap', 'beim Speichern']]},
+    {title: 'Strom', unit: 'GW', series: [['capGW', 'Kraftwerke gebaut'], ['consMax', 'Verbrauch max.'], ['consSnap', 'beim Speichern']]},
     {title: 'Sink-Punkte gesamt', series: [['sinkPoints', 'Sink-Punkte']]},
     {title: 'Sink-Punkte pro Minute', series: [['sinkRate', 'pro Minute']]},
     {title: 'Produktionsmaschinen', series: [['machines', 'alle'], ['idle', 'unter 50 %'], ['blocked', 'Ausgang voll']]},
