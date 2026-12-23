@@ -1,6 +1,14 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.11', d: '2026-12-23', items: [
+    'Neuer Tab „Vorhaben“: ein Brett mit Jetzt, Als Nächstes, Später und Fertig. Jedes Vorhaben sammelt Texte, Listen, Produktions- und Strompläne.',
+    'Strom: Stand eures Netzes mit Verbrauch, freier Leistung und Volllast. Kraftwerke und Maschinen ohne Anschluss werden erkannt und auf der Karte gezeigt.',
+    'Elf Seiten haben oben rechts einen Umschalter für die Ansicht, z. B. Leitstand, Mosaik, Blasen, Stromfluss oder Flächen.',
+    'Lager: Bestände lassen sich durchsuchen. Fortschritt zeigt offene Meilensteine aller erreichten Tiers.',
+    'Behoben: Die Stromreserve zählt nur noch Kraftwerke am Netz, und die Bilanz rechnet Wasser und Brennstoff der Kraftwerke mit.',
+    'Behoben: Produktivität frisch gebauter Maschinen, Zahl der Somersloops und höchstes Tier stimmen jetzt; die Sammel-Route wird wieder richtig dargestellt.'
+  ]},
   {v: '0.1.10', d: '2026-12-22', items: [
     'Planer: neue Standard-Ansicht „Kompakt“ mit Ein- und Ausgängen, Kette und Details auf einem Bildschirm. Die bisherigen Ansichten bleiben wählbar.',
     'Planer: Takt, Maschinenzahl, Shards und Somersloops je Schritt, auf Wunsch automatisch verteilt. „Mehr Optionen“ öffnet sich als Fenster.',
