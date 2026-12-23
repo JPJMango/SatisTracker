@@ -38,6 +38,8 @@ with sync_playwright() as p:
     pg.wait_for_function("() => !document.documentElement.classList.contains('gw-navh') && document.querySelector('.gw-main').clientWidth > 1200"); W()
     ev("() => { gwNav.show('strom'); gwNav.openSide('bilanz', 'r'); }"); W(500)
     for lage in ('oben', 'unten'):
+        # Die Leiste gleitet zum gewählten Tab: erst zur Ruhe kommen lassen, sonst trifft der Klick einen Tab statt der freien Fläche
+        ev("() => new Promise((ok) => { const n = document.querySelector('.gw-nav'); let v = -1, g = 0; const t = setInterval(() => { const x = n.scrollTop + n.scrollLeft; g = x === v ? g + 1 : 0; v = x; if (g >= 5) { clearInterval(t); n.scrollTo({top: 0, left: 0, behavior: 'instant'}); ok(); } }, 50); })")
         pg.locator('.gw-nav').click(button='right', position={'x': 3, 'y': 3}); W(150); pg.get_by_role('menuitemradio', name='Leiste ' + lage).click(); W(500)
         s, n = R('#strom'), R('.gw-nav'); check('geteilt, Leiste ' + lage, (s[1] >= n[3] - 1) if lage == 'oben' else (s[3] <= n[1] + 1), [s, n])
     ev("() => gwNav.closeSplit()"); W(300); setze('navside', 'links')
