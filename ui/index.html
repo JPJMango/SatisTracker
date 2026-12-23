@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="planner.css">
 <link rel="stylesheet" href="kartenansicht.css">
+<link rel="stylesheet" href="vorhaben.css">
 <script src="start.js"></script>
 </head>
 <body>
@@ -42,6 +43,7 @@
   <symbol id="gi-lager" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
   <symbol id="gi-planer" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
   <symbol id="gi-ausbau" viewBox="0 0 24 24"><path d="M3.5 10C6 5 18 5 20.5 10"/><path d="M12 6.5V21"/><path d="M3.5 10l2 .8M20.5 10l-2 .8"/></symbol>
+  <symbol id="gi-vorhaben" viewBox="0 0 24 24"><path d="M3 5h5v14H3zM9.5 5h5v9h-5zM16 5h5v5h-5z"/></symbol>
   <symbol id="gi-projekte" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m8.5 14 2.2 2.2 4.8-4.7"/></symbol>
   <symbol id="gi-stromplaner" viewBox="0 0 24 24"><path d="M11 2 5 11h5l-1 6 7-9h-5z"/><path d="M3 21h18M19 15v4M16.5 17h5"/></symbol>
   <symbol id="gi-alternativrezepte" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 14h9"/></symbol>
@@ -72,6 +74,7 @@
   <a href="#vergleich" data-nav="vergleich"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-vergleich"/></svg><span class="gw-navtxt">Vergleich</span></a>
   <a href="#lager" data-nav="lager"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-lager"/></svg><span class="gw-navtxt">Lager &amp; Bauten</span></a>
   <div class="gw-navlbl">Planen</div>
+  <a href="#vorhaben" data-nav="vorhaben"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-vorhaben"/></svg><span class="gw-navtxt">Vorhaben</span></a>
   <a href="#planer" data-nav="planer"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-planer"/></svg><span class="gw-navtxt">Produktionsplaner</span></a>
   <a href="#projekte" data-nav="projekte"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-projekte"/></svg><span class="gw-navtxt">Projekte</span></a>
   <a href="#stromplaner" data-nav="stromplaner"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-stromplaner"/></svg><span class="gw-navtxt">Stromplaner</span></a>
@@ -391,6 +394,11 @@
 
 </section>
 
+<section id="vorhaben" class="card gw-sec" hidden aria-labelledby="h-vorhaben">
+<div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-vorhaben"/></svg><h2 id="h-vorhaben" tabindex="-1">Vorhaben</h2><span class="gw-sum">Was ihr jetzt, danach und später bauen wollt</span></div>
+<div class="sec gw-vorhaben dash-skeleton" data-draw="vorhaben" data-source="recipes items power overview balance storage"></div>
+</section>
+
 <section id="projekte" data-wikify class="card gw-sec" hidden aria-labelledby="h-projekte">
 <div class="gw-sechead"><svg class="gw-tabico" aria-hidden="true" focusable="false"><use href="#gi-projekte"/></svg><h2 id="h-projekte" tabindex="-1">Projekte</h2><span class="gw-sum">Alle geplanten Fabriken zusammen</span></div>
 <div class="sec gw-projekte dash-skeleton" data-draw="projekte" data-source="recipes items balance storage overview nodes machines wiki"></div>
@@ -542,6 +550,7 @@
 <script src="netz.js"></script>
 <script src="plankompakt.js"></script>
 <script src="stromplan.js"></script>
+<script src="vorhaben.js"></script>
 <script src="plangraph.js"></script>
 <script src="plangame.js"></script>
 <script src="statistik.js"></script>

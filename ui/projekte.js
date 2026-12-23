@@ -47,13 +47,15 @@
   const saveNew = () => { try { const p = G.saveNew(); toast(p ? 'Projekt „' + p.name + '“ gespeichert.' : 'Speichern ging nicht (Speicher voll oder gesperrt).'); } catch (e) { toast(e.message); } };
 
   // ---------- Leiste im Planer ----------
+  const vh = (el) => { if (window.gwVorhaben) el.append(window.gwVorhaben.planButton()); };
   dash.draw('planprojekt', (el) => {
     const id = G.openId(), p = id && G.list().find((x) => x.id === id);
-    if (!p) { el.replaceChildren(button('gw-btn', 'Als Projekt speichern', saveNew, 'gw-pj-neu')); return; }
+    if (!p) { el.replaceChildren(button('gw-btn', 'Als Projekt speichern', saveNew, 'gw-pj-neu')); vh(el); return; }
     const dirty = G.dirty(), n = button('gw-linkbtn gw-pj-name', p.name, () => { if (window.gwNav) gwNav.show('projekte'); }, 'gw-pj-zeig');
     n.title = 'Zu den Projekten';
     el.replaceChildren(mk('span', 'lbl', 'Projekt '), n);
     if (dirty) el.append(button('gw-btn', 'Speichern', () => { const s = G.saveOpen(); toast(s ? '„' + s.name + '“ gespeichert.' : 'Speichern ging nicht.'); }, 'gw-pj-speichern'), button('gw-btn', 'Als neues', saveNew, 'gw-pj-neu'));
+    vh(el);
   });
 
   // ---------- Tab ----------

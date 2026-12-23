@@ -144,11 +144,15 @@
   const KEY = 'gw-strom-v1', D0 = {mode: 'in', inputs: [], target: 10000, clock: 100, geo: [0, 0, 0], apa: 0, apaFed: 0, locked: false, cat: '', sel: ''};
   let S = JSON.parse(JSON.stringify(D0));
   const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-  try {
-    const o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-    S = {mode: o.mode === 'ziel' ? 'ziel' : 'in', inputs: (Array.isArray(o.inputs) ? o.inputs : []).filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[1] >= 0).slice(0, 40).map((x) => [x[0], num(x[1], 0, 1e6, 0)]),
+  let shown = null;   // gewählter Weg, für den Tab „Vorhaben“
+  const clean = (raw) => {
+    const o = raw && typeof raw === 'object' ? raw : {};
+    return {mode: o.mode === 'ziel' ? 'ziel' : 'in', inputs: (Array.isArray(o.inputs) ? o.inputs : []).filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[1] >= 0).slice(0, 40).map((x) => [x[0], num(x[1], 0, 1e6, 0)]),
       target: num(o.target, 1, 1e7, D0.target), clock: num(o.clock, 1, 250, 100), geo: [0, 1, 2].map((i) => Math.round(num((o.geo || [])[i], 0, 99, 0))), apa: Math.round(num(o.apa, 0, 10, 0)), apaFed: Math.round(num(o.apaFed, 0, 10, 0)),
       locked: o.locked === true, cat: ['', 'kohle', 'treib', 'atom', 'bio'].includes(o.cat) ? o.cat : '', sel: typeof o.sel === 'string' ? o.sel : '', started: o.started === true};
+  };
+  try {
+    S = clean(JSON.parse(localStorage.getItem(KEY) || '{}'));
   } catch (e) { /* Standard */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* egal */ } };
   const set = (ch) => { Object.assign(S, ch, {started: true}); keep(); dash.draw('stromplan'); };
@@ -264,6 +268,7 @@
     seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Frage');
     [['in', 'Eingänge → Strom'], ['ziel', 'Ziel → Bedarf']].forEach(([v, t]) => { const l = mk('label'), i = mk('input'); i.type = 'radio'; i.name = 'gw-st-mode'; i.value = v; i.checked = S.mode === v; i.id = 'gw-st-m-' + v; i.addEventListener('change', () => set({mode: v, sel: ''})); l.append(i, mk('span', null, t)); seg.append(l); });
     r1.append(seg);
+    if (window.gwVorhaben) { const v = window.gwVorhaben.stromButton(); v.classList.add('gw-st-vh'); r1.append(v); }
     if (S.mode === 'ziel') {
       const l = mk('label', 'gw-st-f', 'Ich will '); l.append(number('gw-st-target', S.target / 1000, 'Ziel in GW', 0.001, 10000, (v) => set({target: v * 1000}), 'any'), ' GW mehr'); r1.append(l);
       const q = mk('span', 'gw-tkrow'); [1, 5, 10, 25, 50].forEach((v) => { const b = button('gw-btn gw-btn-s', v + ' GW', () => set({target: v * 1000}), 'gw-st-q' + v); b.setAttribute('aria-pressed', String(S.target === v * 1000)); q.append(b); }); r1.append(q);
@@ -377,6 +382,7 @@
     const o = opt(), X = extras(C, o), E = entries(X);
     // Ohne eigene Wahl steht rechts immer der beste Weg, auch während noch gerechnet wird
     const cur = E.find((e) => e.id === S.sel) || E[0];
+    shown = cur || null;
     const M = window.gwMotion, rects = M ? M.rects(root, '.gw-st-way') : null, act = document.activeElement, fid = act && root.contains(act) ? act.id : '', old = root.querySelector('.gw-st-list'), y = old ? old.scrollTop : 0;
     const body = root.querySelector('.gw-st-body');
     body.replaceChildren(listBox(E, cur), details(cur, X));
@@ -408,5 +414,15 @@
     paint();
     const f = fid && document.getElementById(fid); if (f) f.focus({preventScroll: true});
   });
+  // Für den Tab „Vorhaben“: Einstellungen samt Kurzfassung mitnehmen und wieder öffnen
+  window.gwStromTab = {
+    clean,
+    get: () => {
+      const way = shown ? (shown.id === 'mix' ? shown.parts.map((x) => x.F.name).join(' + ') : shown.parts[0].F.name) : '';
+      const n = S.mode === 'ziel' ? gw(S.target) + ' mehr' : 'Strom aus ' + (S.inputs.map(([id]) => (C ? C.nameOf(id) : id)).slice(0, 3).join(', ') || 'Eingängen');
+      return {n: n + (S.mode === 'ziel' && way ? ' mit ' + way : ''), r: shown ? (S.mode === 'ziel' ? shown.parts.map((x) => fmt(x.n) + '× ' + x.F.gen.name).join(', ') : way + ': ' + gw(shown.T.net)) : '', s: JSON.parse(JSON.stringify(S))};
+    },
+    open: (s) => { S = Object.assign(clean(s), {started: true}); keep(); dash.draw('stromplan'); }
+  };
   let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => dash.draw('stromplan'), 150); });
 })();
