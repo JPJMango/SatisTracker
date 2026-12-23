@@ -153,7 +153,7 @@
 
   // Esc gehört zuerst offenen Fenstern, Menüs und Eingaben; erst wenn nichts offen war, endet das Vollbild
   let besetzt = false;
-  const offen = () => Array.from(document.querySelectorAll('[role=dialog], [role=menu], [role=listbox], .gw-info-pop, .gw-planview.big')).some((e) => e.getClientRects().length);
+  const offen = () => Array.from(document.querySelectorAll('dialog[open], [role=dialog], [role=menu], [role=listbox], .gw-info-pop, .gw-planview.big')).some((e) => e.getClientRects().length);
   window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && an()) besetzt = offen() || !!(ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable="true"]')); }, true);
   window.addEventListener('keydown', (ev) => {
     if (ev.key === 'F11') { ev.preventDefault(); if (!ev.repeat) schalten(!an()); return; }

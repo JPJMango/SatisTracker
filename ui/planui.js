@@ -208,18 +208,57 @@
   // ---------- „Mehr Optionen“: eigenes Fenster über dem Planer. Änderungen wirken sofort, oben laufen die Kennzahlen mit. ----------
   const optBox = document.getElementById('plan-opts');
   const syncOpt = () => q('#plan-optbtn').forEach((b) => { b.setAttribute('aria-expanded', String(optBox.open)); b.classList.toggle('on', optBox.open); });
+  // Geteilte Ansicht: das Fenster deckt nur die Hälfte des Planers ab, die andere Seite bleibt bedienbar.
+  const optSec = document.getElementById('planer'), optMain = optSec.parentElement;
+  const geteilt = () => optMain.classList.contains('gw-split');
+  const schleier = document.createElement('div');
+  schleier.className = 'gw-poveil';
+  schleier.hidden = true;
+  optBox.before(schleier);
+  let still = [];
+  // Bezugspunkt von position:fixed ist je nach Browser das Fenster oder die Hälfte selbst: erst auf 0 setzen, messen, dann schieben
+  const optLage = () => {
+    if (schleier.hidden) return;
+    schleier.style.left = schleier.style.top = '0px';
+    const n = schleier.getBoundingClientRect(), s = optSec.getBoundingClientRect(), x = s.left - n.left, y = s.top - n.top;
+    const w = optSec.clientWidth, h = Math.min(s.height, innerHeight - s.top);
+    Object.assign(schleier.style, {left: x + 'px', top: y + 'px', width: s.width + 'px', height: h + 'px'});
+    const bw = Math.min(860, w - 16);
+    Object.assign(optBox.style, {width: bw + 'px', maxHeight: Math.min(820, h - 16) + 'px', left: x + (w - bw) / 2 + 'px'});
+    optBox.style.top = y + Math.max(8, (h - optBox.offsetHeight) / 2) + 'px';
+  };
+  const optHalb = (on) => {
+    optBox.classList.toggle('halb', on);
+    optSec.classList.toggle('gw-pohalt', on);
+    schleier.hidden = !on;
+    still.forEach((e) => { e.inert = false; });
+    still = [];
+    if (!on) { optBox.removeAttribute('style'); return; }
+    // Der verdeckte Teil des Planers ist auch für die Tastatur zu
+    for (let e = optBox; e !== optSec; e = e.parentElement) for (const g of e.parentElement.children) if (g !== e && g !== schleier && !g.inert) { g.inert = true; still.push(g); }
+  };
   const setOpts = (on) => {
     if (!!on === optBox.open) return;
     if (on) {
-      optBox.showModal();
+      if (geteilt()) { optBox.show(); optHalb(true); optLage(); } else optBox.showModal();
       optBox.querySelector('.gw-pobody').scrollTop = 0;
       document.getElementById('plan-opts-h').focus({preventScroll: true});
       if (dash.drawStale) dash.drawStale(optBox);
-    } else optBox.close();
+    } else { optHalb(false); optBox.close(); }
     syncOpt();
   };
   optBox.addEventListener('close', syncOpt);
   optBox.querySelector('.gw-plan-optx').addEventListener('click', () => setOpts(false));
+  schleier.addEventListener('click', () => setOpts(false));
+  const optRo = new ResizeObserver(optLage);
+  optRo.observe(optSec); optRo.observe(optBox);
+  window.addEventListener('resize', optLage);
+  window.addEventListener('scroll', optLage, {passive: true});
+  // Teilung an oder aus, während das Fenster offen ist: in der passenden Art neu öffnen
+  new MutationObserver(() => {
+    if (!optBox.open || optSec.hidden) return;
+    if (geteilt() !== optBox.classList.contains('halb')) { setOpts(false); setOpts(true); } else optLage();
+  }).observe(optMain, {attributes: true, attributeFilter: ['class']});
   // Klick neben das Fenster schließt. Zählt nur, wenn er auch dort begonnen hat (nicht beim Markieren von Text).
   const beside = (ev) => { const r = optBox.getBoundingClientRect(); return ev.target === optBox && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom); };
   let downBeside = false;
@@ -228,6 +267,7 @@
   // Esc schließt zuerst eine offene Warenliste oder Erklärung, erst danach das Fenster
   optBox.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && optBox.querySelector('.gw-combo-pop:not([hidden]), .gw-info-pop:not([hidden])')) ev.preventDefault();
+    else if (ev.key === 'Escape' && !optBox.matches(':modal')) { ev.preventDefault(); ev.stopPropagation(); setOpts(false); }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') setOpts(false);   // die Suche liegt sonst dahinter
   }, true);
   // Sprung in einen anderen Tab (z. B. ins Wiki): das Fenster darf nicht unsichtbar offen bleiben

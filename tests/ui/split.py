@@ -183,6 +183,30 @@ with sync_playwright() as p:
     check('Planer-Grafik skaliert', ev("(() => { const s = document.querySelector('#planer .gw-planview svg, #planer .gw-planview canvas'); return !s || s.getBoundingClientRect().width <= document.getElementById('planer').getBoundingClientRect().width + 2; })()"))
     pg.screenshot(path=os.path.join(OUT, 's5_karte_planer.png'))
 
+    # ---- „Mehr Optionen“ deckt nur die Hälfte des Planers ab ----
+    LAGE = """() => { const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+        const d = document.getElementById('plan-opts'); return {offen: d.open, modal: d.matches(':modal'), d: r(d), v: r(document.querySelector('.gw-poveil')), s: r(document.getElementById('planer'))}; }"""
+    def drin(a, s): return a[0] >= s[0] - 1 and a[1] >= s[1] - 1 and a[2] <= s[2] + 1 and a[3] <= s[3] + 1 and a[2] > a[0]
+    ev("document.getElementById('planer').scrollTop = 60"); time.sleep(0.2)
+    pg.click('#plan-optbtn'); time.sleep(0.5); L = ev(LAGE)
+    check('Optionen: nur über dem Planer', L['offen'] and not L['modal'] and drin(L['d'], L['s']) and drin(L['v'], L['s']), L)
+    check('Optionen: Fenster liegt obenauf', ev("() => { const d = document.getElementById('plan-opts'), b = d.getBoundingClientRect(); return [[.5, .1], [.1, .5], [.9, .9]].every(([x, y]) => d.contains(document.elementFromPoint(b.left + b.width * x, b.top + b.height * y))); }"))
+    pg.screenshot(path=os.path.join(OUT, 's7_optionen_halb.png'))
+    knopf = pg.locator('#karte button:visible', has_text='Überblick').first
+    knopf.click(timeout=3000); check('Optionen: Karte bleibt bedienbar, Fenster offen', ev(LAGE)['offen'])
+    pg.focus('.gw-splitbar'); [pg.keyboard.press('ArrowRight') for _ in range(3)]; time.sleep(0.5); L2 = ev(LAGE)
+    check('Optionen: wandern mit dem Trenner mit', L2['s'][0] > L['s'][0] and drin(L2['d'], L2['s']) and drin(L2['v'], L2['s']), (L, L2))
+    pg.set_viewport_size({'width': 1500, 'height': 700}); time.sleep(0.5); L3 = ev(LAGE); check('Optionen: passen ins kleinere Fenster', drin(L3['d'], L3['s']) and L3['d'][3] <= 700, L3)
+    pg.set_viewport_size({'width': 1600, 'height': 950}); time.sleep(0.4)
+    check('Optionen: verdeckter Planer für Tastatur zu', ev("() => !!document.getElementById('plan-optbtn').closest('[inert]')"))
+    pg.focus('#plan-opts-h'); pg.keyboard.press('Escape'); time.sleep(0.3)
+    check('Optionen: Esc schließt, Planer wieder frei', not ev(LAGE)['offen'] and ev("() => !document.querySelector('#planer [inert]') && !document.getElementById('planer').classList.contains('gw-pohalt') && document.activeElement.id === 'plan-optbtn'"), ev("document.activeElement.id"))
+    pg.click('#plan-optbtn'); time.sleep(0.4); v = ev(LAGE)['v']; pg.mouse.click(v[0] + 4, v[3] - 4); time.sleep(0.3); check('Optionen: Klick auf den abgedunkelten Planer schließt', not ev(LAGE)['offen'])
+    pg.click('#plan-optbtn'); time.sleep(0.3); teil = ev("gwNav.split()"); pg.set_viewport_size({'width': 900, 'height': 950}); time.sleep(0.8); L4 = ev(LAGE)
+    check('Optionen: ohne Teilung wieder über allem oder zu', not ev("gwNav.split()")['on'] and (L4['modal'] or not L4['offen']) and ev("document.querySelector('.gw-poveil').hidden"), L4)
+    ev("gwPU.setOpts(false)"); pg.set_viewport_size({'width': 1600, 'height': 950}); time.sleep(0.8)
+    check('Optionen: Teilung danach wie vorher', ev("gwNav.split()")['on'] == teil['on'], ev("gwNav.split()"))
+
     # ---- Dunkel ----
     ev("document.documentElement.dataset.theme = 'dark'"); time.sleep(0.8)
     pg.screenshot(path=os.path.join(OUT, 's6_geteilt_dunkel.png'))
