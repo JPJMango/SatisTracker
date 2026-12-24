@@ -1,6 +1,11 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.14', d: '2026-12-24', items: [
+    'Karte: Bereich auswählen und unter „Geht hinaus“ auf „In den Planer“ klicken. Der Überschuss der Fabrik steht dann als Eingang im Produktionsplaner, mit + auch einzeln.',
+    'Neben jeder Ware steht, wie viel davon eure ganze Fabrik noch frei hat.',
+    'Rezeptkarten zerteilen Warennamen in schmalen Spalten nicht mehr.'
+  ]},
   {v: '0.1.13', d: '2026-12-24', items: [
     'Ausbau → „Produkt wählen“: Ware und Menge angeben, die App schlägt bis zu drei Standorte vor, mit freien Knoten, Reinheit, Fördermenge und Entfernung.',
     'Der Vorschlag teilt die Fabrik in Module mit Maschinen und Strom. Fehlt ein Rohstoff in der Nähe, steht die nächste freie Stelle dabei.',
