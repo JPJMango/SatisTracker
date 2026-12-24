@@ -484,20 +484,76 @@
   };
 
   // ---------- Anzeige unter der Karte ----------
-  function itemList(title, list, sign, cls, empty) {
+  // ---------- Überschuss als Eingänge in den Planer (gleiche Ware: Menge wird ersetzt, damit nichts doppelt zählt) ----------
+  const planRate = (r) => Math.round(r.v * 100) / 100;
+  const planIn = () => new Map((dash.params().planInputs || []).map((s) => { const [id, v] = String(s).split('='); return [id, Number(v)]; }));
+  const planGoals = () => new Set([dash.params().planItem || 'Desc_ComputerSuper_C'].concat((dash.params().planMore || []).map((s) => String(s).split('=')[0])));
+  const planSet = (m) => { dash.setParams({planInputs: [...m].map(([id, v]) => id + '=' + v)}); syncPlan(); };
+  const toast = (t) => { if (window.gwApp && gwApp.toast) gwApp.toast(t); };
+  const planState = (r) => { const v = planIn().get(r.id); return planGoals().has(r.id) ? 'ziel' : v == null ? 'neu' : Math.abs(v - planRate(r)) < 0.011 ? 'drin' : 'anders'; };
+  function planToggle(r) {
+    const m = planIn(), drin = planState(r) === 'drin';
+    if (drin) m.delete(r.id); else m.set(r.id, planRate(r));
+    planSet(m);
+    toast(r.name + (drin ? ' ist kein Eingang im Planer mehr.' : ' ist jetzt Eingang im Planer.'));
+  }
+  function planAll(list) {
+    const m = planIn(), G = planGoals(), take = list.filter((r) => !G.has(r.id)), left = list.filter((r) => G.has(r.id));
+    take.forEach((r) => m.set(r.id, planRate(r)));
+    if (take.length) planSet(m);
+    toast((take.length ? take.length + (take.length === 1 ? ' Eingang' : ' Eingänge') + ' im Planer eingetragen.' : 'Nichts eingetragen.')
+      + (left.length ? ' ' + left.map((r) => r.name).join(', ') + (left.length === 1 ? ' ist' : ' sind') + ' schon Ziel des Plans.' : ''));
+    const sec = document.getElementById('planer');
+    if (take.length && sec && sec.hidden && window.gwPU) gwPU.gotoPlanner();
+  }
+  let planBtns = [];
+  function syncPlan() {
+    planBtns = planBtns.filter(([b]) => b.isConnected);
+    planBtns.forEach(([b, r]) => {
+      const s = planState(r);
+      b.textContent = s === 'drin' ? '✓' : s === 'anders' ? '↻' : '+';
+      b.disabled = s === 'ziel';
+      b.classList.toggle('on', s === 'drin');
+      b.setAttribute('aria-pressed', String(s === 'drin'));
+      b.title = s === 'drin' ? 'Eingang im Planer, Klick entfernt ihn' : s === 'anders' ? 'Im Planer stehen ' + f1(planIn().get(r.id)) + '/min, Klick übernimmt den Wert von hier'
+        : s === 'ziel' ? 'Ist schon Ziel des Plans' : 'Als Eingang in den Planer';
+      b.setAttribute('aria-label', r.name + ': ' + b.title);
+    });
+  }
+  dash.draw('bereichplan', syncPlan);
+  function outList(list) {
+    const box = itemList('Geht hinaus (Überschuss)', list, '+', 'out', 'Nichts übrig.', (r, li) => {
+      // Ein Teil davon kann schon an anderer Stelle der Fabrik oder in einem Projekt verplant sein
+      const free = window.gwPU && !r.raw ? Math.max(0, gwPU.freeOf(r.id)) : r.v;
+      if (free < r.v - 0.5) { const s = mk('span', 'gw-afrei', free < 0.05 ? 'schon verplant' : f1(free) + ' frei'); s.title = 'So viel davon hat eure ganze Fabrik laut Soll noch übrig'; li.lastChild.before(s); }
+      const b = btn('gw-btn gw-mini gw-aplan', '+', () => planToggle(r));
+      li.append(b);
+      planBtns.push([b, r]);
+    });
+    if (list.length) {
+      const h = mk('div', 'gw-acolh');
+      const all = btn('gw-btn', 'In den Planer', () => planAll(list), 'Alles, was hinausgeht, als Eingänge in den Produktionsplaner');
+      h.append(box.firstChild, gwInfo('„In den Planer“ trägt alles als Eingänge ein, + nur eine Ware. Steht die Ware dort schon, wird die Menge ersetzt. Mehrere Bereiche zusammen: mit Umschalt dazu auswählen. „frei“ zeigt, wie viel eure ganze Fabrik davon noch übrig hat.'), all);
+      box.prepend(h);
+    }
+    return box;
+  }
+  function itemList(title, list, sign, cls, empty, more) {
     const box = mk('div', 'gw-acol ' + (cls || ''));
     box.append(mk('div', 'lbl', title));
     if (!list.length) { box.append(mk('p', 'gw-cempty', empty)); return box; }
     const ul = mk('ul', 'gw-alist');
-    list.slice(0, 14).forEach((r) => {
+    const max = more ? list.length : 14;   // mit Knopf je Ware: alle zeigen
+    list.slice(0, max).forEach((r) => {
       const li = mk('li');
       const n = mk('span', 'n', r.name);
       n.dataset.item = r.id;
       li.append(n, mk('span', 'v', sign + f1(Math.abs(r.v)) + (r.liquid ? ' m³' : '') + '/min'));
+      if (more) more(r, li);
       ul.append(li);
     });
     box.append(ul);
-    if (list.length > 14) box.append(mk('p', 'gw-cempty', 'und ' + (list.length - 14) + ' weitere'));
+    if (list.length > max) box.append(mk('p', 'gw-cempty', 'und ' + (list.length - max) + ' weitere'));
     return box;
   }
   function opText(o) {
@@ -622,12 +678,13 @@
     el.append(chips);
     if (!S.M.length) { el.append(mk('p', 'note', 'In dieser Auswahl steht keine Maschine.')); return; }
     const cols = mk('div', 'gw-acols');
-    cols.append(itemList('Geht hinaus (Überschuss)', S.out, '+', 'out', 'Nichts übrig.'));
+    cols.append(outList(S.out));
     const inCol = itemList('Muss hinein (Bedarf)', S.need, '−', 'in', S.raw.length ? 'Nur Rohstoffe.' : 'Nichts.');
     if (S.raw.length) inCol.append(itemList('davon Rohstoffe', S.raw, '−', 'raw', ''));
     cols.append(inCol);
     cols.append(itemList('Bleibt drin (Zwischenprodukte)', S.inner, '', 'inner', 'Keine Zwischenprodukte.'));
     el.append(cols);
+    syncPlan();
     if (S.ext) el.append(gwNote(S.ext + (S.ext === 1 ? ' Miner/Pumpe: Fördermenge unbekannt.' : ' Miner/Pumpen: Fördermenge unbekannt.'), 'Die Fördermenge steht nicht im Spielstand. Deshalb zählen Rohstoffe als Bedarf, auch wenn sie vor Ort gefördert werden.'));
     // Maschinen: Zeigen markiert sie auf der Karte, Klick zoomt hin
     const tw = mk('div', 'tw');

@@ -619,7 +619,14 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw-alist li{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .gw-alist .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gw-alist .v{font-variant-numeric:tabular-nums;white-space:nowrap}
-.gw-acol.out .v{color:var(--color-ok)}
+.gw-acol.out .v{color:var(--color-ok);margin-left:auto}
+.gw-acolh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.gw-acolh .gw-btn{margin-left:auto}
+.gw-alist .gw-afrei{margin-left:auto;color:var(--color-fg-muted);white-space:nowrap}
+.gw-alist .gw-afrei+.v{margin-left:0}
+.gw-acol.out .gw-alist li{align-items:center}
+.gw .gw-aplan{flex:none;width:24px;height:24px;min-height:0;padding:0;font-size:13px;line-height:1}
+.gw .gw-aplan.on{color:var(--color-ok);border-color:currentColor}
 .gw-acol.in .v{color:var(--color-bad)}
 
 /* Browser-Version (Artefakt): Bedienelemente, die nur die Desktop-App kann, ausblenden */

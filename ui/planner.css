@@ -481,8 +481,8 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 .gw .gw-pk-nd>span:has(.gw-bild){padding-bottom:3px}
 
 /* Rezeptkarten (rezept.js): Zutaten → Maschine → Ergebnis, Eckdaten, Wirkung */
-.gw-rz-fluss{display:grid;grid-template-columns:minmax(0,1.15fr) auto minmax(0,1fr);align-items:center;gap:6px;width:100%;font-size:12px;font-weight:400;color:var(--color-fg)}
-.gw-rz-seite{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gw-rz-fluss{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;font-size:12px;font-weight:400;color:var(--color-fg)}
+.gw-rz-seite{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 72px}.gw-rz-seite:first-child{flex:1.15 1 86px}
 .gw-rz-ware{display:flex;align-items:center;gap:6px;min-width:0}
 .gw .gw-rz-ware .gw-pv-ic{width:24px;height:24px;border-radius:6px}
 .gw-rz-t{display:flex;flex-direction:column;min-width:0;line-height:1.2}
