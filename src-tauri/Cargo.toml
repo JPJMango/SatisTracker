@@ -30,4 +30,4 @@ sha2 = "0.11"
 keyring = { version = "3", default-features = false, features = ["windows-native"] }
 
 [dev-dependencies]
-rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
