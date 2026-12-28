@@ -231,6 +231,7 @@
     save(); drawTodos();
   }
   function drawTodos() {
+    window.dispatchEvent(new Event('gw-todos'));
     tlist.replaceChildren();
     const open = S.todos.filter((t) => !t.done), done = S.todos.filter((t) => t.done);
     T.n.textContent = open.length ? String(open.length) : '';
@@ -312,7 +313,8 @@
       addMany.tm = setTimeout(() => { toast.hidden = true; }, 2500);
     }
   }
-  window.gwTodo = {add: (text, tag) => addMany([text], tag), addMany};
+  window.gwTodo = {add: (text, tag) => addMany([text], tag), addMany, list: () => S.todos.slice(), neu: (text) => add(text),
+    done: (id, on) => { const t = S.todos.find((x) => x.id === id); if (t) { t.done = on; save(); drawTodos(); } }};
 
   // Planer: Bauliste übernehmen
   document.querySelectorAll('.gw-plan-todo').forEach((b) => b.addEventListener('click', () => {

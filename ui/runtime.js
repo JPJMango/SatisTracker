@@ -31,7 +31,8 @@
 
   // Ist ein Element gerade zu sehen? Nicht in einem versteckten Tab (.gw-sec[hidden]) und nicht in einem zugeklappten
   // inneren details. Elemente außerhalb der Tabs (z. B. die unsichtbaren Sync-Elemente fürs Overlay) zählen immer als sichtbar.
-  const hidden = (el) => !el.isConnected || !!el.closest('.gw-sec[hidden]') || !!el.closest('details:not([open]) > :not(summary)');
+  // Steht im Vollbild das eigene Dashboard (fenster.js), ruhen alle Tabs; sonst ruht das Dashboard.
+  const hidden = (el) => !el.isConnected || !!el.closest('.gw-sec[hidden], .gw-fe[hidden], .gw-fe-an .gw-sec') || !!el.closest('details:not([open]) > :not(summary)');
 
   function runOne(name, el) {
     const d = draws.get(name);
@@ -157,6 +158,16 @@
       try { localStorage.removeItem(PKEY); } catch (e) { /* egal */ }
       calcCache = new Map();
       schedule((el) => usesCalc(el) || !!el.closest('.gw-planner'));
+    },
+    // Ein einzelnes Element zeichnen, und alles in einem Bereich abmelden, bevor er entfernt wird
+    one: (el) => runOne(el.dataset.draw, el),
+    drop(root) {
+      root.querySelectorAll('[data-draw]').forEach((el) => {
+        if (sizeObs) sizeObs.unobserve(el);
+        const d = draws.get(el.dataset.draw), m = mades.get(el);
+        if (m && d && d.unmount) d.unmount(el, m);
+        mades.delete(el);
+      });
     },
     // Liegengebliebene Zeichnungen in einem Bereich (z. B. einem gerade gezeigten Tab) nachholen
     drawStale(root) {

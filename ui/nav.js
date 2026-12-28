@@ -255,6 +255,7 @@
   // focus holt diese Hälfte nach vorn.
   function show(id, opts) {
     opts = opts || {};
+    if (!opts.initial) window.dispatchEvent(new Event('gw-seite'));   // eine Seite wird verlangt: das Dashboard im Vollbild macht Platz
     let target = opts.scrollTo || null;
     let tab = id;
     if (!isTab(tab)) {
@@ -392,6 +393,7 @@
     return finishSplitChange();
   }
   function finishSplitChange() {
+    window.dispatchEvent(new Event('gw-seite'));
     const before = visibleIds(), oldCur = cur;
     snapPos();
     apply();

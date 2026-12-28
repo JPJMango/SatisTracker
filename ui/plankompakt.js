@@ -2,8 +2,11 @@
 // Gleiche Daten wie die anderen Ansichten (dash.data('plan')). Umgeschaltet wird in planviews.js, die Rezeptsuche steht in planalt.js.
 (function () {
   if (!window.dash || !window.gwPU || !window.gwPlanAlt) return;
-  const {planRows, fmt, unitOf, mwTxt, mk, colorMap, beltTxt, byItem, surplusList, usefulSurplus, stockTxt, itemList, isIngredient, syncCtl, lockedLine, goBack, getBack, select, freeOf} = window.gwPU;
+  const {planRows: planOffen, fmt, unitOf, mwTxt, mk, colorMap, beltTxt, byItem, surplusList, usefulSurplus, stockTxt, itemList, isIngredient, syncCtl, lockedLine, goBack, getBack, select, freeOf} = window.gwPU;
   const {search, score, withPick, pickList} = window.gwPlanAlt;
+  // gwKette zeichnet die Kette auch für andere Planzeilen (Dashboard-Fenster); solange gelten diese statt des offenen Plans
+  let fremd = null;
+  const planRows = (kind) => (fremd ? fremd.filter((r) => r.kind === kind) : planOffen(kind));
   const NS = 'http://www.w3.org/2000/svg';
   const round = (v) => Math.round(v * 100) / 100;
   const pairs = (k) => (dash.params()[k] || []).map((x) => String(x).split('=')).map(([id, v]) => [id, Number(v) || 0]);
@@ -205,7 +208,7 @@
     if (moved) g.querySelector('svg').animate([{opacity: 0}, {opacity: 0, offset: 0.35}, {opacity: 1}], {duration: fresh ? 700 : 460, easing: 'ease-out'});
   };
   const drawGraph = (g) => {
-    const {C, N, E} = layout(), w = g.clientWidth, hh = g.clientHeight, goals = new Set(planRows('out').map((o) => o.itemId)), CM = colorMap(dash.data('plan').data);
+    const {C, N, E} = layout(), w = g.clientWidth, hh = g.clientHeight, goals = new Set(planRows('out').map((o) => o.itemId)), CM = colorMap(fremd || dash.data('plan').data);
     if (!C.length || !w) { g.replaceChildren(mk('p', 'note', 'Noch kein Fertigungsschritt.')); return; }
     const rows = Math.max(...C.map((c) => c.length)), cw = Math.max(82, (w - 12) / C.length), rh = Math.min(96, Math.max(46, (hh - 12) / rows));
     const bw = Math.min(150, cw - Math.max(10, cw * 0.15)), bh = Math.min(58, rh - 5), big = bw >= 108 && bh >= 54;
@@ -231,10 +234,10 @@
     });
     g.replaceChildren(svg, ...Array.from(N.values()).map((n) => {
       const r = n.r, raw = r.kind === 'raw', goal = !raw && goals.has(r.itemId);
-      const b = btn('gw-pk-nd' + (raw ? ' raw' : '') + (goal ? ' goal' : '') + (r.locked ? ' locked' : ''), '', () => choose(r.key), 'gw-pk-k-' + r.key.replace(/\W/g, '-'));
+      const cls = 'gw-pk-nd' + (raw ? ' raw' : '') + (goal ? ' goal' : '') + (r.locked ? ' locked' : ''), b = fremd ? mk('div', cls) : btn(cls, '', () => choose(r.key), 'gw-pk-k-' + r.key.replace(/\W/g, '-'));
       b.style.cssText = `left:${n.px}px;top:${n.py}px;width:${bw}px;height:${bh}px`;
       b.style.setProperty('--pk-c', CM.get(r.itemId) || 'var(--color-fg-muted)');
-      b.setAttribute('aria-pressed', String(r.key === sel));
+      if (!fremd) b.setAttribute('aria-pressed', String(r.key === sel));
       b.title = r.item + (raw ? ', ' + fmt(r.rate) + unitOf(r.liquid) + '/min' : ', ' + fmt(r.machines) + '× ' + r.machine + (r.locked ? ', Rezept gesperrt' : ''));
       const s = mk('span');
       s.append(mk('b', null, raw ? fmt(r.rate, 0) + unitOf(r.liquid) : fmt(r.machines) + '×'), document.createTextNode(' ' + r.item));
@@ -245,8 +248,9 @@
       if (!raw && !goal && net(r.itemId)) { const i = mk('i'); i.title = 'Überschuss in eurer Fabrik'; b.append(i); }
       return b;
     }));
-    animate(g, N, w);
+    if (!fremd) animate(g, N, w);
   };
+  window.gwKette = (g, rows) => { const s = sel; fremd = rows; sel = null; try { drawGraph(g); } finally { fremd = null; sel = s; } };
 
   // ---------- Details ----------
   const details = () => {

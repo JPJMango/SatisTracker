@@ -1,11 +1,12 @@
 // Vollbild „Leitwarte“ (F11 oder Knopf oben, Esc zurück): zwei Werkstore schließen sich, dahinter wechselt das Layout, dann öffnen sie sich.
 // Oben Kennzahlen und Uhr, unten die Leiste als Dock, rechts Tafeln mit Strom, Mangelwaren und Meldungen, in der Mitte die gewohnte Seite.
-// „Rundlauf“ blättert von selbst weiter, für den zweiten Bildschirm. Merkt sich Tafeln, nicht das Vollbild selbst.
+// Statt der Seite steht dort auf Wunsch das eigene Dashboard (fenster.js), ein Klick in der Leiste führt zu den Seiten.
+// „Rundlauf“ blättert von selbst weiter, für den zweiten Bildschirm. Merkt sich Tafeln und Dashboard, nicht das Vollbild selbst.
 (function () {
   if (!window.gwNav || !window.dash) return;
   const root = document.documentElement, gw = document.querySelector('.gw'), KEY = 'gw-vollbild-v1', RUNDE = 20000;
-  const S = {tafel: true};
-  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (o && typeof o.tafel === 'boolean') S.tafel = o.tafel; } catch (e) { /* Standard */ }
+  const S = {tafel: true, brett: true}, B = window.gwFenster || null;
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); ['tafel', 'brett'].forEach((k) => { if (o && typeof o[k] === 'boolean') S[k] = o[k]; }); } catch (e) { /* Standard */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* egal */ } };
   const T = window.__TAURI__, win = () => (T && T.window && T.window.getCurrentWindow ? T.window.getCurrentWindow() : null);
   const calm = () => (window.gwMotion ? gwMotion.calm() : false);
@@ -72,7 +73,12 @@
   const tafB = btn('gw-vbtbtn', 'Anzeigen', D.tafel, 'Anzeigen rechts ein- und ausblenden', () => { S.tafel = !S.tafel; save(); malen(); window.dispatchEvent(new Event('resize')); });
   const zuB = btn('', 'Beenden', D.zu, 'Vollbild beenden (Esc)', () => schalten(false));
   zuB.id = 'gw-vbzu';
-  kopf.append(logo, nam, werte, uhr, rundB, tafB, zuB);
+  const brettB = btn('', 'Dashboard', '<rect x="3" y="3" width="11" height="9" rx="1.5"/><rect x="16" y="3" width="5" height="9" rx="1.5"/><rect x="3" y="14" width="6" height="7" rx="1.5"/><rect x="11" y="14" width="10" height="7" rx="1.5"/>', 'Mein Dashboard: eigene Fenster statt der Seite', () => { runde(false); brett(!S.brett); });
+  brettB.id = 'gw-vbbrett'; brettB.hidden = !B;
+  kopf.append(logo, nam, werte, uhr, ...(B ? B.knoepfe : []), brettB, rundB, tafB, zuB);
+  // Dashboard zeigen oder die Seite; die Wahl gilt auch beim nächsten Vollbild
+  function brett(on) { S.brett = on; save(); if (B) B.zeigen(an() && on); malen(); window.dispatchEvent(new Event('resize')); }
+  window.addEventListener('gw-seite', () => { if (an() && S.brett) brett(false); });
   gw.before(kopf); document.body.append(tafel);
   const start = btn('gw-vbbtn', '', D.auf, 'Vollbild (F11)', () => schalten(true));
   start.id = 'gw-vbbtn';
@@ -82,8 +88,26 @@
   const wert = (key) => { const o = dash.data('overview'), r = o.status === 'ok' && o.data.find((x) => x.key === key); return r && typeof r.value === 'number' ? r.value : null; };
   const stufe = (p) => (p >= 0.95 ? 'bad' : p >= 0.8 ? 'warn' : '');
   const zeile = (links, text, b, cls, tab) => { const z = mk('button', 'gw-vbzeile'); z.type = 'button'; z.append(links, mk('span', null, text)); if (b) z.append(mk('b', cls, b)); z.addEventListener('click', () => gwNav.show(tab)); return z; };
+  // Inhalte der Tafeln, auch als Fenster im Dashboard
+  const teile = {
+    strom() {
+      const cons = wert('consSnap'), cap = wert('gridGW') || wert('capGW'), p = cap && cons != null ? cons / cap : null;
+      if (p == null) return null;
+      const r = mk('div', 'gw-vbring'), bogen = 'M22 92A62 62 0 1 1 128 92', len = Math.min(1, p) * 100;
+      r.append(ico('<path class="g" pathLength="100" d="' + bogen + '"/><path class="v ' + stufe(p) + '" pathLength="100" stroke-dasharray="' + len.toFixed(1) + ' 200" d="' + bogen + '"/>'));
+      r.firstChild.setAttribute('viewBox', '0 -9 150 117');
+      const b = mk('b', null, fmt(cons, 1) + ' GW'); b.append(mk('small', null, 'von ' + fmt(cap, 1) + ' GW')); r.append(b);
+      return r;
+    },
+    mangel(n) {
+      const bal = dash.data('balance');
+      if (bal.status !== 'ok') return null;
+      return bal.data.filter((b) => b.itemId && !b.raw && b.net <= -1).sort((a, b) => a.net - b.net).slice(0, n).map((b) => zeile(gwPV.glyph(b.itemId, 'item', b.item, 'sm'), b.item, fmt(Math.round(b.net)), 'bad', 'engpaesse'));
+    }
+  };
   function malen() {
-    root.classList.toggle('gw-vbt', an() && S.tafel);
+    root.classList.toggle('gw-vbt', an() && S.tafel && !(B && S.brett));
+    brettB.setAttribute('aria-pressed', String(!!B && S.brett));
     tafB.setAttribute('aria-pressed', String(S.tafel));
     if (!an()) return;
     zeit();
@@ -98,19 +122,8 @@
       hd != null && w('alternativrezepte', fmt(hd), 'Festplatten offen', '', 'alternativrezepte'), sink != null && w('fortschritt', fmt(sink), 'Coupons', '', 'fortschritt')].filter(Boolean));
     // Tafeln
     const karten = [], karte = (h) => { const k = mk('section', 'gw-vbkarte'); k.append(mk('h3', null, h)); karten.push(k); return k; };
-    if (p != null) {
-      const k = karte('Strom'), r = mk('div', 'gw-vbring'), bogen = 'M22 92A62 62 0 1 1 128 92', len = Math.min(1, p) * 100;
-      r.append(ico('<path class="g" pathLength="100" d="' + bogen + '"/><path class="v ' + stufe(p) + '" pathLength="100" stroke-dasharray="' + len.toFixed(1) + ' 200" d="' + bogen + '"/>'));
-      r.firstChild.setAttribute('viewBox', '0 0 150 108');
-      const b = mk('b', null, fmt(cons, 1) + ' GW'); b.append(mk('small', null, 'von ' + fmt(cap, 1) + ' GW')); r.append(b); k.append(r);
-    }
-    const bal = dash.data('balance');
-    if (bal.status === 'ok') {
-      const lack = bal.data.filter((b) => b.itemId && !b.raw && b.net <= -1).sort((a, b) => a.net - b.net).slice(0, 5);
-      const k = karte(lack.length ? 'Größter Mangel pro Minute' : 'Mangel');
-      lack.forEach((b) => k.append(zeile(gwPV.glyph(b.itemId, 'item', b.item, 'sm'), b.item, fmt(Math.round(b.net)), 'bad', 'engpaesse')));
-      if (!lack.length) k.append(mk('p', 'note', 'Nichts fehlt.'));
-    }
+    const ring = teile.strom(); if (ring) karte('Strom').append(ring);
+    const lack = teile.mangel(5); if (lack) karte(lack.length ? 'Größter Mangel pro Minute' : 'Mangel').append(...(lack.length ? lack : [mk('p', 'note', 'Nichts fehlt.')]));
     if (risk.length) { const k = karte('Meldungen'); risk.slice(0, 5).forEach((r) => k.append(zeile(mk('i', 'p ' + r.lvl), r.title, '', '', 'uebersicht'))); }
     tafel.replaceChildren(...karten);
   }
@@ -139,9 +152,10 @@
       await tore(async () => {
         await Promise.race([f, new Promise((ok) => setTimeout(ok, 800))]);
         root.classList.toggle('gw-vb', on);
+        if (B && !on) B.zeigen(false);
         clearInterval(uhrT);
         if (on) uhrT = setInterval(zeit, 5000); else runde(false);
-        gwNav.place(); malen(); window.dispatchEvent(new Event('resize'));
+        gwNav.place(); malen(); if (B && on && S.brett) B.zeigen(true); window.dispatchEvent(new Event('resize'));
         await new Promise((ok) => setTimeout(ok, 60));
       }, !on);
     } finally { laeuft = false; }
@@ -162,5 +176,6 @@
 
   dash.draw('vollbild', malen);
   window.addEventListener('gw-theme', () => setTimeout(malen));
-  window.gwVollbild = {an, schalten, runde, seiten};
+  window.gwVollbild = {an, schalten, runde, seiten, brett, teile};
+  dash.draw('fe-strom'); dash.draw('fe-mangel');
 })();

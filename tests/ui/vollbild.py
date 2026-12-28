@@ -7,7 +7,7 @@ def check(name, ok, info=''):
     print(('ok   ' if ok else 'FAIL ') + name, '' if ok else info)
     if not ok: fails.append(name)
 READY = "() => window.gwNav && window.gwVollbild && dash.data('balance').status === 'ok' && !document.documentElement.classList.contains('gw-startet')"
-INIT = "if (!localStorage.getItem('gw-tour-v1')) { localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '99.0.0'); } sessionStorage.setItem('gw-start-v1', '1');"
+INIT = "if (!localStorage.getItem('gw-tour-v1')) { localStorage.setItem('gw-tour-v1', '{\"done\":true}'); localStorage.setItem('gw-neu-v1', '99.0.0'); } sessionStorage.setItem('gw-start-v1', '1'); if (!localStorage.getItem('gw-vollbild-v1')) localStorage.setItem('gw-vollbild-v1', '{\"brett\":false}');"
 with sync_playwright() as p:
     b = p.chromium.launch()
     def seite(extra='', **kw):
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     ev("() => document.exitFullscreen()"); W(200); fertig(); check('Browser verlässt das Vollbild: Layout folgt', not an())
     ev("() => { gwVollbild.schalten(true); gwVollbild.schalten(true); }"); W(300); pg.mouse.click(300, 300); fertig(); check('Doppelt gedrückt, einmal an', an()); pg.keyboard.press('F11'); W(200); fertig()
     # Förderband und Seitenleiste „Rechner“ im Vollbild
-    ev("() => { const s = JSON.parse(localStorage.getItem('gw-personal-v1') || '{}'); s.look = {...(s.look || {}), navart: 'band', nav: 'rechts', theme: 'dark', accent: '#2f8f5b'}; localStorage.setItem('gw-personal-v1', JSON.stringify(s)); localStorage.setItem('gw-vollbild-v1', '{\"tafel\":true}'); }"); pg.reload(); pg.wait_for_function(READY); W(400); pg.keyboard.press('F11'); fertig()
+    ev("() => { const s = JSON.parse(localStorage.getItem('gw-personal-v1') || '{}'); s.look = {...(s.look || {}), navart: 'band', nav: 'rechts', theme: 'dark', accent: '#2f8f5b'}; localStorage.setItem('gw-personal-v1', JSON.stringify(s)); localStorage.setItem('gw-vollbild-v1', '{\"tafel\":true,\"brett\":false}'); }"); pg.reload(); pg.wait_for_function(READY); W(400); pg.keyboard.press('F11'); fertig()
     check('Band unten, eigene Farbe', R('.gw-nav')[3] >= 895 and ev("() => getComputedStyle(document.querySelector('.gw-vbkopf')).getPropertyValue('--gw-accent').trim()") == '#2f8f5b', R('.gw-nav')); pg.screenshot(path=f'{OUT}/vb_band.png'); pg.keyboard.press('Alt+r'); W(500); check('Rechner statt Tafeln', pg.is_visible('.gw-side') and not pg.is_visible('.gw-vbtafel') and R('.gw-main')[2] <= R('.gw-side')[0]); pg.keyboard.press('Alt+r'); W(300)
     pg = seite("Element.prototype.requestFullscreen = () => Promise.reject(new Error('nein'));"); ev = pg.evaluate; pg.keyboard.press('F11'); fertig(); check('Browser erlaubt kein Vollbild: Layout gilt trotzdem', an())
     for br in (1100, 820, 600): pg.set_viewport_size({'width': br, 'height': 800}); pg.wait_for_timeout(400); check(f'{br} px: nichts ragt hinaus', ev("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.gw-vbkopf > *')].every((e) => e.getBoundingClientRect().right <= innerWidth + 1)")); pg.screenshot(path=f'{OUT}/vb_{br}.png')

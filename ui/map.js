@@ -1205,7 +1205,7 @@
     st.bahn = l;
   }
 
-  window.gwMap = {redraw: () => ALL.forEach((st) => request(st)), mount, update, fabT, X0, X1, Y0, Y1, symbolSVG, shapePath, inShape, bbox, pip, simplify};
+  window.gwMap = {redraw: () => ALL.forEach((st) => request(st)), mount, update, unmount: (el, st) => { if (st.ro) st.ro.disconnect(); ALL.delete(st); }, fabT, X0, X1, Y0, Y1, symbolSVG, shapePath, inShape, bbox, pip, simplify};
 
   // Ebenen-Vorlagen über der Legende
   const PRESETS = {
@@ -1302,6 +1302,6 @@
       return st;
     },
     update: (el, st) => { update(el, st); if (st.refreshLegend) st.refreshLegend(); },
-    unmount: (el, st) => { if (st.ro) st.ro.disconnect(); ALL.delete(st); }
+    unmount: gwMap.unmount
   });
 })();

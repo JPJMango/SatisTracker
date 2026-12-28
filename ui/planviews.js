@@ -69,7 +69,8 @@
     } else s.append(mk('span', 'gw-pv-ch', abbr(name, kind)));
     return id ? gwBild.echt(s, id) : s;
   };
-  window.gwPV = {glyph, abbr, hueOf};
+  // zeichne: Karten, Fluss oder Bauliste für beliebige Planzeilen in ein eigenes Element (Dashboard-Fenster, fenster.js)
+  window.gwPV = {glyph, abbr, hueOf, zeichne: (el, rows, v, made) => zeichne(el, rows, v, made)};
   const ic = (id, name, cls) => glyph(id, cls === 'mach' ? 'mach' : 'item', name, cls === 'mach' ? '' : cls);
   const bar = (util, color) => {
     const b = mk('span', 'gw-pv-meter');
@@ -350,10 +351,11 @@
     const view = {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
     const apply = () => svg.setAttribute('viewBox', view.x + ' ' + view.y + ' ' + view.w + ' ' + view.h);
     const fit = (all) => {
+      if (made.fuell) { all = true; stage.style.height = '100%'; }   // füllt sein Fenster und passt sich beim Ziehen an
       const cw = stage.clientWidth || 800;
       const W = x1 - x0, H = y1 - y0;
       const s0 = Math.min(cw / W, 1.4), s = all === true ? s0 : Math.max(s0, 0.8);
-      if (!document.fullscreenElement && !stage.classList.contains('gw-pv-fs')) stage.style.height = Math.round(Math.min(780, Math.max(380, H * s + 30))) + 'px';
+      if (made.fuell) { /* Höhe steht schon */ } else if (!document.fullscreenElement && !stage.classList.contains('gw-pv-fs')) stage.style.height = Math.round(Math.min(780, Math.max(380, H * s + 30))) + 'px';
       else stage.style.height = '';
       const ch = stage.clientHeight || 500, s2 = all === true ? Math.min(s0, ch / H) : s;
       view.w = cw / s2; view.h = ch / s2;
@@ -552,6 +554,20 @@
     return {steps, raws, outs, byps, edges, total: rows.find((r) => r.kind === 'total'), nameOf: (k) => names.get(k) || k, levelOf: (k) => lvl.get(k) || 0};
   };
 
+  const ruhe = (made) => { if (made.ro) { made.ro.disconnect(); made.ro = null; } made.fit = null; made.stage = null; made.off.forEach((f) => f()); made.off = []; };
+  function zeichne(el, rows, v, made) {
+    ruhe(made);
+    const d = prep(rows);
+    if (!d.steps.length && !d.raws.length) { el.replaceChildren(mk('p', 'gw-pv-empty', '—')); return; }
+    colOf = (id) => colorMap(rows).get(id) || '';
+    const box = mk('div', 'gw-pv-view gw-pv-v-' + v);
+    if (v === 'karten') karten(box, d);
+    else if (v === 'bau') bauliste(box, d);
+    else fluss(box, d, made);
+    el.replaceChildren(box);
+    if (v === 'fluss' && made.fit) made.fit();
+  }
+
   dash.draw('planviews', {
     mount: () => ({off: [], ro: null, fit: null, stage: null}),
     update: (el, made) => {
@@ -560,20 +576,8 @@
       const r = dash.data('plan');
       if (r.status === 'loading') return;
       el.classList.remove('dash-skeleton');
-      if (made.ro) { made.ro.disconnect(); made.ro = null; }
-      made.fit = null; made.stage = null;
-      made.off.forEach((f) => f());
-      made.off = [];
-      if (r.status !== 'ok' || !Array.isArray(r.data)) { el.replaceChildren(mk('p', 'gw-pv-empty', 'Der Plan konnte nicht berechnet werden.')); return; }
-      const d = prep(r.data);
-      if (!d.steps.length && !d.raws.length) { el.replaceChildren(mk('p', 'gw-pv-empty', '—')); return; }
-      colOf = (id) => colorMap(r.data).get(id) || '';
-      const box = mk('div', 'gw-pv-view gw-pv-v-' + view);
-      if (view === 'karten') karten(box, d);
-      else if (view === 'bau') bauliste(box, d);
-      else fluss(box, d, made);
-      el.replaceChildren(box);
-      if (view === 'fluss' && made.fit) made.fit();
+      if (r.status !== 'ok' || !Array.isArray(r.data)) { ruhe(made); el.replaceChildren(mk('p', 'gw-pv-empty', 'Der Plan konnte nicht berechnet werden.')); return; }
+      zeichne(el, r.data, view, made);
     },
     unmount: (el, made) => { (made.off || []).forEach((f) => f()); if (made.ro) made.ro.disconnect(); }
   });
