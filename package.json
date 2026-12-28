@@ -1,7 +1,7 @@
 {
   "name": "satistracker",
   "private": true,
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "SatisTracker: Satisfactory-Tracker als Desktop-App",
   "license": "MIT",
   "scripts": {

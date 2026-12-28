@@ -1,6 +1,13 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.16', d: '2026-12-28', items: [
+    'Karte, Knopf „Schienen“: einfacher Plan für euer Zugnetz. Bahnhöfe aus dem Spielstand stehen schon da, Ziehen verbindet sie.',
+    'Zu jedem Bahnhof eine Kreuzungsart mit Bild und Signalen wählen, mit Vorschlag für möglichst viele Züge. Die Wahl wird je Welt gespeichert.',
+    'Suche (Strg+K) findet Waren und Rezepte auf Deutsch und Englisch und öffnet sie direkt im Produktionsplaner.',
+    'Produktionsplaner: Rezeptkarten in Klein, Mittel oder Groß, und „zurück“ führt über mehrere Pläne.',
+    'Die Symbole der Leiste bewegen sich beim Überfahren und beim Tabwechsel.'
+  ]},
   {v: '0.1.15', d: '2026-12-28', items: [
     'Mein Dashboard im Vollbild (F11): 19 Arten von Fenstern frei zusammenstellen, z. B. Karte, Produktionsplan, Strom, Mangel, Lager, To-dos und Notizen.',
     'Fenster am Titel verschieben und an Rand oder Ecke größer ziehen, auch mit den Pfeiltasten. Strg+Z holt Entferntes zurück.',
