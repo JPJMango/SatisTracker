@@ -1223,6 +1223,7 @@
       if (bcb) { bcb.checked = BAHN.gross; bcb.addEventListener('change', () => setBahn('gross', bcb.checked)); }
       const st = mount(el, {layers: () => layersOn(sec), label: 'Karte der Welt mit Fabrikgebäuden, Förderbändern, Spielern und Sammelobjekten',
         islands: true, names: true, nodes: true,
+        overlay: (ctx, sx, sy) => { if (window.gwSchienen) gwSchienen.draw(ctx, sx, sy); },
         // Höhe gibt das Stylesheet vor (#karte-svg), die Zeichenfläche folgt dem Rahmen
         height: () => Math.max(300, el.clientHeight || 0) || 480,
         selection: {ops: () => (A() ? A().ops() : []), summary: () => (A() ? A().summary() : ''), hl: () => (A() ? A().hl() : null)},
@@ -1252,6 +1253,7 @@
       if (window.gwNodes) gwNodes.wire(st);
       if (window.gwMapModes) gwMapModes.wire(st, sec);
       if (A()) A().attach(el, st);
+      if (window.gwSchienen) gwSchienen.attach(el, st);
       // Stockwerk-Filter: Etagen im Ausschnitt, oben rechts in der Karte
       const fl = document.createElement('div');
       fl.className = 'gw-floors';

@@ -1,0 +1,29 @@
+/* Schienenplaner auf der Karte (schienenplan.js) */
+:root{--gw-gl-block:#1D9E75;--gw-gl-pfad:#EF9F27;--gw-gl-steig:#85B7EB;--gw-gl-weg:#6A5AD0}
+:root[data-theme=dark]{--gw-gl-weg:#A79CF5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--gw-gl-weg:#A79CF5}}
+.gw-gl{position:absolute;z-index:7;top:48px;left:8px;bottom:8px;width:min(330px,calc(100% - 16px));overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:10px 12px;font-size:var(--cds-font-size-caption);line-height:1.45;background:var(--cds-surface-popover);border:1px solid var(--cds-border);border-radius:var(--cds-radius);box-shadow:var(--cds-shadow-popover);cursor:auto;text-align:left}
+.gw-gl[hidden]{display:none}.gw-gl>*{flex:none}
+.gw-gl-an>.gw-mhint{display:none}
+.gw-gl-kopf{display:flex;align-items:center;gap:6px}.gw .gw-gl h3{margin:0;font-size:var(--cds-font-size-body);font-weight:600}.gw .gw-gl h4{margin:0 0 5px;font-size:var(--cds-font-size-caption);font-weight:600}
+.gw-gl-zu{margin-left:auto;width:26px;height:26px;padding:0;border:0;border-radius:var(--cds-radius);background:none;color:inherit;font:inherit;cursor:pointer}.gw-gl-zu:hover{background:var(--color-bg-muted,rgba(128,128,128,.15))}
+.gw-gl-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.gw-gl .gw-btn{padding:4px 8px;font-size:12px}
+.gw .gw-gl input,.gw .gw-gl select{font:inherit;min-width:0;padding:4px 7px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg)}
+.gw .gw-gl input[type=text]{flex:1 1 110px}.gw .gw-gl input[type=number]{width:56px}.gw-gl select{max-width:170px}
+.gw-gl-feld{display:inline-flex;align-items:center;gap:5px}
+.gw-gl-seg{display:inline-flex;flex-wrap:wrap;gap:3px}.gw-gl-seg .gw-btn[aria-pressed=true],.gw-gl-typ[aria-pressed=true]{border-color:var(--gw-gl-weg);box-shadow:inset 0 0 0 1px var(--gw-gl-weg)}
+.gw .gw-gl .note{margin:0;font-size:12px}
+.gw-gl-teil{display:flex;flex-direction:column;gap:7px;padding-top:9px;border-top:1px solid var(--color-border-line)}.gw-gl-teil:empty{display:none}.gw .gw-gl-teil h4{margin:0}
+.gw-gl-wahl>.gw-gl-zeile:first-child b{flex:1;min-width:0;overflow-wrap:anywhere}.gw-gl-wahl>.gw-btn{align-self:flex-start}
+.gw-gl-typen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.gw-gl-typ,.gw-gl-karte{display:flex;flex-direction:column;gap:3px;min-width:0;padding:6px 8px;font:inherit;font-size:12px;line-height:1.3;text-align:left;color:inherit;background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);cursor:pointer}
+.gw-gl-typ{justify-content:flex-end}.gw-gl-typ:hover,.gw-gl-karte:hover{border-color:var(--gw-gl-weg)}
+.gw-gl-bild{width:100%;height:52px;margin:auto 0}.gw-gl-bild path{fill:none;stroke:var(--gw-gl-weg)}.gw-gl-bild .steig{fill:var(--gw-gl-steig);opacity:.55}
+.gw-gl-vor{display:grid;gap:5px}.gw-gl-karte span{color:var(--color-fg-muted)}.gw-gl-karte .bad{color:var(--color-bad)}
+.gw-gl-warn button{padding:3px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.gw-gl-warn button:hover{text-decoration:underline}.gw-gl-warn .bad{color:var(--color-bad)}
+.gw .gw-gl-ok{margin:0;color:var(--color-ok)}
+.gw-gl-zahlen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px}.gw-gl-zahlen b{font-variant-numeric:tabular-nums}
+.gw-gl-leg{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--color-fg-muted)}.gw-gl-leg span{display:inline-flex;align-items:center;gap:5px}.gw-gl-leg i{width:10px;height:10px;background:var(--gw-gl-steig)}.gw-gl-leg .bk{border-radius:50%;background:var(--gw-gl-block)}.gw-gl-leg .pf{background:var(--gw-gl-pfad)}
+@media (max-width:699px){.gw-gl{top:auto;height:46%;width:auto;right:8px}}
+/* Schmales Fenster: die Ebenen-Leiste lag über den Werkzeugen; bei offenem Planer macht sie Platz */
+@media (max-width:699px){.gw-kstage>.gw-mv-acc{top:50px;max-height:calc(100% - 58px)}.gw-gl-an~.gw-mv-acc{display:none}}
