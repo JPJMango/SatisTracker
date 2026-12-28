@@ -1,6 +1,13 @@
 // „Was ist neu“: Liste der Versionen (neueste zuerst). Beim ersten Start nach einem Update zeigt ein kleines Fenster, was sich seit der
 // zuletzt gesehenen Version getan hat. In den Einstellungen gibt es einen Knopf für die ganze Liste.
 window.GW_NEU = [
+  {v: '0.1.15', d: '2026-12-28', items: [
+    'Mein Dashboard im Vollbild (F11): 19 Arten von Fenstern frei zusammenstellen, z. B. Karte, Produktionsplan, Strom, Mangel, Lager, To-dos und Notizen.',
+    'Fenster am Titel verschieben und an Rand oder Ecke größer ziehen, auch mit den Pfeiltasten. Strg+Z holt Entferntes zurück.',
+    'Tabs öffnen deutlich schneller, vor allem Warenbilanz, Lager und Strom.',
+    'Besser lesbar: kräftigere Kontraste im hellen und dunklen Design, und bei Bedienung mit der Tastatur ein einheitlicher Rahmen in eurer Akzentfarbe.',
+    'Browser-Version: Die Kopfleiste ragt am Handy nicht mehr über den Rand.'
+  ]},
   {v: '0.1.14', d: '2026-12-24', items: [
     'Karte: Bereich auswählen und unter „Geht hinaus“ auf „In den Planer“ klicken. Der Überschuss der Fabrik steht dann als Eingang im Produktionsplaner, mit + auch einzeln.',
     'Neben jeder Ware steht, wie viel davon eure ganze Fabrik noch frei hat.',
