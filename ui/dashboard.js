@@ -330,8 +330,10 @@
   });
 
   const altSort = {key: null, dir: 'asc'}, altOpen = new Map();
-  let altRows = [];
+  let altRows = [], altHin = new Map();
   window.gwAltRows = () => altRows;
+  // Was nur auf Englisch passt, steht klein neben dem Namen: der englische Rezeptname oder z. B. „Zutat: Steel Beam“
+  window.gwAltHinweis = (id) => (altHin.get(id) || []).map((h) => window.gwText.marke((h.art ? h.art + ': ' : '') + h.en));
   dash.draw('alttable', (tb) => {
     const r = dash.data('alternates');
     if (r.status !== 'ok') { tb.replaceChildren(); return; }
@@ -339,9 +341,9 @@
     const st = sel ? sel.value : '', onlyMine = mine ? mine.checked : false;
     const qin = document.querySelector('.gw-altq'), cnt = document.querySelector('.gw-altn');
     const words = (qin ? qin.value : '').toLowerCase().split(/\s+/).filter(Boolean);
-    const hay = (d) => [d.name, d.makes, d.inputs, d.altRaw, d.stdRaw, d.machine, d.note].join(' \n ').toLowerCase();
-    const rows = r.data.filter((d) => (!st || d.status === st) && (!onlyMine || d.producing > 0)
-      && (!words.length || (h => words.every((w) => h.includes(w)))(hay(d))));
+    const treffer = words.length ? window.gwText.alternativen(r.data, qin.value) : null;
+    altHin = new Map(treffer ? treffer.map((t) => [t.x.id, t.hinweise]) : []);
+    const rows = (treffer ? treffer.map((t) => t.x) : r.data).filter((d) => (!st || d.status === st) && (!onlyMine || d.producing > 0));
     if (cnt) cnt.textContent = (words.length || st || onlyMine) ? rows.length + ' von ' + r.data.length : '';
     // Treffer als <mark> (per DOM, kein innerHTML)
     const hl = (td) => {
@@ -426,6 +428,7 @@
       if (window.gwRezept) { const k = el('div', 'gw-rz-kopf'), f = gwRezept.fluss(d.id); if (f) { k.append(f, gwRezept.daten(d.id)); dtd.append(k); } }
       dtd.append(dl); dt.append(dtd);
       hl(nmT); hl(mk); hits.forEach(hl);
+      window.gwAltHinweis(d.id).forEach((m) => nmT.after(m));
       // Treffer nur in den Details: Zeile von selbst aufklappen
       const auto = words.length > 0 && hits.some((h) => h.querySelector('mark'));
       const open = altOpen.has(d.id) ? altOpen.get(d.id) : auto;

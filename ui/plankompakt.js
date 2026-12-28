@@ -68,11 +68,11 @@
       const u = (id) => unitOf(itemOf(id).liquid);
       const fill = () => {
         list.replaceChildren();
-        const t = inp.value.trim().toLowerCase();
+        const t = inp.value.trim();
         if (t) {
-          const all = (isIn ? dash.data('items').data.filter((i) => i.raw || i.producible || isIngredient(i.id)) : (itemList() || {list: []}).list)
-            .filter((i) => !taken.has(i.id) && i.name.toLowerCase().includes(t)).slice(0, 40);
-          group('Treffer', all.map((i) => { const v = isIn ? round(need.get(i.id) || net(i.id) || 60) : 10; return row(i.id, v, fmt(v) + u(i.id) + '/min'); }));
+          const all = window.gwText.filter((isIn ? dash.data('items').data.filter((i) => i.raw || i.producible || isIngredient(i.id)) : (itemList() || {list: []}).list)
+            .filter((i) => !taken.has(i.id)), t, window.gwText.ware).slice(0, 40);
+          group('Treffer', all.map(({x: i, en}) => { const v = isIn ? round(need.get(i.id) || net(i.id) || 60) : 10; const o = row(i.id, v, fmt(v) + u(i.id) + '/min'); if (en) o.querySelector('.gw-pk-on').append(' ', window.gwText.marke(window.gwText.en(i.id))); return o; }));
           if (!all.length) list.append(mk('div', 'gw-pk-grp', 'Keine Ware gefunden.'));
           return;
         }

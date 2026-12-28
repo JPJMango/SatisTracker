@@ -172,7 +172,7 @@
     if (el.hidden || !gwReady(el, 'alternates')) return;
     const rows = window.gwAltRows ? gwAltRows() : dash.data('alternates').data, ids = prodId(), g = mk('div', 'gw-an-karten');
     rows.forEach((d) => {
-      const c = mk('article', 'gw-an-karte'), h = mk('div', 'gw-an-kh'), t = mk('div'), id = ids.get(d.id); t.append(wl(id, d.name, 'n'), mk('span', 'pill ' + (PC[d.status] || ''), d.status)); h.append(pic(id, d.product), t);
+      const c = mk('article', 'gw-an-karte'), h = mk('div', 'gw-an-kh'), t = mk('div'), id = ids.get(d.id); t.append(wl(id, d.name, 'n'), ...(window.gwAltHinweis ? gwAltHinweis(d.id) : []), mk('span', 'pill ' + (PC[d.status] || ''), d.status)); h.append(pic(id, d.product), t);
       const s = mk('div', 'gw-an-sav'); s.append(sav(d.saving), mk('small', null, 'Rohstoffe')); h.append(s);
       c.append(...[h, gwRezept.fluss(d.id), gwRezept.daten(d.id)].filter(Boolean));
       const f = mk('div', 'gw-an-kf'); f.append(mk('span', 'lbl', (d.drive != null ? 'Festplatte ' + d.drive : '') + (d.drive != null && d.producing ? ' · ' : '') + (d.producing ? 'ihr habt ' + fmt(d.producing) + ' Maschinen dafür' : ''))); if (window.gwPlanRecipe) { const b = btn('Planen', () => gwPlanRecipe(d.id)); b.setAttribute('aria-label', d.name + ' im Planer ausprobieren'); f.append(b); }

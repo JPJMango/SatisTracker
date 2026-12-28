@@ -54,7 +54,9 @@
   // Gewählter Schritt (für Hervorhebung und Seitenleiste) und Zugriff auf die aktuelle Grafik.
   // sel ist eine Knoten-Kennung der Grafik: 'step:<Ware>' oder 'byp:<Ware>'.
   let sel = null;
-  let legendAll = false, suggAll = false, back = null;
+  let legendAll = false, suggAll = false;
+  const backs = [], MAXBACK = 20;   // verlassene Pläne, der letzte zuerst zurück
+  const getBack = () => backs[backs.length - 1] || null;
   const GR = {mark: () => {}, focus: () => {}, hl: () => {}};
   const selectStep = (id, focus) => {
     sel = id;
@@ -70,9 +72,10 @@
   };
   const openPlan = (next) => {
     const p = dash.params(), cur = {};
-    PKEYS.forEach((k) => { if (p[k] !== undefined) cur[k] = p[k]; });
+    PKEYS.forEach((k) => { cur[k] = p[k]; });   // auch leere Werte, sonst bliebe beim Zurück etwas vom neuen Plan stehen
     const G = window.gwProjekte;
-    back = {params: cur, label: goalsLabel(), pid: G ? G.openId() : null};
+    if (Object.keys(next).some((k) => JSON.stringify(next[k]) !== JSON.stringify(cur[k]))) backs.push({params: cur, label: goalsLabel(), pid: G ? G.openId() : null});
+    if (backs.length > MAXBACK) backs.shift();
     if (G) G.setOpen(null);
     sel = null;
     dash.setParams(next);
@@ -339,7 +342,7 @@
     cur.push((next ? next.itemId : 'Desc_LiquidOil_C') + '=' + (next ? Math.ceil(next.rate) : 600));
     dash.setParams({planInputs: cur});
   }));
-  q('.gw-plan-reset').forEach((b) => b.addEventListener('click', () => { sel = null; back = null; if (window.gwProjekte) window.gwProjekte.setOpen(null); dash.resetParams(); syncCtl(true); }));
+  q('.gw-plan-reset').forEach((b) => b.addEventListener('click', () => { sel = null; backs.length = 0; if (window.gwProjekte) window.gwProjekte.setOpen(null); dash.resetParams(); syncCtl(true); }));
   // Weiteres Endprodukt: zuletzt gesuchte Ware oder ein typisches Bauteil, danach gleich die Suche öffnen
   let focusMore = -1;
   q('.gw-plan-addmore').forEach((b) => b.addEventListener('click', () => {
@@ -469,13 +472,13 @@
       }
     };
     const fill = (text) => {
-      const t = text.trim().toLowerCase();
+      const t = text.trim(), hits = t ? window.gwText.filter(list, t, window.gwText.ware) : [], by = new Map(hits.map((h) => [h.x, h]));
       pop.replaceChildren();
       opts = [];
       active = -1;
       const recent = t ? [] : getRecent().filter((id) => byId.has(id)).map((id) => byId.get(id));
       GROUPS.forEach(([g, glabel]) => {
-        const arr = g === 'recent' ? recent : list.filter((x) => x.g === g && (!t || x.name.toLowerCase().includes(t)));
+        const arr = g === 'recent' ? recent : list.filter((x) => x.g === g && (!t || by.has(x)));
         if (!arr.length) return;
         const h = mk('div', 'gw-combo-grp', glabel);
         h.setAttribute('role', 'presentation');
@@ -486,7 +489,9 @@
           o.dataset.id = x.id;
           o.setAttribute('role', 'option');
           o.setAttribute('aria-selected', String(x.id === cur));
-          o.append(mk('span', null, x.name), mk('span', 'gw-combo-m', x.locked ? 'noch gesperrt' : x.machine));
+          const nm = mk('span', null, x.name);
+          if (t && by.get(x).en) nm.append(' ', window.gwText.marke(window.gwText.en(x.id)));
+          o.append(nm, mk('span', 'gw-combo-m', x.locked ? 'noch gesperrt' : x.machine));
           o.addEventListener('mousedown', (ev) => ev.preventDefault());
           o.addEventListener('click', () => choose(x.id));
           opts.push(o);
@@ -494,10 +499,11 @@
         });
       });
       if (!opts.length) pop.append(mk('div', 'gw-combo-grp', 'Keine Ware gefunden.'));
+      return hits.length ? opts.findIndex((o) => o.dataset.id === hits[0].x.id) : 0;   // bester Treffer, für Enter
     };
-    const open = (text) => { fill(text); pop.hidden = false; inp.setAttribute('aria-expanded', 'true'); };
+    const open = (text) => { const best = fill(text); pop.hidden = false; inp.setAttribute('aria-expanded', 'true'); return best; };
     inp.addEventListener('focus', () => { inp.select(); open(''); });
-    inp.addEventListener('input', () => { open(inp.value); if (opts.length && inp.value.trim()) setActive(0); });
+    inp.addEventListener('input', () => { const best = open(inp.value); if (opts.length && inp.value.trim()) setActive(best); });
     inp.addEventListener('keydown', (ev) => {
       if (ev.key === 'ArrowDown') { ev.preventDefault(); if (pop.hidden) open(''); setActive(Math.min(opts.length - 1, active + 1)); }
       else if (ev.key === 'ArrowUp') { ev.preventDefault(); setActive(Math.max(0, active - 1)); }
@@ -654,12 +660,11 @@
   });
 
   const goBack = () => {
+    const back = backs.pop();
     if (!back) return;
-    const prev = back.params;
     if (window.gwProjekte) window.gwProjekte.setOpen(back.pid);
-    back = null;
     sel = null;
-    dash.setParams(prev);
+    dash.setParams(back.params);
     syncCtl(true);
   };
   // Gibt es für eine Ware nur gesperrte Rezepte, rechnet der Plan trotzdem damit. Das muss man sehen.
@@ -747,8 +752,8 @@
     }
     const lk = lockedLine();
     if (lk) box.append(lk);
-    if (back) {
-      const b0 = mk('button', 'gw-btn gw-btn-s gw-back', '← zurück zum Plan für ' + back.label);
+    if (getBack()) {
+      const b0 = mk('button', 'gw-btn gw-btn-s gw-back', '← zurück zum Plan für ' + getBack().label);
       b0.type = 'button';
       b0.addEventListener('click', goBack);
       box.prepend(b0);
@@ -1112,5 +1117,5 @@
 
   // Für die Grafik in plangraph.js, den Spielstand-Abgleich in plangame.js und die Tabelle der Engpässe
   window.gwPU = {planRows, fmt, pct, unitOf, mwTxt, mk, calm, colorMap, beltTxt, beltFor, GR, getSel: () => sel, select: selectStep,
-    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, openPlan, gotoPlanner, syncCtl, setOpts, lockedLine, goBack, getBack: () => back, freeOf, isIngredient, itemList: () => itemList(), itemCombo};
+    planFor, byItem, surplusList, usefulSurplus, addInputs, stockTxt, inputIds, openPlan, gotoPlanner, syncCtl, setOpts, lockedLine, goBack, getBack, freeOf, isIngredient, itemList: () => itemList(), itemCombo};
 })();

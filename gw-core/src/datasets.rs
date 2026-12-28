@@ -1587,7 +1587,7 @@ fn wiki_build(g: &Game) -> Value {
         if m.is_none() && r["inHand"].as_bool() != Some(true) {
             continue;
         }
-        let mut v = json!({"id": k, "name": s(&r["name"]), "alt": r["alternate"].as_bool().unwrap_or(false), "time": num(&r["time"]),
+        let mut v = json!({"id": k, "name": s(&r["name"]), "en": en_of(r), "alt": r["alternate"].as_bool().unwrap_or(false), "time": num(&r["time"]),
             "ins": pairs(&r["ingredients"]), "outs": pairs(&r["products"]), "m": m, "hand": r["inHand"].as_bool().unwrap_or(false)});
         if r["isVariablePower"].as_bool() == Some(true) {
             v["vp"] = json!([num(&r["minPower"]), num(&r["maxPower"])]);
