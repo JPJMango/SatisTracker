@@ -10,7 +10,7 @@
   const rawP = () => { try { const o = JSON.parse(localStorage.getItem(PKEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const writeView = (v) => {
     if (window.gwPersonal && gwPersonal.setPlanView) { gwPersonal.setPlanView(v); return; }
-    try { const o = rawP(); o.plan = {view: v}; localStorage.setItem(PKEY, JSON.stringify(o)); } catch (e) { /* egal */ }
+    try { const o = rawP(); o.plan = Object.assign({}, o.plan, {view: v}); localStorage.setItem(PKEY, JSON.stringify(o)); } catch (e) { /* egal */ }
   };
   let view = 'kompakt';
   (function () {   // alten Prototyp-Schlüssel einmal übernehmen und löschen

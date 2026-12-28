@@ -1,6 +1,6 @@
 // Anpassen: Aussehen, Navigation und Übersicht nach eigenem Geschmack. Alles liegt in localStorage ('gw-personal-v1'),
 // wirkt sofort und lässt sich je Bereich zurücksetzen. Die Bedienung steht in den Einstellungen („Anpassen“).
-// Format: {v:1, look:{theme, accent, scale, density, motion, intro, … Felder aus stil.js}, styles:[{n, look}], nav:{order:[tab-ids], hidden:[tab-ids], fav:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view}}
+// Format: {v:1, look:{theme, accent, scale, density, motion, intro, … Felder aus stil.js}, styles:[{n, look}], nav:{order:[tab-ids], hidden:[tab-ids], fav:[tab-ids], start}, home:{blocks:[{id,on}], cards:[{id,on,n?}]}, plan:{view, alt}}
 (function () {
   if (!window.dash || !document.querySelector('.gw-nav')) return;
   const KEY = 'gw-personal-v1';
@@ -16,6 +16,7 @@
   const DENS = gwStil.DENS;
   const DNAME = {tight: 'Sehr eng', compact: 'Eng', normal: 'Normal', airy: 'Luftig', wide: 'Sehr luftig'};
   const PLANVIEWS = [['kompakt', 'Kompakt'], ['alt', 'Bisher'], ['karten', 'Karten'], ['fluss', 'Fluss'], ['bau', 'Bauliste']];
+  const ALTSIZES = [['klein', 'Klein'], ['mittel', 'Mittel'], ['gross', 'Groß']];
   const isPin = (id) => typeof id === 'string' && id.startsWith('pin:');
 
   // ---------- Navigation aus dem HTML lesen (ursprüngliche Gruppen, noch unverändert) ----------
@@ -39,7 +40,7 @@
     styles: [],
     nav: {order: allTabs.slice(), hidden: [], fav: [], start: 'last'},
     home: {blocks: BLOCKS.map(([id]) => ({id, on: true})), cards: CARDS.map(([id]) => ({id, on: true}))},
-    plan: {view: 'kompakt'}
+    plan: {view: 'kompakt', alt: 'mittel'}
   });
   function normList(list, known, allowPins) {
     const seen = new Set(), out = [];
@@ -79,6 +80,7 @@
     d.home.blocks = normList(hm.blocks, BLOCKS, false);
     d.home.cards = normList(hm.cards, CARDS, true);
     d.plan.view = r.plan && PLANVIEWS.some((v) => v[0] === r.plan.view) ? r.plan.view : 'kompakt';
+    d.plan.alt = r.plan && ALTSIZES.some((v) => v[0] === r.plan.alt) ? r.plan.alt : 'mittel';
     return d;
   }
   let P = defaults();
@@ -688,7 +690,7 @@
   group('gw-pe-look', () => { const n = {}; gwStil.NAVK.forEach((k) => { n[k] = P.look[k]; }); P.look = Object.assign(defaults().look, n); afterLook(); rebuild('gw-pe-look'); }, buildLook);
   group('gw-pe-nav', () => { P.nav = defaults().nav; gwStil.NAVK.forEach((k) => { P.look[k] = gwStil.DEF[k]; }); afterLook(); if (window.gwNav) gwNav.mini(false); applyNav(); rebuild('gw-pe-nav'); }, buildNav);
   group('gw-pe-home', () => { P.home = defaults().home; save(); applyHome(); rebuild('gw-pe-home'); }, buildHome);
-  group('gw-pe-plan', () => { setPlanView(defaults().plan.view); rebuild('gw-pe-plan'); }, buildPlan);
+  group('gw-pe-plan', () => { setPlanView(defaults().plan.view); setAltSize(defaults().plan.alt); rebuild('gw-pe-plan'); }, buildPlan);
   sums();
 
   // ---------- Planer: Standard-Ansicht ----------
@@ -700,6 +702,18 @@
     if (sel && sel.value !== v) sel.value = v;
     window.dispatchEvent(new CustomEvent('gw-planview', {detail: v}));
   }
+  // Größe der Rezeptkarten im Planer (planalt.js, planner.css)
+  function applyAltSize() {
+    root.dataset.altsize = P.plan.alt;
+    document.querySelectorAll('#gw-pe-altsize button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === P.plan.alt)));
+    window.dispatchEvent(new CustomEvent('gw-altsize'));
+  }
+  function setAltSize(v) {
+    if (!ALTSIZES.some((x) => x[0] === v)) return;
+    P.plan.alt = v;
+    save();
+    applyAltSize();
+  }
   function buildPlan() {
     const box = mk('div', 'gw-pe-col');
     const sel = mk('select', 'dash-select');
@@ -710,7 +724,13 @@
     sel.addEventListener('change', () => setPlanView(sel.value));
     const r = row();
     r.append(lab('Ansicht im Planer', sel));
-    box.append(r, gwNote('Die Leiste im Planer schaltet weiter direkt um.', 'Kompakt zeigt Ein- und Ausgänge, Kette und Details auf einem Bildschirm. Bisher ist die gewohnte Grafik. Karten zeigt jede Stufe als Karte, Fluss ein Diagramm mit Zoom, Bauliste eine Einkaufsliste nach Gebäuden. Eine Wahl in der Leiste über dem Ergebnis wird hier gleich mitgemerkt.', 'Planer-Ansicht'));
+    const gr = mk('div', 'gw-pe-feld'), g = mk('div', 'gw-pe-seg');
+    g.id = 'gw-pe-altsize';
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', 'Größe der Alternativrezepte im Planer');
+    ALTSIZES.forEach(([v, t]) => { const b = btn('', t, () => setAltSize(v)); b.dataset.v = v; b.setAttribute('aria-pressed', String(v === P.plan.alt)); g.append(b); });
+    gr.append(mk('span', 'gw-pe-lbl', 'Alternativrezepte'), g);
+    box.append(r, gr, gwNote('Die Leiste im Planer schaltet weiter direkt um.', 'Kompakt zeigt Ein- und Ausgänge, Kette und Details auf einem Bildschirm. Bisher ist die gewohnte Grafik. Karten zeigt jede Stufe als Karte, Fluss ein Diagramm mit Zoom, Bauliste eine Einkaufsliste nach Gebäuden. Eine Wahl in der Leiste über dem Ergebnis wird hier gleich mitgemerkt.', 'Planer-Ansicht'));
     return box;
   }
 
@@ -720,5 +740,6 @@
   applyLook();
   applyNav();
   applyHome();
-  window.gwPersonal = {get: () => JSON.parse(JSON.stringify(P)), key: KEY, setPlanView};
+  applyAltSize();
+  window.gwPersonal = {get: () => JSON.parse(JSON.stringify(P)), key: KEY, setPlanView, setAltSize};
 })();

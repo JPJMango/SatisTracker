@@ -508,6 +508,35 @@ html:not(.gw-web) .gw-pm-webonly{display:none}
 .gw .gw-pa-item{flex-direction:row;gap:10px}
 .gw .gw-pa-item>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .gw .gw-pa-item .gw-pv-ic{width:36px;height:36px;border-radius:9px}
+/* Größe der Rezeptkarten: Mittel ist der Standard oben. Klein zeigt Name, Status und Wirkung, der Rest steht im Tooltip */
+.gw-pa-size{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+[data-altsize=klein] .gw .gw-pa-row{padding:5px 0}
+[data-altsize=klein] .gw .gw-pa-item{padding-top:2px}
+[data-altsize=klein] .gw .gw-pa-item .gw-pv-ic{width:26px;height:26px;border-radius:7px}
+[data-altsize=klein] .gw .gw-pa-opts{grid-template-columns:repeat(auto-fill,minmax(min(168px,100%),1fr));gap:4px}
+[data-altsize=klein] .gw .gw-pa-opt{gap:3px;padding:5px 8px;font-size:12px;line-height:1.3}
+[data-altsize=klein] .gw-pa-on{display:flex;flex-wrap:wrap;gap:1px 5px}
+[data-altsize=klein] .gw-pa-on :is(.gw-tag,.pill){margin-left:0;padding-inline:6px}
+[data-altsize=klein] .gw-pa-opt>:is(.gw-rz-fluss,.gw-rz-daten){display:none}
+[data-altsize=klein] .gw-pa-opt .gw-rz-wirk{gap:0 9px;pointer-events:none}
+[data-altsize=klein] .gw-pa-opt .gw-rz-wirk b{font-size:12px}
+[data-altsize=gross] .gw .gw-pa-opts{grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:10px}
+[data-altsize=gross] .gw .gw-pa-opt{gap:12px;padding:14px 16px}
+[data-altsize=gross] .gw-pa-on{font-size:17px}
+[data-altsize=gross] .gw-pa-on :is(.gw-tag,.pill){font-size:12.5px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-fluss{gap:10px;font-size:16px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-seite{gap:8px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-ware{gap:9px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-t span{font-size:14px;hyphens:auto}
+[data-altsize=gross] .gw-pa-opt .gw-rz-seite:first-child{flex:1.7 1 150px}
+[data-altsize=gross] .gw .gw-pa-opt .gw-rz-ware .gw-pv-ic{width:42px;height:42px;border-radius:9px}
+[data-altsize=gross] .gw .gw-pa-opt .gw-rz-masch .gw-pv-ic{width:54px;height:54px;border-radius:11px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-daten{gap:6px;font-size:14px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-daten>span{padding:3px 10px}
+[data-altsize=gross] .gw .gw-pa-opt .gw-rz-daten .gw-pv-ic{width:22px;height:22px}
+[data-altsize=gross] .gw-pa-d{font-size:14px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-wirk b{font-size:17px}
+[data-altsize=gross] .gw-pa-opt .gw-rz-wirk small{font-size:13px}
 .gw .gw-pk-rec{display:flex;flex-direction:column;gap:7px;padding:8px 10px}
 .gw .gw-cmpo{gap:7px;padding:9px 10px}
 .gw-alt-det .gw-rz-kopf{display:flex;flex-direction:column;gap:8px;max-width:560px;padding:8px 12px}

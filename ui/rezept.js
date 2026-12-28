@@ -48,6 +48,17 @@
     if (weg.length) { const s = mk('span', 'weg', 'ohne '); weg.forEach(([i]) => s.append(gwPV.glyph(i, 'item', item(i).name, 'sm'))); s.title = 'Fällt weg: ' + weg.map(([i]) => item(i).name).join(', '); w.append(s); }
     return w;
   }
+  // Dasselbe als Text, für den Tooltip der kleinen Karten
+  function text(id, o) {
+    o = o || {};
+    const r = rec(id);
+    if (!r) return '';
+    const n = mal(r, o.ware, o.rate), l = (xs) => xs.map(([i, a]) => zahl(a * 60 / r.time * n) + unitOf(item(i).liquid) + ' ' + item(i).name).join(', ') || 'nichts';
+    const g = o.gegen && o.gegen !== id ? rec(o.gegen) : null, weg = g ? g.ins.filter((x) => !r.ins.some((y) => y[0] === x[0])) : [], out = r.outs.find((x) => x[0] === o.ware) || r.outs[0];
+    return ['Zutaten/min: ' + l(r.ins), 'Ergebnis/min: ' + l(r.outs),
+      'Maschine: ' + (o.rate > 0 ? fmt(Math.ceil(n - 1e-9)) + '× ' : '') + r.machine + ' · ' + zahl(out[1] * 60 / r.time) + unitOf(item(out[0]).liquid) + '/min je Maschine · ' + zahl(r.time) + ' s' + (r.mw ? ' · ' + mwTxt(r.mw) : '')]
+      .concat(weg.length ? ['Fällt weg: ' + weg.map(([i]) => item(i).name).join(', ')] : []).join('\n');
+  }
   const PC = {'Freigeschaltet': 's0', 'Jetzt wählbar': 's1', 'Per Festplatte erreichbar': 's2', 'Noch gesperrt': 's3'};
   // Status nur, solange das Rezept fehlt: sagt, wie man daran kommt
   function status(id) {
@@ -71,5 +82,5 @@
     if (sc.hand > base.hand + 1e-6) { const s = mk('span', 'bad'); s.append(mk('b', null, '!'), mk('small', null, 'Zulieferung')); s.title = 'Braucht mehr Waren, die der Plan nicht herstellen kann'; w.append(s); }
     return w;
   }
-  window.gwRezept = {fluss, daten, status, wirkung};
+  window.gwRezept = {fluss, daten, text, status, wirkung};
 })();

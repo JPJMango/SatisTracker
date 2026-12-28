@@ -125,6 +125,30 @@
     return (inMode ? 'Ausgabe ' + f(sc.out) + ' /min · ' : 'Rohstoffpunkte ' + f(Math.round(sc.raw)) + ' · ') + f(sc.machines) + ' Maschinen · ' + PU().mwTxt(sc.mw);
   };
 
+  // ---------- Größe der Karten: klein, mittel, groß ----------
+  // Gemerkt und gesetzt von personal.js (data-altsize am Wurzelelement), das Aussehen steht in planner.css. Klein blendet Zutaten und
+  // Eckdaten aus, dafür stehen sie im Tooltip.
+  const GROESSEN = [['klein', 'Klein'], ['mittel', 'Mittel'], ['gross', 'Groß']];
+  const groesse = () => document.documentElement.dataset.altsize || 'mittel';
+  const tipp = (b) => { const t = b.gwTipp; b.title = [t.sperre, groesse() === 'klein' ? t.detail() : '', t.plan].filter(Boolean).join('\n'); };
+  const markGroesse = () => document.querySelectorAll('.gw-pa-size button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === groesse())));
+  const schalter = () => {
+    const w = mk('div', 'gw-pa-size'), g = mk('div', 'gw-pe-seg');
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', 'Größe der Rezeptkarten');
+    GROESSEN.forEach(([v, t]) => {
+      const b = mk('button', '', t);
+      b.type = 'button';
+      b.dataset.v = v;
+      b.setAttribute('aria-pressed', String(v === groesse()));
+      b.addEventListener('click', () => gwPersonal.setAltSize(v));
+      g.append(b);
+    });
+    w.append(mk('span', 'lbl', 'Karten:'), g);
+    return w;
+  };
+  window.addEventListener('gw-altsize', () => { markGroesse(); document.querySelectorAll('.gw-pa-opt').forEach((b) => { if (b.gwTipp) tipp(b); }); });
+
   // ---------- Liste ----------
   dash.draw('planalts', (box) => {
     const c = ctx();
@@ -170,6 +194,7 @@
 
     if (!steps.length) { box.append(mk('p', 'note', 'Für keinen Schritt in diesem Plan gibt es ein anderes Rezept.')); return; }
 
+    box.append(schalter());
     const list = mk('div', 'gw-pa-list');
     const spans = new Map();
     const work = [];
@@ -195,12 +220,14 @@
         const eff = mk('span', 'gw-pa-d', cur ? 'aktiv' : ' ');
         const wie = {ware: s.itemId, rate: s.rate, gegen: s.recipeId};
         b.append(...[top, gwRezept.fluss(o.id, wie), gwRezept.daten(o.id, wie), eff].filter(Boolean));
+        b.gwTipp = {sperre: '', plan: '', detail: () => gwRezept.text(o.id, wie)};
         if (!usable(o)) {
           b.disabled = true;
-          b.title = 'Gesperrt. Oben „gesperrte Rezepte erlauben“ anhaken, um es im Plan zu nutzen.';
+          b.gwTipp.sperre = 'Gesperrt. Oben „gesperrte Rezepte erlauben“ anhaken, um es im Plan zu nutzen.';
         } else if (!cur) {
           b.addEventListener('click', () => dash.setParams({planPick: withPick(pickList(dash.params()), s.itemId, o.id)}));
         }
+        tipp(b);
         if (!cur) { spans.set(s.itemId + '=' + o.id, [eff, b]); work.push([s, o]); }
         opts.append(b);
       });
@@ -226,7 +253,8 @@
       const e = spans.get(s.itemId + '=' + o.id);
       if (!e || !e[0].isConnected) return;
       e[0].replaceChildren(gwRezept.wirkung(sc, base, inMode));
-      e[1].title = (e[1].disabled ? e[1].title + '\n' : '') + 'Ganzer Plan damit: ' + fmtTip(sc, inMode);
+      e[1].gwTipp.plan = 'Ganzer Plan damit: ' + fmtTip(sc, inMode);
+      tipp(e[1]);
     });
   });
 
