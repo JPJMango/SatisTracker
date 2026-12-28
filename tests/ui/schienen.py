@@ -80,6 +80,12 @@ with sync_playwright() as p:
     pan.get_by_label('Name', exact=True).fill('Hafen'); pan.get_by_label('Name', exact=True).press('Enter'); check('Umbenennen', pkt(a['id'])['name'] == 'Hafen')
     pan.get_by_text('← Alle').click(); e = echt[0]; pan.locator('.gw-gl-liste button').first.click(); pg.wait_for_timeout(700); pan.locator('[data-typ=abzweig]').click()
     check('Wahl auch für einen Bahnhof aus dem Spielstand', stand()['wahl'].get(e['id']) == 'abzweig'); check('der lässt sich nicht löschen', pan.get_by_text('Löschen').count() == 0)
+    # weit hineingezoomt: der Name steht einmal da, bei geschlossenem Bedienfeld wieder der von der Karte
+    ZAEHL = """async (e) => { const m = gwMainMap, P = CanvasRenderingContext2D.prototype, alt = P.fillText; m.fit([e.x - 150, e.x + 150, e.y - 150, e.y + 150], 0.9, true, true); await new Promise(r => setTimeout(r, 900));
+      let n = 0; P.fillText = function (t) { if (t === e.name) n++; return alt.apply(this, arguments); }; const vor = performance.now(); m.request(); while (!n && performance.now() - vor < 1500) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 30)); P.fillText = alt; return n; }"""
+    offen = ev(ZAEHL, e); pg.click('.gw-gl-knopf'); zu = ev(ZAEHL, e); pg.click('.gw-gl-knopf'); pg.wait_for_timeout(700)
+    check('Name steht nur einmal auf der Karte', offen >= 1 and offen == zu, [offen, zu])
+    pan.locator('.gw-gl-liste button').first.click(); pg.wait_for_timeout(300)
     pan.locator('[data-f=seite]').click(); check('Linksverkehr', stand()['seite'] == 'l')
     w = ev("() => [Object.keys(JSON.parse(localStorage.getItem('gw-schienen-v2')).welten), dash.data('__save').data[0].session]"); check('gespeichert unter dem Namen der Welt', w[0] == [w[1]] and w[1], w)
     vor = stand(); pg.reload(); start(); check('alles bleibt nach Neustart', stand() == vor)

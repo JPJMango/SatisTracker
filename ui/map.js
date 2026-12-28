@@ -695,7 +695,7 @@
     if (on.has('player')) (st.byCat.get('player') || []).forEach((d) => {
       label(ctx, C, taken, String(d.label || '').replace(/^Spieler: /, ''), sx(d.x) + 9, sy(d.y) - 10, '600 11px ' + C.font, C.fg, 'left');
     });
-    if (on.has('station') && ppm >= PPM_BAHN && calmNow) (st.byCat.get('station') || []).forEach((d) => {
+    if (on.has('station') && ppm >= PPM_BAHN && calmNow && !(st === window.gwMainMap && window.gwSchienen && gwSchienen.offen())) (st.byCat.get('station') || []).forEach((d) => {
       const x = sx(d.x), y = sy(d.y), name = String(d.label || '').replace(/^Bahnhof:? ?/, '');
       if (name && x > -20 && y > -20 && x < W + 20 && y < H + 20) label(ctx, C, taken, name, x + R.station * rk + 5, y, '600 11px ' + C.font, C.fg, 'left');
     });
