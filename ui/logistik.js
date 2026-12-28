@@ -5,6 +5,7 @@
   const KINDS = [['sloop', 'Somersloops'], ['mercer', 'Mercer-Sphären'], ['slug1', 'Blaue Power Slugs'], ['slug2', 'Gelbe Power Slugs'], ['slug3', 'Lila Power Slugs']];
   const ONE = {sloop: 'Somersloop', mercer: 'Mercer-Sphäre', slug1: 'Blauer Power Slug', slug2: 'Gelber Power Slug', slug3: 'Lila Power Slug'};
   const HUE = {sloop: '#c65f9a', mercer: '#3e9a62', slug1: '#2a78b5', slug2: '#c9a12a', slug3: '#8a5cc2'};
+  const INK = {sloop: '#1c1b19', mercer: '#1c1b19', slug1: '#ffffff', slug2: '#1c1b19', slug3: '#ffffff'}; // Ziffern auf HUE, je mindestens 4,5:1
   // Bewegung laut Wiki: Sprint 9 m/s, mit Blade Runners 13,5 m/s
   const RUN = 9, BLADE = 13.5;
   // Zug: Güterwagen 32 Stapel oder 1600 m³, Umladen 27,08 s je Halt; Drohne: 9 Stapel, je Halt etwa 51 s Landen und Starten
@@ -324,7 +325,7 @@
     r.stops.forEach((s) => {
       const li = mk('li');
       const dot = mk('span', 'gw-sn', String(s.n));
-      dot.style.background = HUE[s.k];
+      dot.style.background = HUE[s.k]; dot.style.color = INK[s.k];
       const t = mk('div', 'gw-stp');
       t.append(mk('b', null, ONE[s.k]));
       t.append(mk('span', 'ctx', km(s.d) + ' Richtung ' + s.dir + (s.dz != null ? ' · ' + up(s.dz) : '')));

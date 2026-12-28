@@ -1,9 +1,11 @@
 /* Navigationsleiste: Lage (links, rechts, oben, unten), Breite, Fläche und die Spielart „Förderband“.
    Klassen am Wurzelelement setzt stil.js: gw-navr rechts, gw-navo oben, gw-navu unten, gw-nbd Förderband, gw-navk/gw-navak Fläche, gw-navoi ohne Symbole, gw-navog ohne Gruppen.
    nav.js rechnet daraus gw-navh (Leiste liegt quer, auch in schmalen Fenstern) und gw-navd (quer und unten). */
-:root{--gw-bar:58px}
-:root.gw-navh{--gw-ob:calc(52px + var(--gw-bar));--gw-un:14px}
-:root.gw-navh.gw-navd{--gw-ob:60px;--gw-un:calc(20px + var(--gw-bar))}
+:root{--gw-bar:58px;--gw-kz:0px}
+/* zweite Zeile der Kopfleiste in schmalen Fenstern (app.css) */
+@media (max-width:600px){:root{--gw-kz:36px}}
+:root.gw-navh{--gw-ob:calc(52px + var(--gw-kz) + var(--gw-bar));--gw-un:14px}
+:root.gw-navh.gw-navd{--gw-ob:calc(60px + var(--gw-kz));--gw-un:calc(20px + var(--gw-bar))}
 :root.gw-navh:has(.gw-navmini){--gw-bar:44px}
 :root.gw-navh.gw-nbd{--gw-bar:76px}
 :root.gw-navh.gw-nbd:has(.gw-navmini){--gw-bar:62px}
@@ -27,7 +29,7 @@
 
 /* ---------- quer ---------- */
 .gw-navh .gw-shell,.gw-navh .gw-shell.gw-navmini{grid-template-columns:minmax(0,1fr);gap:var(--cds-gap-md)}
-.gw-navh .gw-nav,:root.gw-navh.gw-navk .gw-nav,:root.gw-navh.gw-navak .gw-nav{flex-direction:row;align-items:stretch;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;height:var(--gw-bar);top:44px;z-index:19;padding:4px 0;border-bottom:1px solid var(--color-border-line)}
+.gw-navh .gw-nav,:root.gw-navh.gw-navk .gw-nav,:root.gw-navh.gw-navak .gw-nav{flex-direction:row;align-items:stretch;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;height:var(--gw-bar);top:calc(44px + var(--gw-kz));z-index:19;padding:4px 0;border-bottom:1px solid var(--color-border-line)}
 .gw-navh .gw-nav{background:var(--color-page)}
 .gw-nav::-webkit-scrollbar:horizontal{display:none}
 :root.gw-navh.gw-navk .gw-nav,:root.gw-navh.gw-navak .gw-nav{padding:4px 6px}
@@ -98,7 +100,7 @@
 @keyframes gw-wink{50%{transform:rotate(18deg)}}
 @keyframes gw-lampe{from{opacity:1}to{opacity:.35}}
 /* Band quer: oben fährt Bandi über den Kisten */
-.gw-nbd.gw-navh .gw-band{top:44px;height:var(--gw-bar);border:0;border-block:4px solid color-mix(in srgb,var(--color-fg) 38%,var(--color-page));border-radius:0;z-index:18}
+.gw-nbd.gw-navh .gw-band{top:calc(44px + var(--gw-kz));height:var(--gw-bar);border:0;border-block:4px solid color-mix(in srgb,var(--color-fg) 38%,var(--color-page));border-radius:0;z-index:18}
 .gw-nbd.gw-navh .gw-band i{inset:0 -28px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--color-fg) 24%,transparent) 0 2px,transparent 2px 14px,color-mix(in srgb,var(--color-fg) 11%,transparent) 14px 16px,transparent 16px 28px)}
 :root.gw-nbd.gw-navh .gw-shell>.gw-nav{padding:23px 6px 7px;gap:4px;border:0;background:none}
 .gw-nbd.gw-navh .gw-nav a,.gw-nbd.gw-navh .gw-nav .gw-navfb,.gw-nbd.gw-navh .gw-nav .gw-navtoggle{flex:1 0 auto;width:auto;padding:2px 7px}

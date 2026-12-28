@@ -12,7 +12,7 @@
   --cds-text-secondary: #6f6b63;
   --color-ok: #2f7d4a;
   --color-bad: #c2412d;
-  --color-warn: #a86a08;
+  --color-warn: #9a6106;
   --cds-chart-grid: #e6e3dc;
   --cds-chart-muted: #b9b4aa;
   --cds-chart-reference: #8f8a80;
@@ -81,7 +81,13 @@
 html, body { margin: 0; background: var(--color-page); color: var(--color-fg); font-family: var(--font-ui-sans); font-size: 14px; }
 body { padding: 0 var(--cds-gap-lg) var(--cds-gap-xl); }
 * { box-sizing: border-box; }
-::selection { background: color-mix(in srgb, var(--color-fg) 18%, transparent); }
+::selection { background: color-mix(in srgb, var(--gw-accent, var(--gw-focus)) 30%, transparent); }
+/* Fokusring für alles ohne eigene Regel. :where() hält die Regel schwächer als jede andere.
+   --gw-focus gilt außerhalb von .gw (Kopfleiste, Seitenleiste, Dialoge); personal.js setzt dort die eigene Akzentfarbe. */
+:root { --gw-focus: #2a78b5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --gw-focus: #5aa6e0; } }
+:root[data-theme=dark] { --gw-focus: #5aa6e0; }
+:where(:focus-visible) { outline: 2px solid var(--gw-accent, var(--gw-focus)); outline-offset: 1px; }
 
 /* Kopfleiste der App */
 .gw-appbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md);
@@ -155,8 +161,8 @@ input, select, button { color: inherit; }
 .gw .pill.s3,.gw .pill.s4{color:var(--color-fg-muted)}
 .gw .gw-check{display:inline-flex;align-items:center;gap:6px;font-size:var(--cds-font-size-caption)}
 .gw{--gw-accent:#2a78b5}
-@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .gw{--gw-accent:#5aa6e0}}
-:root[data-theme=dark] .gw{--gw-accent:#5aa6e0}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .gw{--gw-accent:#5aa6e0;--gw-on-accent:#1c1b19}}
+:root[data-theme=dark] .gw{--gw-accent:#5aa6e0;--gw-on-accent:#1c1b19}
 .gw-sprite{position:absolute;width:0;height:0;overflow:hidden}
 .gw-tabico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 :root{--gw-navw:200px;--gw-ob:60px;--gw-un:18px}
@@ -164,7 +170,7 @@ input, select, button { color: inherit; }
 .gw-shell.gw-navmini{grid-template-columns:52px minmax(0,1fr);gap:var(--cds-gap-lg)}
 .gw-nav{position:sticky;top:var(--gw-ob);display:flex;flex-direction:column;gap:2px;font-size:var(--cds-font-size-caption);height:calc(100vh - var(--gw-ob) - var(--gw-un));overflow-y:auto;overflow-x:hidden;padding-right:2px}
 .gw-nav .gw-navtitle{font-family:var(--font-ui-serif);font-weight:400;font-size:var(--cds-font-size-heading);margin:0 0 var(--cds-gap-xs) 10px}
-.gw-nav .gw-navlbl{margin:var(--cds-gap-md) 0 2px 10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg-muted);opacity:.85}
+.gw-nav .gw-navlbl{margin:var(--cds-gap-md) 0 2px 10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg-muted)}
 .gw-nav .gw-navsp{flex:1 1 auto;min-height:var(--cds-gap-md)}
 .gw-nav a,.gw-nav .gw-navtoggle{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:var(--cds-radius);color:var(--color-fg-muted);text-decoration:none;font:inherit;line-height:1.3;background:none;border:0;cursor:pointer;text-align:left}
 .gw-nav a::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--gw-accent);opacity:0;transform:scaleY(.4)}
@@ -274,7 +280,7 @@ input, select, button { color: inherit; }
 .gw-lbig b{font-family:var(--font-ui-serif);font-weight:400;font-size:24px;font-variant-numeric:tabular-nums}
 .gw-stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--cds-font-size-caption)}
 .gw-stops li{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-bottom:1px solid var(--color-border-line)}
-.gw-sn{flex:none;width:20px;height:20px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;background:var(--color-fg-muted)}
+.gw-sn{flex:none;width:20px;height:20px;border-radius:50%;color:var(--color-bg);display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;background:var(--color-fg-muted)}
 .gw-stp{display:flex;flex-direction:column;gap:1px;min-width:0}
 .gw-stp .ctx{margin:0}
 .gw-xy{color:var(--color-fg-muted);font-size:11px;font-variant-numeric:tabular-nums}
@@ -457,6 +463,17 @@ input.gw-dedport{width:84px}
 .gw-appbar > label.gw-check{flex:0 1 auto;min-width:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gw-appbar .gw-loadinfo{flex:1 1 0;min-width:0}
 @media (max-width:1100px){.gw-appbar .gw-brand{font-size:0}.gw-appbar .gw-brand img{margin:0}}
+/* Handy (Browser-Version): Spielstand-Auswahl in einer zweiten Zeile; --gw-kz ist deren Höhe, leiste.css rechnet damit */
+@media (max-width:600px){
+.gw-appbar{flex-wrap:wrap;gap:8px 6px}
+.gw-appbar .gw-brand{margin-right:0}
+.gw-appbar .gw-calcbtn{margin-left:auto;padding-inline:6px}
+.gw-appbar > label:first-of-type{order:1;flex:1 1 60%}
+.gw-appbar #gw-save{max-width:none}
+.gw-appbar .gw-loadinfo{order:2;flex:0 1 0}
+.gw-appbar .gw-loadinfo.bad{flex:0 1 38%}
+}
+@media (max-width:350px){.gw-appbar{column-gap:4px}}
 
 /* Tabellen: Text darf umbrechen, Zahlen nicht; so passen breite Tabellen öfter ohne seitliches Scrollen */
 .gw th,.gw td{white-space:normal;overflow-wrap:normal;vertical-align:top}
@@ -654,7 +671,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw-wext{margin-left:auto;font-size:var(--cds-font-size-caption);color:var(--cds-text-secondary)}
 .gw-wext:hover{color:var(--gw-accent)}
 .gw-wpills,.gw-wfacts,.gw-wacts,.gw-wchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.gw-wpills .pill.k{border-color:var(--gw-accent);color:var(--gw-accent)}
+.gw-wpills .pill.k{border-color:var(--gw-accent);color:color-mix(in srgb,var(--gw-accent,var(--gw-focus)) 85%,var(--color-fg))}
 .gw-wpills .pill.bad,.gw-wfacts .pill.bad b{color:var(--color-bad)}
 .gw-wfacts .pill.ok b{color:var(--color-ok)}
 .gw-wlead{margin:0;max-width:80ch;line-height:1.55}
@@ -887,7 +904,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border:1px solid var(--color-b
 .gw-chl-date{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
 .gw-chl-pts{margin:6px 0 0;padding-left:20px}
 .gw-chl-pts li{margin:2px 0}
-.gw-chl-gh{color:var(--gw-accent)}
+.gw-chl-gh{color:color-mix(in srgb,var(--gw-accent,var(--gw-focus)) 85%,var(--color-fg))}
 
 .gw-altq{min-width:160px;max-width:240px}
 /* Alternativrezepte: kompakte Tabelle, Details klappen auf */
@@ -908,7 +925,8 @@ th[aria-sort=descending] .gw-alt-sort::after{border-top:5px solid currentColor;b
 .gw-alt-row:hover td{background:var(--color-panel)}
 .gw-alt-cw{display:flex;align-items:center;gap:6px}
 .gw-alt-tg{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:22px;height:22px;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-.gw-alt-chev{flex:0 0 auto;width:7px;height:7px;border-right:2px solid var(--color-fg-muted);border-bottom:2px solid var(--color-fg-muted);transform:rotate(-45deg);transition:transform .12s}
+.gw-alt-chev{flex:0 0 auto;width:7px;height:7px;border-right:2px solid var(--color-fg-muted);border-bottom:2px solid var(--color-fg-muted);transform:rotate(-45deg)}
+@media (prefers-reduced-motion:no-preference){.gw-alt-chev{transition:transform .12s}}
 .gw-alt-row.open .gw-alt-chev{transform:rotate(45deg)}
 .gw-alt-tx{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0}
 .gw-alt-nm{font-weight:var(--cds-font-weight-medium)}

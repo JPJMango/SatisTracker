@@ -104,6 +104,7 @@
     else if (ownTheme) { ownTheme = false; if (hostTheme) root.dataset.theme = hostTheme; else delete root.dataset.theme; }
     gwStil.apply(L);
     if (window.gwNav) gwNav.place();
+    if (L.accent) root.style.setProperty('--gw-focus', L.accent); else root.style.removeProperty('--gw-focus');
     if (gw) {
       if (L.accent) { gw.style.setProperty('--gw-accent', L.accent); gw.style.setProperty('--gw-on-accent', onAccent(L.accent)); }
       else { gw.style.removeProperty('--gw-accent'); gw.style.removeProperty('--gw-on-accent'); }
