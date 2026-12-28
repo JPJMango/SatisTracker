@@ -120,11 +120,26 @@
     try { history.replaceState(null, '', '#' + id); } catch (e) { /* egal */ }
   }
 
+  // Symbol des neuen Tabs bewegt sich einmal (leiste.css). Die Klasse hängt nicht an „on“, damit die Bewegung beim schnellen Weiterklicken
+  // zu Ende läuft. Sie bleibt, bis die Maus weg ist, sonst käme danach gleich noch die kleine Bewegung vom Überfahren.
+  function tabSpiel(a) {
+    clearTimeout(a.gwSpiel);
+    a.classList.remove('gw-tabspiel');
+    void a.offsetWidth;   // neu starten, wenn derselbe Tab gleich wieder gewählt wird
+    a.classList.add('gw-tabspiel');
+    const ende = () => {
+      if (a.matches(':hover, :focus-visible')) a.gwSpiel = setTimeout(ende, 400);
+      else a.classList.remove('gw-tabspiel');
+    };
+    a.gwSpiel = setTimeout(ende, 1200);
+  }
   function markLinks() {
     const sp = isSplit();
     const oth = sp ? other() : null;
+    const vorher = navEl && navEl.querySelector('a.on');   // beim Start leer: dann bewegt sich nichts
     links.forEach((a) => {
       const on = a.dataset.nav === cur;
+      if (on && vorher && vorher !== a) tabSpiel(a);
       a.classList.toggle('on', on);
       a.classList.toggle('also', !!oth && a.dataset.nav === oth);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

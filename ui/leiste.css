@@ -109,6 +109,101 @@
 .gw-nbd.gw-navh.gw-navd .gw-shell>.gw-main{grid-area:1/1}
 .gw-nbd.gw-navh.gw-navd .gw-shell>.gw-nav,.gw-nbd.gw-navh.gw-navd .gw-shell>.gw-band{grid-area:2/1;top:auto;bottom:0;align-self:end}
 
+/* ---------- Symbole: kurze Bewegung beim Überfahren oder mit der Tastatur, eine größere beim Tabwechsel ----------
+   Die Teile stecken in <symbol> (index.html) und kommen über <use>; :hover reicht dort nicht hinein, geerbte Variablen schon.
+   --h ist die Bewegung beim Überfahren, --t die beim Tabwechsel (geht vor). Ohne --giz oder --gizt sind sie ungültig, also aus.
+   gw-tabspiel (nav.js) hängt nicht an „on“: Wer schnell weiterklickt, sieht das Symbol sofort grau, die Bewegung läuft trotzdem zu Ende.
+   Alles läuft einmal und endet in der Ruhelage. .gx sind Teile, die nur beim Tabwechsel kurz auftauchen. */
+@media (prefers-reduced-motion: no-preference){
+:root:not(.gw-calm) .gw-nav :is(a,button):focus-visible>.gw-tabico{--giz: ;}
+:root:not(.gw-calm) .gw-nav a.gw-tabspiel>.gw-tabico{--gizt: ;}
+@media (hover:hover){:root:not(.gw-calm) .gw-nav :is(a,button):hover>.gw-tabico{--giz: ;}}
+}
+.gz{--h:initial;--t:initial;animation:var(--t,var(--h,none))}
+.gx{opacity:0}
+.gz.n2{animation-delay:.05s}.gz.n3{animation-delay:.1s}.gz.n4{animation-delay:.15s}.giz-zeichnen{--h:var(--giz) giz-zeichnen .5s ease-out}
+.giz-auf{transform-box:fill-box;transform-origin:center;--h:var(--giz) giz-auf .28s var(--cds-ease-out) backwards}
+.giz-wachsen{transform-origin:0 5px;--h:var(--giz) giz-wachsen .3s var(--cds-ease-out) backwards}
+.giz-falten{transform-origin:12px 12px;--h:var(--giz) giz-falten .4s var(--cds-ease-out)}
+.giz-ruetteln{transform-origin:12px 4px;--h:var(--giz) giz-pendeln .4s ease-in-out}
+.giz-waage{transform-origin:12px 7px;--h:var(--giz) giz-pendeln .6s ease-in-out}
+.giz-schwenken{transform-origin:12px 3px;--h:var(--giz) giz-pendeln .5s ease-in-out}
+.giz-blitz{--h:var(--giz) giz-blitz .4s linear}
+.giz-huepfen{--h:var(--giz) giz-huepfen .35s ease-out}
+.giz-hacken{transform-origin:12px 21px;--h:var(--giz) giz-hacken .45s ease-in-out}
+.giz-fahren,.giz-rechts{--h:var(--giz) giz-fahren .45s ease-in-out}
+.giz-links{--h:var(--giz) giz-fahren .45s ease-in-out;--giz-x:-2px}
+.giz-wehen{transform-origin:5px 8px;--h:var(--giz) giz-wehen .5s ease-in-out}
+.giz-funkeln{transform-origin:12px 12px;--h:var(--giz) giz-funkeln .35s ease-out}
+.giz-drehen{transform-origin:12px 12px;--h:var(--giz) giz-drehen .5s var(--cds-ease-out)}
+.giz-uhr{transform-origin:17px 16px;--h:var(--giz) giz-uhr .6s var(--cds-ease-out)}
+/* Tabwechsel */
+.gt-kachel{transform-box:fill-box;transform-origin:center;--t:var(--gizt) gt-kachel .55s ease-out backwards}
+.gt-puls{--t:var(--gizt) gt-puls .95s ease-in-out}
+.gt-zeichnen{--t:var(--gizt) giz-zeichnen .5s ease-out backwards}
+.gt-falten{--t:var(--gizt) gt-falten .8s ease-in-out}
+.gt-ruetteln,.gt-schwenken,.gt-waage{--t:var(--gizt) gt-pendeln 1s ease-in-out}
+.gt-fall{--t:var(--gizt) gt-fall .5s ease-in}
+.gt-blitz{transform-box:fill-box;transform-origin:center;--t:var(--gizt) gt-blitz .75s ease-out}
+.gt-funke{transform-origin:12px 12px;--t:var(--gizt) gt-funke .6s ease-out .1s}
+.gt-kiste{transform-origin:12px 21px;--t:var(--gizt) gt-kiste .75s ease-in-out}
+.gt-hacken{--t:var(--gizt) gt-hacken .9s ease-in-out}
+.gt-wachsen{--t:var(--gizt) gt-wachsen .6s ease-out backwards}
+.gt-hopp{transform-origin:12px 12px;--t:var(--gizt) gt-hopp .5s ease-out}
+.gt-plus{transform-origin:19px 17px;--t:var(--gizt) gt-plus .5s ease-out backwards}
+.gt-blase{--t:var(--gizt) gt-blase .6s ease-out}
+.gt-durch{--t:var(--gizt) gt-durch .9s linear}
+.giz-links.gt-durch{--giz-w:-24px}
+.gt-hissen{--t:var(--gizt) gt-hissen 1s ease-out}
+.gt-wenden{--t:var(--gizt) gt-wenden .8s ease-in-out}
+.gt-stern{transform-box:fill-box;transform-origin:center;--t:var(--gizt) gt-stern .5s ease-out}
+.gt-drehen{--t:var(--gizt) gt-drehen .95s ease-in-out}
+.gt-buch{transform-origin:4px 12px;--t:var(--gizt) gt-buch .6s ease-out}
+.gt-uhr{--t:var(--gizt) gt-uhr .95s ease-in-out}
+/* Verzögerungen nur für den Tabwechsel: beim Überfahren ist --gizt nicht gesetzt */
+.gt-kachel.n9{--t:var(--gizt) gt-kachel .45s ease-out .5s backwards}
+.gt-stern.n9{--t:var(--gizt) gt-stern .45s ease-out .55s}
+.gt-stern.n6{--t:var(--gizt) gt-stern .5s ease-out .35s}
+.gt-zeichnen.n5{--t:var(--gizt) giz-zeichnen .45s ease-out .25s backwards}
+.gt-zeichnen.n6{--t:var(--gizt) giz-zeichnen .5s ease-out .4s backwards}
+.gt-plus.n5{--t:var(--gizt) gt-plus .5s ease-out .4s backwards}
+.gt-funke.n5{--t:var(--gizt) gt-funke .4s ease-out .5s}
+.gt-fall.n5{--t:var(--gizt) gt-fall .5s ease-in .3s}
+.gt-blase.n6{--t:var(--gizt) gt-blase .6s ease-out .35s}
+@keyframes giz-zeichnen{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes giz-auf{from{transform:scale(.6)}}
+@keyframes giz-wachsen{from{transform:scaleY(.35)}}
+@keyframes giz-falten{from{transform:scaleX(.72)}}
+@keyframes giz-pendeln{25%{transform:rotate(-9deg)}65%{transform:rotate(6deg)}}
+@keyframes giz-blitz{30%{opacity:.25}55%{opacity:1}75%{opacity:.5}}
+@keyframes giz-huepfen{40%{transform:translateY(-2px)}}
+@keyframes giz-hacken{35%{transform:rotate(-14deg)}65%{transform:rotate(7deg)}}
+@keyframes giz-fahren{50%{transform:translateX(var(--giz-x,2px))}}
+@keyframes giz-wehen{35%{transform:skewY(-9deg)}70%{transform:skewY(5deg)}}
+@keyframes giz-funkeln{45%{transform:scale(1.14)}}
+@keyframes giz-drehen{to{transform:rotate(90deg)}}
+@keyframes giz-uhr{to{transform:rotate(360deg)}}
+@keyframes gt-kachel{from{transform:scale(0) rotate(-90deg)}65%{transform:scale(1.14) rotate(6deg)}}
+@keyframes gt-puls{0%{stroke-dasharray:1;stroke-dashoffset:0}35%{stroke-dasharray:1;stroke-dashoffset:-1}35.1%{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes gt-falten{35%{transform:scaleX(.12) skewY(6deg)}70%{transform:scaleX(1.1)}}
+@keyframes gt-pendeln{15%{transform:rotate(-15deg)}38%{transform:rotate(11deg)}58%{transform:rotate(-7deg)}78%{transform:rotate(3deg)}}
+@keyframes gt-fall{0%{opacity:0;transform:translateY(-9px)}30%{opacity:1}75%{opacity:1}to{opacity:0;transform:translateY(3px)}}
+@keyframes gt-blitz{0%{opacity:.15;transform:scale(.8)}18%{opacity:1;transform:scale(1.12)}32%{opacity:.3}46%{opacity:1;transform:scale(1.06)}58%{opacity:.6}}
+@keyframes gt-funke{0%{opacity:0;transform:scale(.7)}30%{opacity:1}to{opacity:0;transform:scale(1.12)}}
+@keyframes gt-kiste{18%{transform:scale(1.08,.86)}42%{transform:translateY(-2.5px) scale(.96,1.04)}66%{transform:scale(1.06,.9)}84%{transform:scale(.99,1.02)}}
+@keyframes gt-hacken{20%{transform:rotate(-20deg)}38%{transform:rotate(10deg)}60%{transform:rotate(-14deg)}78%{transform:rotate(8deg)}}
+@keyframes gt-wachsen{from{transform:scaleY(0)}60%{transform:scaleY(1.14)}82%{transform:scaleY(.96)}}
+@keyframes gt-hopp{40%{transform:scale(1.1)}70%{transform:scale(.96)}}
+@keyframes gt-plus{from{transform:scale(0) rotate(-180deg)}70%{transform:scale(1.2)}}
+@keyframes gt-blase{0%{opacity:0}25%{opacity:1}70%{opacity:1}to{opacity:0;transform:translateY(-9px)}}
+@keyframes gt-durch{0%{animation-timing-function:ease-in}45%{transform:translateX(var(--giz-w,24px));animation-timing-function:step-end}45.1%{transform:translateX(calc(-1*var(--giz-w,24px)));animation-timing-function:ease-out}}
+@keyframes gt-hissen{0%{opacity:0;transform:translateY(10px)}15%{opacity:1}45%{transform:none}60%{transform:skewY(-11deg)}76%{transform:skewY(7deg)}90%{transform:skewY(-3deg)}}
+@keyframes gt-wenden{50%{transform:scaleX(-1)}}
+@keyframes gt-stern{0%{opacity:0;transform:scale(0) rotate(-45deg)}50%{opacity:1;transform:scale(1.1)}to{opacity:0;transform:scale(.3) rotate(45deg)}}
+@keyframes gt-drehen{75%{transform:rotate(375deg)}to{transform:rotate(360deg)}}
+@keyframes gt-buch{from{transform:scaleX(.15)}65%{transform:scaleX(1.06)}}
+@keyframes gt-uhr{to{transform:rotate(720deg)}}
+
 /* ---------- Einstellungen ---------- */
 .gw-pe-lagen{display:flex;flex-wrap:wrap;gap:8px}
 .gw-pe-lage{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer}
