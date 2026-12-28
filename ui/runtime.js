@@ -74,6 +74,7 @@
   const sizeObs = 'ResizeObserver' in window ? new ResizeObserver((entries) => {
     entries.forEach((e) => {
       const w = Math.round(e.contentRect.width);
+      if (!w) return;   // ausgeblendet: letzte Breite behalten, sonst würde jedes Zeigen des Tabs neu zeichnen
       const old = widths.get(e.target);
       widths.set(e.target, w);
       if (old == null || Math.abs(old - w) < 3) return;

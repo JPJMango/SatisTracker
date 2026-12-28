@@ -35,15 +35,24 @@
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', rows.length * rowH + 6)
       .attr('role', 'img').attr('aria-label', o.aria).style('display', 'block');
     const meas = svg.append('g');
-    const wOf = (s, cls) => { const t = meas.append('text').attr('class', cls).text(s); const w = t.node().getComputedTextLength(); t.remove(); return w; };
+    // erst alle Texte anlegen, dann messen: so rechnet der Browser das Layout nur einmal statt einmal je Text
+    const put = (s, cls) => meas.append('text').attr('class', cls).text(s).node(), len = (n) => n.getComputedTextLength();
+    const names = rows.map((r) => put(r.label, 'bl')), vals = rows.map((r) => put(o.text(r), 'bv'));
+    const shorts = rows.map((r) => put(r.label.length > 34 ? r.label.slice(0, 33) + '…' : r.label, 'bl')), dots = put('…', 'bl');
     // Bild links neben dem Namen
     const iw = window.gwBild && rows.some((r) => r.item) ? 24 : 0;
-    const lw = Math.min(W * (W < 440 ? 0.52 : 0.42), (d3.max(rows, (r) => wOf(r.label, 'bl')) || 0) + 10 + iw);
-    const vw = (d3.max(rows, (r) => wOf(o.text(r), 'bv')) || 0) + 10;
+    const lw = Math.min(W * (W < 440 ? 0.52 : 0.42), (d3.max(names, len) || 0) + 10 + iw);
+    const vw = (d3.max(vals, len) || 0) + 10;
     // zu lange Namen kürzen, damit sie nicht links aus der Grafik laufen (schmale Spalten)
     const room = lw - 8 - iw;
-    const fit = (s) => { if (wOf(s, 'bl') <= room) return s; let t = s; while (t.length > 2 && wOf(t + '…', 'bl') > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
-    rows.forEach((r) => { r.short = fit(r.label.length > 34 ? r.label.slice(0, 33) + '…' : r.label); });
+    const fit = (n) => {
+      const s = n.textContent;
+      if (len(n) <= room) return s;
+      let i = s.length;
+      while (i > 2 && n.getSubStringLength(0, i) + len(dots) > room) i--;
+      return s.slice(0, i).trimEnd() + '…';
+    };
+    rows.forEach((r, i) => { r.short = fit(shorts[i]); });
     meas.remove();
     const max = d3.max(rows, (r) => Math.max(r.v, r.v2 || 0)) || 1;
     const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(30, W - lw - vw)]);
