@@ -80,7 +80,7 @@
       });
     }
     if (window.gwSchienen) {
-      const e = entry('tool:schienen', G.set, 'Schienenplaner', 'Karte');
+      const e = entry('tool:schienen', G.set, 'Schienen und Kreuzungen', 'Karte');
       e.kw = norm('schienen gleise zug zuege bahnhof station kreuzung signale weichen strecke planen');
       e.go = () => { gwNav.show('karte'); setTimeout(() => gwSchienen.zeige(true), 80); };
       out.push(e);
